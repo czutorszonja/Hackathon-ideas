@@ -133,7 +133,7 @@ export const NOT_MADE = {
   pets: `Sorry, there is nothing for pets here. ${RANGE}`,
   maternity: "Sorry, there is no maternity range here. The side lacing and waist tabs do let each piece out by up to 10 cm: ask “what if I gain 5 cm?” to see it.",
   men: "Sorry, there is no menswear range here, and the figure is a woman’s. The patterns are drafted from your own bust, waist and hip in cm, so you can still try: “bust 104, waist 90, hips 102”.",
-  small: "Sorry, SZUGAR doesn’t sell bags or accessories. The Remnant Room can suggest small makes, such as a bag, belt or scarf, from this outfit’s offcuts. Ask “what can I make from the leftovers?”.",
+  small: "Sorry, there are no {word} here. From this outfit’s own offcuts I can make small things, such as a tote, belt or scarf. Ask “what can I make from the leftovers?”.",
   shoes: `Sorry, there are no shoes here; the ones on the figure are only for show. ${RANGE}`,
   outerwear: "Sorry, there are no {word} here. The closest is the Overture jacket top, a high collar with broad shoulders. Say “try the Overture jacket top”.",
   notions: "Sorry, there are no {word} here, and The Remnant Room lists cloth only. A sewing shop can match them to your pattern.",

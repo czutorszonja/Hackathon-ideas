@@ -20,6 +20,7 @@ import { pieceByUid, faceColour } from "./capsule.js";
 import { FABRIC_OPTIONS } from "./fabric-options.js";
 import * as keep from "./keep.js";
 import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
+import { SmallMakes } from "./small-makes.js";
 import { DesignDock, keepWords } from "./design-dock.js";
 import { LookCard } from "./look-card.js";
 import { BodyForm } from "./body-form.js";
@@ -215,6 +216,7 @@ export class PageView {
       onResult: (verb, r) => this.afterAssembly(verb, r),
       compare: { count: () => this.compareShots.length, open: () => this.openCompare() },
     });
+    this.makes = new SmallMakes(this.page, $("#small-makes"), { ctl: () => this.page.previewController || null, onResult: (r) => { this.setMsg($("#outfit-msg"), r.ok ? r.message : r.reason, r.ok ? "ok" : "error"); this.afterAssembly("attach", r); } });
     this.material = "finished";
     this.compareShots = [];
     this.card = new LookCard(this.page, { rebuild, stageKey: () => this.stageKey(), onSay: (t, k) => this.setMsg($("#refs-msg"), t, k) });
@@ -1292,6 +1294,11 @@ export class PageView {
       this.lastOutfitKey = oKey;
       this.pieces.restage();
     }
+    // the small things made from the offcuts that are worn: the scarf at the neck, the belt at the waist
+    if (typeof ctl.setAccessories === "function") {
+      const worn = page.wornMakes(), aKey = worn.length ? `${bodyKey}|${this.lastOutfitKey}|${JSON.stringify(worn)}` : "";
+      if (aKey !== (this.lastAccessories || "")) { ctl.setAccessories(worn); this.lastAccessories = aKey; }
+    }
     if (this.lastFace !== page.preview.face) { ctl.setFace(page.preview.face); this.lastFace = page.preview.face; }
     if (this.lastChange !== page.preview.bodyChangeCm) { ctl.setBodyChange(page.preview.bodyChangeCm); this.lastChange = page.preview.bodyChangeCm; }
     ctl.setMotion(page.preview.motion);
@@ -1900,6 +1907,7 @@ export class PageView {
     $("#ctx-row").hidden = !result;
     $("#look-how").hidden = !result;
     this.pieces.render(st);
+    this.makes.render();
     const joins = $("#join-list");
     const kept = o.notShownIn3D.filter((i) => o.modules[i].notShownBecause === "kept");
     this.rebuild(joins, JSON.stringify([o.joinChecks, o.missing, o.notes, o.notShownIn3D, o.setAside]), () => [
@@ -2136,8 +2144,7 @@ export class PageView {
       : "";
     const lo = $("#leftovers");
     this.rebuild(lo, JSON.stringify(f.leftovers), () => f.leftovers ? [
-      el("h3", { text: "The leftovers" }),
-      el("p", {}, `Largest offcut about ${f.leftovers.largestRectCm[0]} × ${f.leftovers.largestRectCm[1]} cm. `, f.leftovers.charityIdea),
+      el("p", { class: "hint", text: `The largest offcut is about ${f.leftovers.largestRectCm[0]} × ${f.leftovers.largestRectCm[1]} cm. What you can make from the offcuts is with your pieces.` }),
     ] : null);
     const shop = $("#shop-link");
     if (SITE.fabricShopUrl) {

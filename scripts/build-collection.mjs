@@ -172,7 +172,7 @@ ${cards}
       </ul>
     </section>
     <section class="ed-in ed-all47" aria-labelledby="all-h">
-      <h2 id="all-h">${esc(C.CAPSULE_COUNT)}</h2>
+      <h2 id="all-h">Mix and match</h2>
       <p class="ed-lede">Tops down the side, lowers across the top. A top with a lower is a dress, playsuit or jumpsuit when every piece shows the same colour.</p>
       <p class="ed-lede ed-reverse">${esc(C.GRID_REVERSE_LINE)}</p>
     ${gridMarkup(C, { prefix: '../', interactive: false })}

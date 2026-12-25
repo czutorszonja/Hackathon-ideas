@@ -76,7 +76,7 @@ async function cardRun(page, wear, sign) {
     const shot = { yawDeg: 0, framing: { preset: "crop", yTopCm: 156, yBottomCm: 76, halfWidthCm: 32, centreThDeg: 0, centreRadiusCm: 0 }, light: "studio", motion: "still", phase: 0 };
     ctl.setPose(shotPose(shot));
     let url;
-    try { url = ctl.renderShot(shot, { w: 800, h: 1000, type: "image/png", field: ["#F3ECE0", "#E3D8C7"], supersample: 2, selfLined: true, noTeeth: true }); } finally { ctl.setPose(null); }
+    try { url = ctl.renderShot(shot, { w: 800, h: 1000, type: "image/png", field: ["#F8F0E2", "#EDE1CE"], supersample: 2, selfLined: true, noTeeth: true }); } finally { ctl.setPose(null); }
     const img = new Image(); img.src = url; await img.decode();
     const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
     const g = c.getContext("2d"); g.drawImage(img, 0, 0);

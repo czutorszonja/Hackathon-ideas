@@ -89,3 +89,6 @@ body { background: var(--ground); color: var(--ink); }
 .look-card .lc-name { font-size: clamp(1.6rem, 2.2vw, 2.2rem); }
 .ed-page img, .ed-card-img { border-radius: 0; }
 .ed-foot, .footer { background: var(--bar-ground); border-top: 1px solid var(--bar-line); }
+/* one margin for every page of words and pictures, and one colour for their titles */
+.ed-in { width: min(1296px, 90%); }
+#market #market-h { color: #542128; }

@@ -25,7 +25,7 @@ const OUT = path.resolve(opt.out || path.join(L.ROOT, 'docs/hero'));
 const ONLY = opt.only ? String(opt.only).split(',') : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const STUDIO = L.SITES.studio.origin;
-const FIELD = ['#F3ECE0', '#E3D8C7'];
+const FIELD = ['#F8F0E2', '#EDE1CE'];
 const report = { at: new Date().toISOString(), items: {}, errors: {} };
 const rel = (f) => path.relative(L.ROOT, f);
 

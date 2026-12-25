@@ -5,6 +5,7 @@
 // nothing. Methods only throw on genuine bugs.
 // Nothing here touches the DOM at import time, so tests can run in plain Node.
 import { FABRICS, SHOP, GOOD_FOR_LABELS, REVERSIBLE_PAIRS, CAPSULE_CUTS } from "./catalog.js";
+import { ShelfStore, drawShelf, makeById, parseShelfHash } from "./shelf.js";
 
 const MIN_CUT = SHOP.cutting.minCutMetres; // 0.5
 const STEP = SHOP.cutting.stepMetres; // 0.1
@@ -240,7 +241,7 @@ export class ShopPage {
    * @param {{now?: () => Date, store?: BasketStore|null}} [options] now is injectable for
    *   tests. store keeps the basket in the browser; without one it lives in this page only.
    */
-  constructor({ now = () => new Date(), store = null } = {}) {
+  constructor({ now = () => new Date(), store = null, shelfStore = null } = {}) {
     this.now = now;
     this.fabrics = clone(FABRICS); // stock changes in memory only
     this.filters = { query: "", fibre: "", colourFamily: "", minWidthCm: 0, goodFor: "" };
@@ -252,6 +253,52 @@ export class ShopPage {
     this.store = store;
     this.basketSaved = false; // whether the browser kept the basket at the last change
     if (store) this.basket = this.validLines(store.load());
+    // the offcut shelf (shelf.js): what is in the bag from it, and what this visitor offers on it
+    this.shelfStore = shelfStore;
+    this.shelf = shelfStore ? shelfStore.load((f, c) => this.findColour(f, c).ok) : { bag: [], offered: [] };
+    this.soldMakes = new Set(); // one of each: sold in this page's demo orders
+  }
+
+  // ---------- the offcut shelf ----------
+
+  /** A shelf thing's cloth in words: "Silk crepe de chine, dusty rose". */
+  makeCloth(m) {
+    const [f, c] = m.cloth.split("/"), { fabric, colour } = this.findColour(f, c);
+    return `${fabric.name}, ${colour.name.toLowerCase()}`;
+  }
+
+  shelfChanged(kind = "basket") { if (this.shelfStore) this.shelfStore.save(this.shelf); if (kind === "basket") this.version += 1; this.emit(kind); }
+
+  addMake(id) {
+    const m = makeById(id);
+    if (!m) return refuse(`There's no "${id}" on the offcut shelf.`, "id");
+    if (this.soldMakes.has(id)) return refuse(`The ${m.short.toLowerCase()} is sold: there is one of each.`, "id");
+    if (this.shelf.bag.includes(id)) return refuse(`The ${m.short.toLowerCase()} is already in your bag: there is one of each.`, "id");
+    this.shelf = { ...this.shelf, bag: [...this.shelf.bag, id] };
+    this.shelfChanged();
+    return { ok: true, message: `Added the ${m.short.toLowerCase()}. Bag: ${this.basketSummary().subtotal}.` };
+  }
+
+  removeMake(id) {
+    const m = makeById(id);
+    if (!m || !this.shelf.bag.includes(id)) return refuse("That isn't in your bag.", "id");
+    this.shelf = { ...this.shelf, bag: this.shelf.bag.filter((x) => x !== id) };
+    this.shelfChanged();
+    return { ok: true, message: `Removed the ${m.short.toLowerCase()}. Bag: ${this.basketSummary().subtotal}.` };
+  }
+
+  /** The visitor's own make, offered from the Studio by its link; the same one twice is one. */
+  offerMake(o) {
+    const same = (x) => x.id === o.id && x.fabricId === o.fabricId && x.colourId === o.colourId;
+    if (!this.shelf.offered.some(same)) this.shelf = { ...this.shelf, offered: [o, ...this.shelf.offered].slice(0, 9) };
+    this.shelfChanged("shelf");
+    return { ok: true, message: `Your ${makeById(o.id).short.toLowerCase()} is on the shelf. This is a demo, so only this browser shows it.` };
+  }
+
+  takeBackOffer(o) {
+    this.shelf = { ...this.shelf, offered: this.shelf.offered.filter((x) => x !== o) };
+    this.shelfChanged("shelf");
+    return { ok: true, message: `Your ${makeById(o.id).short.toLowerCase()} is off the shelf.` };
   }
 
   /** Keep only saved lines the shop would still accept: a known fabric and colour, within stock, at least the minimum cut. */
@@ -409,12 +456,15 @@ export class ShopPage {
         lineTotalPence: pence,
       };
     });
-    const subtotalPence = lines.reduce((sum, l) => sum + l.lineTotalPence, 0);
+    // from the offcut shelf: one of each, beside the cuts of cloth
+    const makes = this.shelf.bag.map(makeById).map((m) => ({ id: m.id, name: m.short, cloth: this.makeCloth(m), lineTotal: formatPence(100 * m.price), lineTotalPence: 100 * m.price }));
+    const subtotalPence = [...lines, ...makes].reduce((sum, l) => sum + l.lineTotalPence, 0);
     const totalTenths = this.basket.reduce((sum, l) => sum + l.tenths, 0);
     return {
       version: this.version,
       lines,
-      lineCount: lines.length,
+      ...(makes.length ? { makes } : {}),
+      lineCount: lines.length + makes.length,
       totalMetres: fromTenths(totalTenths),
       subtotal: formatPence(subtotalPence),
       subtotalPence,
@@ -810,7 +860,7 @@ export class ShopPage {
     const bad = unknownKey(input, ORDER_KEYS, "checkOrder");
     if (bad) return bad;
     const { name, email, fulfilment, address, expectedVersion } = input;
-    if (this.basket.length === 0) return refuse("The bag is empty. Add some fabric first.", "basket");
+    if (this.basket.length === 0 && this.shelf.bag.length === 0) return refuse("The bag is empty. Add some fabric first.", "basket");
     if (typeof name !== "string" || name.trim().length < 2) return refuse("Please give a name for the order.", "name");
     if (name.length > 100) return refuse("That name is too long.", "name");
     if (typeof email !== "string" || !EMAIL_RE.test(email.trim()) || email.length > MAX_STRING) {
@@ -863,6 +913,7 @@ export class ShopPage {
       fulfilmentLabel: SHOP.fulfilment[fulfilment].label,
       address: addr,
       lines: basket.lines,
+      ...(basket.makes ? { makes: basket.makes } : {}),
       subtotal: basket.subtotal,
       subtotalPence: basket.subtotalPence,
       delivery: formatPence(deliveryPence),
@@ -897,6 +948,7 @@ export class ShopPage {
       address: check.address,
       lines: check.lines.map(({ fabricId, colourId, fabricName, colourName, metres, lineTotal, lineTotalPence }) =>
         ({ fabricId, colourId, fabricName, colourName, metres, lineTotal, lineTotalPence })),
+      ...(check.makes ? { makes: check.makes } : {}),
       subtotal: check.subtotal,
       subtotalPence: check.subtotalPence,
       delivery: check.delivery,
@@ -907,6 +959,9 @@ export class ShopPage {
     };
     this.latestOrder = order;
     this.basket = [];
+    for (const id of this.shelf.bag) this.soldMakes.add(id);
+    this.shelf = { ...this.shelf, bag: [] };
+    if (this.shelfStore) this.shelfStore.save(this.shelf);
     this.version += 1;
     this.persist();
     this.emit("order");
@@ -982,6 +1037,7 @@ export class ShopView {
     this.renderPolicies(s);
     this.renderGrid();
     this.renderBasket();
+    this.renderShelf();
     this.wireCheckout();
     this.wireBasketBar();
     this.page.subscribe((kind) => {
@@ -990,6 +1046,7 @@ export class ShopView {
       else this.refreshCardStock();
       if (kind === "order") this.showPlacedOrder();
       this.renderBasket();
+      this.renderShelf();
       if (kind === "basket" && this.review) this.cancelReview("The bag changed, so please review the order again.");
     });
   }
@@ -1037,6 +1094,21 @@ export class ShopView {
     note.textContent = parts.join(" ");
     note.className = r.skipped.length ? "basket-note bad" : "basket-note";
     note.hidden = false;
+    return r;
+  }
+
+  renderShelf() {
+    const root = this.$("#shelf-body");
+    if (!root) return;
+    drawShelf(root, this.page, { el, swatchEl, say: (r) => { this.$("#shelf-msg").textContent = r.ok ? r.message : r.reason; } });
+  }
+
+  /** A Studio visitor's own make (#shelf=scarf:wool-crepe:ink) goes on the shelf. Returns null when the link is not one. */
+  applyShelfLink(hash) {
+    const o = parseShelfHash(hash, (f, c) => this.page.findColour(f, c).ok);
+    if (!o) return null;
+    const r = this.page.offerMake(o);
+    this.$("#shelf-msg").textContent = r.message;
     return r;
   }
 
@@ -1214,10 +1286,11 @@ export class ShopView {
         el("label", { class: "metres-field", for: `${cid}-metres` },
           el("span", { class: "label-text", text: "Metres" }),
           el("span", { class: "unit-input" }, metres, el("span", { "aria-hidden": "true", text: "m" }))),
-        el("p", { class: "metres-hint", id: `${cid}-hint`, text: "From 0.5 m, in 10 cm steps" })),
+        // (said once on the page, over the fabrics; read out here with each field)
+        el("span", { class: "sr-only", id: `${cid}-hint`, text: "From 0.5 m, in 10 cm steps" }), stock),
       pairLine,
       el("div", { class: "add-row" }, add, addBoth),
-      stock, msg);
+      msg);
 
     if (addBoth) {
       addBoth.addEventListener("click", () => {
@@ -1235,6 +1308,10 @@ export class ShopView {
     // "Origin and uses", closed on every screen so the cards stay short.
     const more = el("details", { class: "card-more" },
       el("summary", { class: "card-more__sum" }, "Origin and uses"),
+      f.cuts.length ? el("div", { class: "cuts", id: `${cid}-cuts` },
+        el("p", { class: "cuts-h", text: "What it cuts, one face" }),
+        el("ul", {}, f.cuts.map((c) => el("li", {}, el("strong", { text: fmtMetres(c.metres) }), `: ${c.what}`))),
+        el("a", { class: "cuts-link", href: `${SHOP.collective.url}?sample=capsule#create` }, "See these pieces in the SZUGAR Studio")) : null,
       el("p", { class: "desc", text: f.description }),
       f.origin ? el("p", { class: "origin" }, el("span", { class: "origin-label", text: "Deadstock origin: " }), f.origin) : null,
       f.reversiblePairs.length ? el("div", { class: "pairs" },
@@ -1261,12 +1338,7 @@ export class ShopView {
         el("header", { class: "card-head" },
           el("h3", { id: `${cid}-h`, text: f.name }),
           el("p", { class: "price" }, el("strong", { text: formatPence(f.pricePerMetrePence) }), el("span", { text: " / m" }))),
-        el("p", { class: "spec-line", text: `${f.widthCm} cm wide · ${f.weightGsm} gsm` }),
-        facts.length ? el("p", { class: "facts-line", text: facts.join(" · ") }) : null,
-        f.cuts.length ? el("div", { class: "cuts", id: `${cid}-cuts` },
-          el("p", { class: "cuts-h", text: "What it cuts, one face" }),
-          el("ul", {}, f.cuts.map((c) => el("li", {}, el("strong", { text: fmtMetres(c.metres) }), `: ${c.what}`))),
-          el("a", { class: "cuts-link", href: `${SHOP.collective.url}?sample=capsule#create` }, "See these pieces in the SZUGAR Studio")) : null,
+        el("p", { class: "spec-line", text: [`${f.widthCm} cm wide`, `${f.weightGsm} gsm`, ...facts].join(" · ") }),
         form, more));
     // Keep references to the parts updateStock changes, so it never searches the page.
     this.cardRefs.set(f.id, { stock, msg, add, addBoth, pairLine, options });
@@ -1355,7 +1427,7 @@ export class ShopView {
     if (b.lineCount === 0 && !this.review) this.checkoutOpen = false;
     this.$("#checkout").hidden = !(this.checkoutOpen || this.review);
     this.$("#checkout-open").setAttribute("aria-expanded", String(Boolean(this.checkoutOpen)));
-    list.replaceChildren(...b.lines.map((l) => this.basketLine(l)));
+    list.replaceChildren(...b.lines.map((l) => this.basketLine(l)), ...(b.makes || []).map((m) => this.makeLine(m)));
     this.renderBasketBar(b);
   }
 
@@ -1373,7 +1445,7 @@ export class ShopView {
     let label = "";
     let href = "#basket";
     if (b.lineCount > 0) {
-      status = `${b.lineCount} cut${b.lineCount === 1 ? "" : "s"} · ${b.subtotal}`;
+      status = `${b.lineCount} ${b.makes ? "item" : "cut"}${b.lineCount === 1 ? "" : "s"} · ${b.subtotal}`;
       label = "Bag and checkout";
     } else if (!this.$("#confirmation").hidden) {
       status = "Demo order placed";
@@ -1418,6 +1490,23 @@ export class ShopView {
       globalThis.UX.reveal(card, { block: "start" });
       globalThis.UX.reveal(card === "#fabrics" ? "#fabrics-h" : `${card}-h`, { focus: true, scroll: false });
     });
+  }
+
+  /** A bag line from the offcut shelf: one of it, so there is only Remove. */
+  makeLine(m) {
+    return el("li", { class: "basket-line" },
+      el("img", { class: "swatch--line line-make", src: `./media/offcuts/${m.id}.webp`, alt: "", width: "56", height: "56" }),
+      el("div", { class: "line-main" },
+        el("div", { class: "line-head" }, el("p", { class: "line-name" }, el("strong", { text: m.name })), el("p", { class: "line-total", text: m.lineTotal })),
+        el("p", { class: "line-meta", text: m.cloth }),
+        el("div", { class: "line-controls" }, el("button", { type: "button", class: "btn btn-quiet", "aria-label": `Remove the ${m.name.toLowerCase()}`,
+          onclick: () => { const r = this.page.removeMake(m.id); this.announce(r.ok ? r.message : r.reason); this.$("#basket-h").focus(); } }, "Remove"))));
+  }
+
+  /** The lines of an order, cloth first, for the review and the receipt. */
+  orderLines(o) {
+    return [...o.lines.map((l) => el("li", {}, el("span", { text: `${l.fabricName}, ${l.colourName} — ${l.metres} m` }), el("span", { text: l.lineTotal }))),
+      ...(o.makes || []).map((m) => el("li", {}, el("span", { text: m.name }), el("span", { text: m.lineTotal })))];
   }
 
   basketLine(l) {
@@ -1555,8 +1644,7 @@ export class ShopView {
     this.$("#checkout-form").hidden = true;
     const box = this.$("#review");
     const lines = this.$("#review-lines");
-    lines.replaceChildren(...r.lines.map((l) =>
-      el("li", {}, el("span", { text: `${l.fabricName}, ${l.colourName} — ${l.metres} m` }), el("span", { text: l.lineTotal }))));
+    lines.replaceChildren(...this.orderLines(r));
     this.$("#review-who").textContent = `${r.name} · ${r.email}`;
     this.$("#review-how").textContent = r.fulfilment === "post" ? `${r.fulfilmentLabel} to: ${r.address}` : r.fulfilmentLabel;
     this.$("#review-subtotal").textContent = r.subtotal;
@@ -1600,8 +1688,7 @@ export class ShopView {
   renderConfirmation(o) {
     const box = this.$("#confirmation");
     this.$("#confirm-number").textContent = o.orderNumber;
-    this.$("#confirm-lines").replaceChildren(...o.lines.map((l) =>
-      el("li", {}, el("span", { text: `${l.fabricName}, ${l.colourName} — ${l.metres} m` }), el("span", { text: l.lineTotal }))));
+    this.$("#confirm-lines").replaceChildren(...this.orderLines(o));
     this.$("#confirm-total").textContent = `${o.total} (${o.deliveryPence === 0 ? "free delivery" : `including ${o.delivery} postage`})`;
     this.$("#confirm-how").textContent = o.fulfilment === "post" ? `${o.fulfilmentLabel} to ${o.address}` : o.fulfilmentLabel;
     box.hidden = false;
@@ -1642,7 +1729,7 @@ export class ShopView {
 export class App {
   // In a browser the basket is kept on this site's origin, so it survives a reload and the
   // basket window can add to it. In Node (tests) there is no store.
-  static page = new ShopPage({ store: typeof window !== "undefined" ? BasketStore.browser() : null });
+  static page = new ShopPage({ store: typeof window !== "undefined" ? BasketStore.browser() : null, shelfStore: typeof window !== "undefined" ? ShelfStore.browser() : null });
   static view = null;
 }
 
@@ -1663,4 +1750,12 @@ if (typeof document !== "undefined" && document.querySelector && document.queryS
   };
   takeBasketLink();
   globalThis.addEventListener?.("hashchange", takeBasketLink);
+  // the Studio's "Offer it on the offcut shelf"
+  const takeShelfLink = () => {
+    if (typeof location === "undefined" || !App.view.applyShelfLink(location.hash)) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    document.getElementById("shelf").scrollIntoView();
+  };
+  takeShelfLink();
+  globalThis.addEventListener?.("hashchange", takeShelfLink);
 }

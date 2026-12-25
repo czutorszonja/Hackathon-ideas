@@ -14,6 +14,7 @@ import { matchBrief, zipOn } from "../js/collective.js";
 import { asFace, cloth, clothsIn, fabrics } from "../js/swatches.js";
 import { FABRIC_OPTIONS } from "../js/fabric-options.js";
 import { FABRIC } from "../js/copy.js";
+import { OFFCUT_MAKES } from "../js/makes.js";
 import { SITE } from "../js/config.js";
 import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
 import { farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
@@ -258,6 +259,8 @@ function otherCloth(now, key, { colours: [colour], fabric }) {
   ].filter(Boolean).join("; ");
   return parts && `${parts[0].toUpperCase()}${parts.slice(1)}.`;
 }
+/** The makes these ids name, in the order given. */
+const makesNamed = (ids) => (Array.isArray(ids) ? ids : []).map((id) => OFFCUT_MAKES.find((m) => m.id === id)).filter(Boolean);
 const plural = (w) => (/(s|wear|swear|ware|jewell?e?ry|make ?up|perfume|bedding|furniture|lingerie)$/.test(w) ? w : /f$/.test(w) ? `${w.slice(0, -1)}ves` : /(ch|sh|x)$/.test(w) ? `${w}es` : `${w}s`);
 
 /** The pieces on the figure that a kind and the words around it mean ("the panel", "the mini"). */
@@ -1338,7 +1341,22 @@ function* front(steps, talk, text, buttons = false) {
       if (!cuts.length && !worn().length) return "Nothing is on the mannequin yet, so there are no leftovers. Try “a white top and a black mini”, then ask again.";
       if (!cuts.length) return lo && lo.charityIdea ? lo.charityIdea : "This outfit leaves no offcuts big enough to use.";
       const r = yield ["remnant_room", { request: fitting(sizesOf(cuts), (x) => `Offcuts in cm: ${x}. Which small makes fit them? Do charity groups take scraps?`).request }];
-      return `${remnant(r)}${lo.charityIdea ? ` From the studio's side: ${lo.charityIdea}` : ""}`;
+      const can = makesNamed(lo.canMake), done = lo.made || [];
+      if (!can.length) return done.length ? `Already made from this outfit’s offcuts: ${list(done.map((m) => lower(m.name)))}. What is left is too small for anything more.` : remnant(r);
+      const first = can.find((m) => m.worn) || can[0];
+      if (w.buttons) yield* choices("makes", "From your offcuts", can.slice(0, 6).map((m) => ({ title: m.short, value: `make:${m.id}`, subtitle: m.finished.replace(/^./, (c) => c.toUpperCase()), meta: m.worn ? "Goes on the mannequin" : "A bag to carry" })), "Make");
+      return `${done.length ? `You already have the ${list(done.map((m) => lower(m.name)))}. ` : ""}${/^The Remnant Room says/.test(remnant(r)) ? "I asked The Remnant Room. " : ""}What is left of your cloth is enough for ${can.length > 1 ? "any one of these" : "this"}: ${list(can.map((m) => `a ${lower(m.short)}`)).replace(/ and (?=[^,]*$)/, " or ")}. Say “make the ${lower(first.short)}” and I’ll make it${first.worn ? " and put it on" : ""}.`;
+    },
+    /** "Make the scarf": sewn from what this look's own cloth leaves over, and worn if it can be. */
+    * make(s) {
+      yield* read(true);
+      const m = OFFCUT_MAKES.find((x) => x.id === s.make), lo = (w.state.fabric && w.state.fabric.leftovers) || {}, have = (lo.made || []).some((x) => x.id === s.make);
+      if (s.how) return `${m.short}, ${m.finished}. Cut ${list(m.ways[0].map(([n, cw, cl, k]) => `${k > 1 ? `${k} × ` : ""}${n} ${cw} × ${cl} cm`))}${m.notions === "none" ? "" : `; you also need ${m.notions}`}. ${m.how}${have || !(lo.canMake || []).includes(m.id) ? "" : ` Say “make the ${lower(m.short)}” to make it from this outfit’s offcuts.`}`;
+      if (s.off && !have) return `There is no ${lower(m.short)} on this outfit.`;
+      const r = yield* change({ do: s.off ? "remove" : "attach", piece: s.make });
+      if (failed(r) || s.off) return said(r);
+      const it = (r.data && r.data.make) || {};
+      return `${said(r)}${it.notions && it.notions !== "none" ? ` You also need ${it.notions}.` : ""} It is with the leftovers on the Create page, with its cutting list.`;
     },
     * stock(s) {
       yield* read(true);
@@ -1592,7 +1610,8 @@ function frontStep(text, pick, results, before, has) {
   const talk = talkSoFar(before);
   // a marketplace button sends its design and cloth: fit:<id>:<fabric/colour>
   const chosen = /^fit:([\w-]{1,60}):([a-z0-9-]+\/[a-z0-9-]+)?$/.exec(pick || "");
-  const steps = chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : understand(text, talk);
+  const small = /^make:([a-z-]{2,20})$/.exec(pick || "");
+  const steps = chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(text, talk);
   // the same search again ("show me more") keeps to the kind its transformation kept to
   for (const s of steps) if (s.do === "browse" && !s.keep && talk.keeps && s.query === talk.keeps.query) s.keep = talk.keeps.kind;
   return drive(front(steps, talk, text, has.has("render_cruse")), results, has);

@@ -448,8 +448,8 @@ export const CAPSULE_CUTS = {
     { uid: "n-wide", name: "Wide legs", metres: 1.5 },
   ],
   colours: [
-    { colourId: "ink", name: "Ink", metres: 6.8 },
-    { colourId: "camel", name: "Camel", metres: 5.5 },
+    { colourId: "ink", name: "Ink", metres: 7 },
+    { colourId: "camel", name: "Camel", metres: 5.8 },
     { colourId: "pearl", name: "Pearl", metres: 1.9 },
     { colourId: "oxblood", name: "Oxblood", metres: 0.9 },
   ],

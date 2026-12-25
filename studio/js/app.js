@@ -45,6 +45,7 @@ import {
 import * as C from "./copy.js";
 import { bodyIn, cleanBody, figureFor, mergeBody, sayBody, tipsFor, SHAPE_IDS, TRAIT_IDS } from "./body-types.js";
 import { joinSideFacts, pairFacts } from "./join-facts.js";
+import { findMake, makesFrom } from "./offcut-makes.js";
 import { clothOfFace as hangOfFace, suitability as clothSuits, constructionWord, fabricRecord, weightBand } from "./cloth.js";
 import {
   CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, CAPSULE_GARMENTS, pieceByUid, lookById,
@@ -496,6 +497,8 @@ function leftoversFor(drafts, est) {
   return lo;
 }
 
+/** A cloth's ids at The Remnant Room, or null. */
+const shopIds = (c) => (c && c.fabric && c.colour ? { fabric: c.fabric, colour: c.colour } : null);
 /**
  * Fabric for the pieces the visitor makes, per face: pieces that share a cloth are laid out
  * together. Returns {ok, faces:[{side, name, print, colors, metres, lengthCm, widthCm, pieces, fabric, priceGBP}], ...}:
@@ -528,6 +531,7 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
   const faces = [];
   const layouts = [];
   const leftovers = [];
+  const left = []; // the offcuts of each cloth, for the small things made from them (offcut-makes.js)
   for (const g of groups) {
     const dir = g.side === "side1" && directional;
     // a chosen Remnant Room fabric comes off the roll at its own width
@@ -548,7 +552,11 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
     }
     // every face group is cut from its own cloth, so each one leaves its own offcuts,
     // even when two faces share a layout
-    if (lo) leftovers.push(lo);
+    if (lo) {
+      leftovers.push(lo);
+      const of = JSON.stringify(g.face), same = left.find((c) => c.key === of), offcutsCm = lo.offcutsCm || [];
+      if (same) { same.offcutsCm = [...same.offcutsCm, ...offcutsCm]; same.of.push(...g.idx); } else left.push({ key: of, name: g.face.name, face: g.face, of: [...g.idx], side: g.side, offcutsCm, shop: shopIds(clothOfFace(g.idx[0], g.side)) });
+    }
     const layout = layouts.find((l) => l.key === key);
     layout.sides.push(g.side);
     const cloth = clothOfFace(g.idx[0], g.side);
@@ -580,6 +588,7 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
     ok: true, none: false, widthCm, directional, faces,
     side1Metres: s1, side2Metres: s2, totalMetres: round1(s1 + s2),
     layouts,
+    left,
     leftovers: {
       areaCm2: leftovers.reduce((s, l) => s + l.areaCm2, 0),
       largestRectCm: best,
@@ -910,6 +919,7 @@ export class StudioPage {
     // the look history), where saved looks are kept, and the prepared example
     this.available = [];
     this.assemblyUndo = [];
+    this.makes = []; // the small things the visitor said yes to, made from the look's offcuts: [{id, key, cloth}]
     this.savedStores = Array.isArray(opts.savedStores) ? opts.savedStores : savedStores();
     this.reversedUids = new Set();
     // the capsule garments made this visit (garmentKey of the worn pieces), read from this tab's
@@ -1063,6 +1073,7 @@ export class StudioPage {
   commit(change, derived) {
     if (Array.isArray(change.modules)) change.modules = change.modules.map(withIdentity);
     if (Array.isArray(change.available)) change.available = change.available.map(withIdentity);
+    if (change.modules && !change.modules.length && this.makes.length && !("makes" in change)) change.makes = []; // (no cloth cut, no offcuts)
     // the assembly undo stack holds assembly actions only: any other change to the pieces (a design,
     // a ready-made look, a piece added by hand) starts it again, so an undo never undoes a design
     if (change.modules && !this._assembling && !("assemblyUndo" in change)) change.assemblyUndo = [];
@@ -1369,7 +1380,7 @@ export class StudioPage {
       totalPriceGBP: clothGBP,
       // the outfit made to order, an estimate: pattern licences, that cloth and the makers' hours (js/prices.js)
       madeToOrder: outfitMade(made.map((m) => { const by = this.makerOf(m); return { kind: m.kind, design: by && by.design, licence: by && by.licence }; }), clothGBP),
-      leftovers: fab.leftovers,
+      leftovers: fab.leftovers ? { ...fab.leftovers, ...this.makesInWords() } : fab.leftovers,
       notes: fab.notes,
     };
   }
@@ -2094,7 +2105,8 @@ export class StudioPage {
       fabric: this.fabric,
       // assembly: the shelf, the undo stack (each entry the pieces before and after) and the prepared example
       available: this.available.map(savedModule),
-      assemblyUndo: this.assemblyUndo.map((e) => ({ op: e.op, uid: e.uid || null, before: { modules: e.before.modules.map(savedModule), available: e.before.available.map(savedModule) } })),
+      assemblyUndo: this.assemblyUndo.map((e) => ({ op: e.op, uid: e.uid || null, before: { modules: e.before.modules.map(savedModule), available: e.before.available.map(savedModule), ...(e.before.makes ? { makes: e.before.makes } : {}) } })),
+      ...(this.makes.length ? { makes: this.makes } : {}),
       sample: { active: this.sample.active, id: this.sample.id },
       preview: { face: this.preview.face, bodyChangeCm: this.preview.bodyChangeCm, autoRotate: this.preview.autoRotate, outline: this.preview.outline, shot: this.preview.shot },
       scan: sc.status === "measured" ? { status: sc.status, confidence: sc.confidence, figureConfidence: sc.figureConfidence, notes: sc.notes, warnings: sc.warnings, measured: sc.measured, waistY: sc.waistY, hipY: sc.hipY } : null,
@@ -2137,8 +2149,9 @@ export class StudioPage {
     change.available = checkList(snap.available);
     change.assemblyUndo = Array.isArray(snap.assemblyUndo)
       ? snap.assemblyUndo.slice(-MAX_UNDO).filter((e) => isPlainObject(e) && (VERBS.includes(e.op) || e.op === "colour") && isPlainObject(e.before))
-        .map((e) => ({ op: e.op, uid: typeof e.uid === "string" ? e.uid : null, before: { modules: checkList(e.before.modules, MAX_MODULES), available: checkList(e.before.available) } }))
+        .map((e) => ({ op: e.op, uid: typeof e.uid === "string" ? e.uid : null, before: { modules: checkList(e.before.modules, MAX_MODULES), available: checkList(e.before.available), ...(Array.isArray(e.before.makes) ? { makes: this.checkMakes(e.before.makes) } : {}) } }))
       : [];
+    change.makes = this.checkMakes(snap.makes);
     if (isPlainObject(snap.sample) && snap.sample.active === true && snap.sample.id === "capsule") this.sample = { ...this.sample, active: true, id: "capsule" };
     const p = snap.preview;
     if (isPlainObject(p)) {
@@ -2665,8 +2678,8 @@ export class StudioPage {
     if (next.modules.length > MAX_MODULES) return { ok: false, reason: C.ASSEMBLE_INPUT.tooMany(MAX_MODULES), field: "piece", changed: [], kind: "styling" };
     const r = this.compute({ modules: next.modules });
     if (!r.ok) return { ok: false, reason: r.reason, field: "piece", changed: [], kind: "styling" };
-    const change = { modules: next.modules, available: next.available };
-    if (undo) change.assemblyUndo = pushUndo(this.assemblyUndo, { op, uid, ...(this.request ? { request: this.request } : {}), before: { modules: this.modules, available: this.available } }, MAX_UNDO);
+    const change = { modules: next.modules, available: next.available, ...(next.makes ? { makes: next.makes } : {}) };
+    if (undo) change.assemblyUndo = pushUndo(this.assemblyUndo, { op, uid, ...(this.request ? { request: this.request } : {}), before: { modules: this.modules, available: this.available, makes: this.makes } }, MAX_UNDO);
     else if (next.assemblyUndo) change.assemblyUndo = next.assemblyUndo;
     // what slid on and off, for the stage (K8: attach / remove / swap pass animate to setOutfit)
     const was = new Set(this.modules.map((m) => m.uid)); const now = new Set(next.modules.map((m) => m.uid));
@@ -2692,6 +2705,7 @@ export class StudioPage {
     if (ref === undefined && this.available.length === 1) ref = this.available[0].uid;
     if (ref === undefined || ref === null || ref === "") return no("piece", this.available.length ? C.ASSEMBLE_INPUT.needPiece("attach") : C.ASSEMBLE_INPUT.noneWaiting);
     const p = this.findPiece(ref, this.available);
+    if (!p && !this.findPiece(ref) && findMake(ref)) return this.makeFromOffcuts(findMake(ref), no);
     if (!p) return no("piece", this.findPiece(ref) ? C.ASSEMBLE_INPUT.alreadyOn(this.nameOf(this.findPiece(ref))) : C.ASSEMBLE_INPUT.noShelfPiece(ref));
     const first = this.baseFor(p.kind);
     const ok = first ? { ok: true } : this.canAttachHere(p);
@@ -2714,9 +2728,56 @@ export class StudioPage {
     return { ok: true, changed: [p.uid], message, kind: "styling" };
   }
 
+  /** The small things this look's offcuts give (offcut-makes.js): {made, canMake}, each with its cut list and its cloth. */
+  offcutMakes() {
+    const fab = this.derived && this.derived.fabric;
+    return makesFrom(((fab && fab.left) || []).map((c) => ({ ...c, uids: c.of.map((i) => (this.modules[i] || {}).uid) })), this.makes);
+  }
+
+  /** Saved makes, checked: a known id, the cloth it is cut from, and the piece whose cloth that is. */
+  checkMakes(list) {
+    const ok = (x) => isPlainObject(x) && typeof x.id === "string" && findMake(x.id) && typeof x.key === "string" && x.key.length < 1200;
+    return Array.isArray(list) ? list.slice(0, 9).filter(ok).map((x) => ({ id: findMake(x.id).id, key: x.key, cloth: plain(x.cloth, 60), uid: typeof x.uid === "string" ? x.uid.slice(0, 48) : "" })) : [];
+  }
+
+  /** The same for the agents, in a few words: the ids that fit, and what is made. */
+  makesInWords() {
+    const { made, canMake } = this.offcutMakes();
+    return { canMake: canMake.map((m) => m.id), toMake: C.MAKES.toMake, ...(made.length ? { made: made.map((m) => ({ id: m.id, name: m.name, cloth: m.cloth, ...(m.fits ? {} : { note: C.MAKES.short }) })) } : {}) };
+  }
+
+  /** The made things that are worn, for the stage: [{id, faces, design}] (preview3d setAccessories). */
+  wornMakes() {
+    const left = (this.derived && this.derived.fabric && this.derived.fabric.left) || [];
+    return this.offcutMakes().made.filter((m) => m.worn).map((m) => { const { faces, design } = this.clothOfMake(m.key, left); return { id: m.id, faces, design }; });
+  }
+
+  /** A made thing's cloth as the stage takes it: {faces, design}: design is the marketplace piece whose print the cloth carries. */
+  clothOfMake(key, left = (this.derived && this.derived.fabric && this.derived.fabric.left) || []) {
+    const c = left.find((q) => q.key === key); let face = c && c.face;
+    if (!face) { try { face = JSON.parse(key); } catch { face = null; } }
+    const m = c && this.modules[c.of[0]]; const mk = m && /^mk-(.+)-\d+$/.exec(m.uid || "");
+    return { faces: { side1: face || {} }, shop: (c && c.shop) || null, design: mk && (m.faceOut === "side2" ? "side2" : "side1") === c.side ? mk[1] : null };
+  }
+
+  /** "Yes, make the scarf": one of the makes, cut from what this look's cloth leaves over. */
+  makeFromOffcuts(m, no) {
+    if (this.makes.some((x) => x.id === m.id)) return no("piece", C.MAKES.already(m.short));
+    const { canMake } = this.offcutMakes(); const it = canMake.find((x) => x.id === m.id);
+    if (!it) return no("piece", this.modules.length ? C.MAKES.tooSmall(m.short, canMake.map((x) => x.name)) : C.MAKES.nothingCut);
+    const r = this.commitAssembly("attach", { modules: this.modules, available: this.available, makes: [...this.makes, { id: m.id, key: it.key, cloth: it.cloth, uid: it.uid }] }, { uid: m.id });
+    if (!r.ok) return r;
+    return { ok: true, changed: [m.id], message: C.MAKES.on(it), make: { id: it.id, name: it.name, cloth: it.cloth, cut: it.cut, finished: it.finished, notions: it.notions, how: it.how }, kind: "styling" };
+  }
+
   removePiece(ref, no) {
     if (ref === undefined || ref === null || ref === "") return no("piece", C.ASSEMBLE_INPUT.needPiece("remove"));
     const m = this.findPiece(ref);
+    const small = !m && findMake(ref);
+    if (small && this.makes.some((x) => x.id === small.id)) {
+      const r = this.commitAssembly("remove", { modules: this.modules, available: this.available, makes: this.makes.filter((x) => x.id !== small.id) }, { uid: small.id });
+      return r.ok ? { ok: true, changed: [small.id], message: C.MAKES.off(small.short, small.worn), kind: "styling" } : r;
+    }
     if (!m) return no("piece", C.ASSEMBLE_INPUT.noPiece(ref));
     // a base comes off with what zips onto it; everything goes under Can attach, cut and faces kept
     const off = [m, ...attachedTo(m, this.modules)];
@@ -2785,7 +2846,7 @@ export class StudioPage {
     const before = last.before;
     const changed = [...new Set([...this.modules, ...before.modules].map((m) => m.uid))]
       .filter((u) => JSON.stringify(this.modules.find((m) => m.uid === u) || null) !== JSON.stringify(before.modules.find((m) => m.uid === u) || null));
-    const r = this.commitAssembly("undo", { modules: before.modules, available: before.available, assemblyUndo: this.assemblyUndo.slice(0, -1) }, { undo: false });
+    const r = this.commitAssembly("undo", { modules: before.modules, available: before.available, makes: before.makes || this.makes, assemblyUndo: this.assemblyUndo.slice(0, -1) }, { undo: false });
     if (!r.ok) return r;
     return { ok: true, changed, message: C.ASSEMBLY.undo(C.ASSEMBLY.undoWhat[last.op]), kind: "styling" };
   }

@@ -10,7 +10,7 @@
 
 /* Film controls and the first invitation to Ask */
 #home .paper-hero .home-figure { position: relative; height: 100%; min-height: 0; margin: 0; background: transparent; overflow: visible; }
-#home .paper-hero #hero-h { max-width: 5.95em; text-wrap: balance; color: inherit; }
+#home .paper-hero #hero-h { max-width: 7em; text-wrap: balance; color: inherit; }
 #home .paper-hero .print { width: 41em; }
 #home .paper-hero .home-line { max-width: 22em; color: inherit; text-wrap: pretty; margin: 1.45em 0 1.15em 0.16em; }
 #home .paper-hero #hint { font-size: 1.16em; margin: 0.88em 0.2em 0; color: #452c1b; }
@@ -78,7 +78,7 @@
   font: 600 2.6em/1 hand, cursive; color: var(--red); margin: 0 0 0.84em 0.95em; width: max-content;
   transform: rotate(-2deg); text-decoration: underline; text-decoration-thickness: 0.055em; text-underline-offset: 0.22em;
 }
-#home .paper-hero h1 { font-size: 6.93em; line-height: 0.96; letter-spacing: -0.046em; }
+#home .paper-hero h1 { font-size: 6.1em; line-height: 0.98; letter-spacing: -0.046em; }
 #home .print p { font-size: 1.39em; line-height: 1.43; letter-spacing: -0.017em; margin: 1.42em 0 1.82em 0.18em; }
 #home .ticket {
   gap: 1.15em; position: relative; width: max-content; background: #28221f; color: #fff4dc; padding: 1.04em 1.55em;
@@ -291,7 +291,7 @@
 #home .paper-hero .print { top: 12.5em; }
 #home .paper-hero .loop-toggle[hidden] { display: none; }
 
-#home .paper-hero h1 { font-size: 6.93em; line-height: 0.96; letter-spacing: -0.046em; }
+#home .paper-hero h1 { font-size: 6.1em; line-height: 0.98; letter-spacing: -0.046em; }
 #home .paper-hero .doll { overflow: visible; }
 
 /* Agent notes, flat lay and assembly guide */
@@ -401,7 +401,6 @@
   #home .paper-table { left: calc(23.2% - 22em); }
   #home .print { left: calc(54.35% + 3em); } /* 3em in from the kraft sheet's cut edge */
   #home .paper-hero .print { width: 42em; } /* 3em narrower, as it starts 3em further in: its right edge stays put */
-  #home .paper-hero #hero-h { max-width: 6.3em; }
   #home .paper-hero .home-line { max-width: 21em; }
 
 }
@@ -418,7 +417,7 @@
 
 /* How it works: on a wide window its five steps stand in one row under the heading. */
 @media (min-width: 1280px) {
-  .view-how :is(.how, .how-pieces), :root[data-current-view="how"] .footer-inner { width: min(1760px, 100% - 64px, 190svh); max-width: none; }
+  .view-how :is(.how, .how-pieces), :root[data-current-view="how"] .footer-inner { width: min(1760px, 90%, 190svh); max-width: none; }
   .view-how .how { gap: clamp(14px, 3svh, 32px); padding-block: clamp(18px, 4svh, 56px); }
   .view-how .frames-how { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); }
   .view-how .frames-how .frame-h { font-size: var(--fs-body); }

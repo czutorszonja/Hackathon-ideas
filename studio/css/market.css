@@ -81,7 +81,7 @@
 .mk-image .mk-num { position:absolute; font-size:clamp(.72rem,1.05vw,.95rem); transform:translate(-50%,-50%); box-shadow:0 0 0 2px #fff9ec; }
 .mk-image[data-view="hung"] .mk-num { transform:translate(-50%,45%); }
 .mk-image .mk-num.is-off { opacity:.4; }
-.mk-veil { position:absolute; background:#f6ecdccf; }
+.mk-veil { position:absolute; background:#f6ecdcde; }
 .mk-thumb .mk-num, .mk-hit .mk-num, [data-pictured] .mk-num { display:none; }
 .mk-turn, .mk-arrow { position:absolute; z-index:1; }
 :is(#market,.mk-dialog) :is(.mk-turn,.mk-arrow) { width:44px; height:44px; min-height:0; padding:0; border:0; border-radius:50%; background:#fffaf1e0; display:grid; place-items:center; box-shadow:0 1px 4px #4f281e2e; }

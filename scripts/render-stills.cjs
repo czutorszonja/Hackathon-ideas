@@ -25,7 +25,7 @@ const OUT = path.join(ROOT, 'studio', 'media', 'looks');
 const arg = (name, d) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg('--url', 'http://127.0.0.1:8080/');
 const ONLY = (arg('--only', '') || '').split(',').filter(Boolean);
-const FIELD = ['#F3ECE0', '#E3D8C7']; // lookbook-plan.js CAPSULE_FIELD (base.css --stage, --stage-2)
+const FIELD = ['#F8F0E2', '#EDE1CE']; // lookbook-plan.js CAPSULE_FIELD (base.css --stage, --stage-2)
 const KB = 1024;
 // byte budgets (BUILD-CAPSULE §2): the opening look's front (the collection's first picture) and the rest
 const BUDGET = { opening: { 800: 110 * KB, 400: 30 * KB }, other: { 800: 80 * KB, 400: 26 * KB } };

@@ -208,8 +208,8 @@ them, so the cloth carries the colour.
   uses a 3 px offset and a 5 px white halo. On ink (`.on-ink`) the ring turns ivory.
   `--ux-focus` is `--ink` on every site.
 - **Garments need tonal separation.** Pearl must not sit on ivory alone. The 3D stage, every
-  still and every piece render stand on a mid warm-stone field: `--stage` `#F3ECE0` to `--stage-2`
-  `#E3D8C7` (`--stage-field`, a top-to-bottom gradient). Ink on it reads 10.94 / 8.57.
+  still and every piece render stand on a mid warm-stone field: `--stage` `#F8F0E2` to `--stage-2`
+  `#EDE1CE` (`--stage-field`, a top-to-bottom gradient). Ink on it reads 10.94 / 8.57.
 - **Dark mode** (Studio only; `color-scheme: light dark`, `[data-theme="light"]` or `"dark"` on
   `<html>` forces one): `--ground` `#141312`, `--ground-2` `#1F1E1B`, `--surface` `#1D1C1A`,
   `--surface-2` `#262421`, `--ink` `#F2EEE7` (16.05), `--ink-2` `#C9C3B9` (10.60), `--ink-3`
@@ -449,7 +449,7 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
 ## 11. Photography and stills
 
 - **One set-up for every picture**: Colour material mode (`finished`; never Clay), the linen form,
-  studio light, an A-pose, the warm-stone stage field (`--stage-field`, `#F3ECE0` to `#E3D8C7`)
+  studio light, an A-pose, the warm-stone stage field (`--stage-field`, `#F8F0E2` to `#EDE1CE`)
   set on the warm ivory page. Front, three-quarter, side, back, pieces apart and the close-ups.
   No props, no background scene, no colour wash.
 - **Real garments first.** Pictures of garments are rendered from the Studio's own stage through

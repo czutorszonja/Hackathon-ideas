@@ -1,0 +1,70 @@
+/* The Remnant Room in SZUGAR's look: the colours, serif headings, square corners and black Ask button of
+   the Studio (studio/css/look.css), so the two sites read as one house. Loads last; the layout stays in styles.css. */
+@font-face { font-family: pattern; font-weight: 400; font-display: swap; src: url("../fonts/dm-serif-display-latin-400-normal.woff2") format("woff2"); }
+
+:root:root {
+  --ground: #fff9ee; --ground-2: #f3e8d7; --surface: #fffdf7; --surface-2: #fffefa;
+  --ink: #281e19; --ink-2: #4d3b31; --ink-3: #654e41; --on-ink: #fff6e3;
+  --line: #dfcfb9; --line-strong: #8e735a; --wine: #682232; --ring: #61242c;
+  --r-control: 0px; --r-card: 0px; --r-pill: 0px;
+  --bar-ground: #faf0de; --bar-line: #cdb08d;
+  --primary: var(--wine); --primary-hover: #51202c; --tint: #f6e7dc; --accent-ink: var(--ink);
+  --head-h: 64px;
+}
+@media (min-width: 900px) { :root:root { --head-h: clamp(72px, 6.8vw, 96px); } }
+.wrap { max-width: 1440px; }
+@media (min-width: 720px) { :root:root { --gutter: 5%; } }
+
+.masthead { background: var(--bar-ground); border-bottom-color: var(--bar-line); }
+.masthead-inner { min-height: calc(var(--head-h) - 1px); }
+.brand-name { font-family: pattern, Georgia, serif; font-weight: 400; font-size: 1.35rem; letter-spacing: -0.02em; }
+@media (min-width: 900px) { .brand-name { font-size: 1.75rem; } .site-nav a { font-weight: 600; font-size: 1.05rem; } }
+.basket-chip { border-color: transparent; background: none; font-weight: 600; }
+.ask-btn { gap: .55em; border-color: var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.ask-btn::before { content: ""; flex: none; width: 1.35em; height: 1.35em; background: currentColor; mask: url("../media/paper/robot.svg") center/contain no-repeat; }
+@media (hover: hover) { .ask-btn:hover { background: var(--ring); border-color: var(--ring); color: var(--on-ink); } }
+
+.intro h1, .policies h2, .panel h2, .assistant-head h2, .shelf h2 { font-family: pattern, Georgia, serif; font-weight: 400; letter-spacing: -0.03em; color: #542128; }
+.intro h1 { font-size: clamp(2.1rem, 4.4vw, 4rem); line-height: 1.05; }
+@media (min-width: 900px) { .intro { padding-top: 44px; } }
+.intro-line { font-size: 1.05rem; margin-top: 12px; }
+.policies h2, .shelf h2 { font-size: clamp(1.7rem, 2.6vw, 2.5rem); }
+.panel h2, .assistant-head h2 { font-size: 1.6rem; }
+
+.fabric-grid { gap: 28px 24px; }
+.fabric-card { background: none; border: 0; border-bottom: 1px dashed var(--line-strong); }
+.card-body { padding: 14px 0 6px; }
+.card-more { border-top: 0; }
+.swatch--hero { border-bottom: 0; }
+.swatch--hero::after { background: linear-gradient(118deg, #fff6e314, #fff6e300 40%, #45250a00 62%, #45250a1f); }
+.panel { background: var(--bar-ground); }
+.buy-row .stock { flex: none; }
+.card-more .cuts { border-top: 0; margin: 0 0 12px; padding: 0; }
+#agent-app { --ns-bg: #fffdf7; --ns-fg: #281e19; --ns-accent: #4d3b31; --ns-border: #dfcfb9; --ns-panelbg: #fffdf7; --ns-msgbg: #f3e8d7; --ns-muted: #654e41; }
+#agent-app .ns-consent { background: #f6e7dc; }
+#agent-app .ns-w-choice:disabled:hover { background: #fff9ee; }
+.site-foot { background: var(--bar-ground); border-top: 1px solid var(--bar-line); }
+.assistant-review { border-radius: 0; border-color: var(--bar-line); }
+.assistant-review button, .more--chip > .more__sum, .more--button > .more__sum, .ux-sheet-close, .action-bar .btn { border-radius: 0; }
+.fabric-card { overflow: visible; }
+.card-head h3 { font-family: pattern, Georgia, serif; font-weight: 400; font-size: 1.4rem; letter-spacing: -0.02em; }
+.colour-options { margin-left: -7px; }
+
+/* The offcut shelf (js/shelf.js) */
+.shelf { padding-block: 40px 24px; }
+.shelf-line, .shelf-of { color: var(--ink-2); margin: 0; }
+.shelf-msg { min-height: 1.5em; margin: 6px 0 10px; }
+.shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 20px; margin: 0; padding: 0; list-style: none; }
+.shelf-card { display: grid; gap: 4px; align-content: start; }
+.shelf-card img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #f8f0e2; }
+.shelf-card h3 { margin: 8px 0 0; font: 600 1.05rem/1.3 var(--font); }
+.shelf-of { font-size: .9rem; }
+.shelf-buy { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.shelf-price { font-weight: 600; }
+.shelf-offers { display: grid; gap: 10px; margin: 0 0 24px; padding: 0; list-style: none; }
+.shelf-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 0; border-block: 1px solid var(--line); }
+.shelf-offer p { flex: 1 1 260px; display: grid; margin: 0; }
+.shelf-offer p span { color: var(--ink-2); font-size: .9rem; }
+.line-make { width: 56px; height: 56px; object-fit: cover; }
+@media (max-width: 520px) { .shelf-grid { grid-template-columns: repeat(2, 1fr); gap: 22px 12px; } .shelf-buy { flex-wrap: wrap; } }
+@media (max-width: 440px) { .brand > svg { display: none; } .brand-name { font-size: 1.3rem; } }

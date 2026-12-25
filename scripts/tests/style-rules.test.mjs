@@ -101,7 +101,7 @@ test('the two base.css copies are identical', () => sameCopies(SITES.map((s) => 
 test('the two ux.js copies are identical', () => sameCopies(SITES.map((s) => `${s}/js/ux.js`)));
 test('the two standard.js copies are identical', () => sameCopies(['standard/szugar-fit-standard.js', 'studio/js/standard.js']));
 
-test('shared DM Sans and licensed Studio home display fonts only', () => {
+test('shared DM Sans and DM Serif Display, and the one label face of the Studio, each licensed, only', () => {
   for (const site of SITES) {
     const dir = path.join(ROOT, site, 'fonts');
     const files = fs.readdirSync(dir).sort();
@@ -111,11 +111,11 @@ test('shared DM Sans and licensed Studio home display fonts only', () => {
     const display = site === 'studio' ? [
       'OFL-caveat.txt', 'OFL-dm-serif-display.txt',
       'caveat-latin-600-normal.woff2', 'dm-serif-display-latin-400-normal.woff2',
-    ] : [];
+    ] : ['OFL-dm-serif-display.txt', 'dm-serif-display-latin-400-normal.woff2']; // the shop's headings match the Studio's
     assert.deepEqual(others, display, `${site}/fonts has exactly the intended faces and licences`);
     for (const name of display.filter((f) => f.endsWith('.woff2'))) {
-      const owners = SHEETS.filter((rel) => cssOf(rel).includes(name));
-      assert.deepEqual(owners, ['studio/css/look.css'], name);
+      const owners = SHEETS.filter((rel) => rel.startsWith(`${site}/`) && cssOf(rel).includes(name));
+      assert.deepEqual(owners, [`${site}/css/look.css`], name);
     }
   }
 });

@@ -90,7 +90,7 @@ export function joinText(item) {
   if (kind === "bodice" && item.parts[0].cut?.body?.length === "crop") return "Cropped top · sleeve zips";
   if (item.parts.length > 1) return kind === "skirt-base" ? "Mini base + zip-on length" : "Shorts + zip-on legs";
   return {bodice:"Top · waist snaps", sleeve:"Fits a top with sleeve zips", "skirt-base":"Mini · waist snaps",
-    "skirt-length":"Zips onto a skirt base", "trouser-leg":"Zips onto shorts", "shorts-base":"Shorts · waist snaps"}[kind];
+    "skirt-length":"Zips onto a mini", "trouser-leg":"Zips onto shorts", "shorts-base":"Shorts · waist snaps"}[kind];
 }
 const words = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").match(/[a-z0-9]+/g) || [];
 const filed = w => SYNONYMS.find(g => g.includes(w))?.[0];

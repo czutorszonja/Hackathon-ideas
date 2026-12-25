@@ -49,9 +49,9 @@
     --error: #B3122B;
     --error-soft: #F7E3E6;
 
-    /* the 3D stage and the stills: a mid warm-grey field behind the clay figure */
-    --stage: #F3ECE0;
-    --stage-2: #E3D8C7;
+    /* the 3D stage and the stills: warm cream paper behind the linen figure */
+    --stage: #F8F0E2;
+    --stage-2: #EDE1CE;
     --stage-field: linear-gradient(180deg, var(--stage), var(--stage-2));
 
     /* the site's one accent: primary action and active state only (Studio has none) */

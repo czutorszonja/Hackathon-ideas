@@ -43,7 +43,7 @@ const BASE = arg('--url', 'http://127.0.0.1:8080/');
 const ONLY = (arg('--only', '') || '').split(',').filter(Boolean);
 const NAMES = arg('--names', '').split(',').filter(Boolean); const named = (n) => !NAMES.length || NAMES.includes(n);
 const want = (k) => !ONLY.length || ONLY.includes(k);
-const FIELD = ['#F3ECE0', '#E3D8C7']; // base.css --stage, --stage-2
+const FIELD = ['#F8F0E2', '#EDE1CE']; // base.css --stage, --stage-2
 const KEY = ['#2F7F86', '#2F7F86']; // the flats' cut-out key (no garment is this teal)
 const PLATES = [['#1C1C1C', '#1C1C1C'], ['#E4E4E4', '#E4E4E4']]; // the paper doll's two grounds: what differs between them is see-through
 const KB = 1024;

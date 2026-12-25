@@ -176,7 +176,7 @@ export function capsuleUids(look) {
 }
 
 /** The capsule's field behind every still: the stage's warm grey (base.css --stage, --stage-2). */
-export const CAPSULE_FIELD = Object.freeze(['#F3ECE0', '#E3D8C7']);
+export const CAPSULE_FIELD = Object.freeze(['#F8F0E2', '#EDE1CE']);
 
 /**
  * The capsule lookbook: full length from the front, the back, a three-quarter view, Pieces apart

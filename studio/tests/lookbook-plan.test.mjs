@@ -164,7 +164,7 @@ test('the six capsule looks (config.js PRESETS): front, back, three-quarter, Pie
     assert.deepEqual(style.field, CAPSULE_FIELD, `${p.id}: the stage field`);
     assert.equal(style.mannequinTone, FORM_TONES.plaster, `${p.id}: the linen form`);
   }
-  assert.deepEqual(CAPSULE_FIELD, ['#F3ECE0', '#E3D8C7'], 'base.css --stage and --stage-2');
+  assert.deepEqual(CAPSULE_FIELD, ['#F8F0E2', '#EDE1CE'], 'base.css --stage and --stage-2');
   assert.equal(FORM_TONES.plaster, '#AC9D87', 'the linen dress form (BUILD-CAPSULE §1.2)');
   // a look with a piece outside the capsule is planned by the general rules
   assert.equal(capsuleUids({ modules: [{ kind: 'bodice', cut: { body: { length: 'crop' } } }] }), null);

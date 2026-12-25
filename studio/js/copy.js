@@ -99,6 +99,17 @@ export const ASSEMBLE_INPUT = Object.freeze({
   piecesLeftOut: (names) => `${listAnd(names)} could not be put back, so ${names.length > 1 ? "they were" : "it was"} left out.`,
 });
 
+/** The small things made from a look's offcuts (offcut-makes.js). */
+export const MAKES = Object.freeze({
+  on: (m) => `${m.name} made from the ${inLine(shownColour(m.cloth))} offcuts${m.worn ? ", and it's on the mannequin" : ""}. Cut ${m.cut}.`,
+  off: (name, worn) => (worn ? `${name} is off. Its cloth is back with the offcuts.` : `${name} is unmade. Its cloth is back with the offcuts.`),
+  already: (name) => `${name} is already made.`,
+  tooSmall: (name, others) => `The offcuts are too small for a ${name.toLowerCase()}.${others.length ? ` They are big enough for: ${listAnd(others.map((x) => x.toLowerCase()))}.` : ""}`,
+  toMake: "when the visitor says yes: change_outfit attach with the id",
+  nothingCut: "Nothing is cut yet, so there are no offcuts. Put a piece on the mannequin first.",
+  short: "the offcuts no longer hold it: it needs a little cloth of its own",
+});
+
 /** The line for a new shape at the same zip (BUILD-CAPSULE §1.6, C2C). */
 const NEW_SHAPE = Object.freeze({ "trouser-leg": "Same shorts, new legs.", "skirt-length": "Same mini, new length.", sleeve: "Same top, new sleeves." });
 

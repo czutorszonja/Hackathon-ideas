@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Remnant Room: deadstock fabric, cut to your length</title>
   <meta name="description" content="Deadstock fabric for SZUGAR: the capsule's matte wool crepe in Ink, Pearl and Camel with an Oxblood remnant, each card saying what it cuts, plus cotton, denim, silk and linings, cut to order in 10 cm steps. A demo shop.">
-  <meta name="theme-color" content="#F6F2EA">
+  <meta name="theme-color" content="#FAF0DE">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/look.css">
   <script src="js/ux.js" defer></script>
 </head>
 <body>
@@ -29,6 +30,7 @@
       </a>
       <nav aria-label="Sections" class="site-nav">
         <a href="#fabrics">Fabrics</a>
+        <a href="#shelf">Offcuts</a>
       </nav>
       <a class="basket-chip" id="header-basket" href="#basket" aria-label="Bag">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 11H6.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -43,7 +45,7 @@
   <main id="main" tabindex="-1">
     <section class="intro wrap" aria-labelledby="hero-h">
       <h1 id="hero-h">Deadstock fabric, cut to your length</h1>
-      <p class="intro-line">Cut your own capsule piece: matte wool crepe in Ink, Pearl and Camel, and an Oxblood remnant. <a href="http://127.0.0.1:8080/?sample=capsule#create">See the twelve pieces in the SZUGAR Studio</a></p>
+      <p class="intro-line">Cloth that mills and studios had left over, cut from 0.5 m in 10 cm steps. Design with it in the <a href="http://127.0.0.1:8080/?sample=capsule#create">SZUGAR Studio</a>.</p>
     </section>
 
     <div class="wrap layout">
@@ -166,6 +168,13 @@
       </aside>
     </div>
 
+    <section class="shelf wrap" id="shelf" aria-labelledby="shelf-h">
+      <h2 id="shelf-h">The offcut shelf</h2>
+      <p class="shelf-line">Small things sewn from what a cut leaves over. One of each.</p>
+      <p class="shelf-msg" id="shelf-msg" role="status"></p>
+      <div id="shelf-body"></div>
+    </section>
+
     <section class="policies wrap" id="policies" aria-labelledby="policies-h">
       <h2 id="policies-h">About and delivery</h2>
       <div class="policy-grid" id="policies-body"></div>
@@ -192,6 +201,7 @@
     <div class="wrap foot-inner">
       <nav class="foot-nav" aria-label="Shop info">
         <a href="#fabrics">Fabrics</a>
+        <a href="#shelf">Offcuts</a>
         <a href="#basket">Bag</a>
         <a href="#policies">About and delivery</a>
         <a href="#assistant" data-ux-ask aria-controls="assistant">Ask</a>

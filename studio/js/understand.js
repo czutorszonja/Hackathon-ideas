@@ -1284,6 +1284,21 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const rest = b.rest ? understood(b.rest, { ...talk, last: "body" }, again).filter((s) => !["unknown", "lost", "ok", "sizes", "size", "measure", "mysize", "number"].includes(s.do)).map(flatter) : [];
   return [{ do: "body", ...body, alone: !rest.length }, ...rest];
 }
+/** The small things sewn from offcuts, as visitors name them (ids of makes.js). */
+const SMALL_MAKES = [["fruit-bag", /\b(?:fruit|veg(?:gie|etable)?|drawstring|produce)(?: and veg)? bags?\b/], ["tote", /\btotes?(?: bags?)?\b|\b(?:shopping|cloth|shoulder) bags?\b|\bshopper\b/], ["purse", /\b(?:purses?|pouch(?:es)?)\b/],
+  ["sash", /\b(?:belts?|sash(?:es)?)\b/], ["scarf", /\bscar(?:f|ves)\b|\bneckerchiefs?\b/], ["pocket-square", /\bpocket squares?\b|\b(?:handkerchiefs?|hankies|hanky)\b/],
+  ["headband", /\bhead ?bands?\b/], ["bow", /\bhair bows?\b/], ["scrunchie", /\bscrunchies?\b|\bhair ties?\b/]];
+/** "Yes, make the scarf", "take the belt off", "how do I sew the tote": one of the things made from the offcuts. */
+function makeIn(t, talk) {
+  const after = ["leftovers", "make"].includes(talk.last), has = SMALL_MAKES.filter(([, re]) => re.test(t)).map(([id]) => id);
+  if (after && !has.length && /\bbows?\b/.test(t)) has.push("bow");
+  if (after && !has.length && /^(?:(?:yes|ok(?:ay)?|please|and|then|so|just|make|sew|me|do|the|a|that|one|i'd like|i want|i'll have|can you|could you),? )*bag(?: please)?$/.test(t)) has.push("tote");
+  if (!has.length || designIn(t) || kindsIn(t).length || /\b(?:loops?|leather|gold|silver)\b/.test(t)) return null;
+  if (/\b(?:take|remove|without|unmake|lose|no more|off|don't want|get rid of)\b/.test(t)) return has.map((make) => ({ do: "make", make, off: true }));
+  if (/^how\b/.test(t) || /\b(?:cut list|cutting list|instructions)\b/.test(t)) return has.map((make) => ({ do: "make", make, how: true }));
+  if (/^(?:what|why|who|when|where|do you (?:sell|have|stock))\b/.test(t)) return [{ do: "leftovers" }];
+  return has.map((make) => ({ do: "make", make }));
+}
 function understood(text, talk = talkSoFar(), again = false) {
   if (typedKey(text)) return [{ do: "answer", about: "pasted" }];
   const face = String(text).replace(/[\s.!?,]+/g, "");
@@ -1311,6 +1326,9 @@ function understood(text, talk = talkSoFar(), again = false) {
     const spoke = ["stock", "bag"].includes(talk.last) && talk.step && talk.step.cloths;
     return [{ do: "bag", cloths: own || spoke || null, ...(metres ? { metres: Number(metres[1]) } : {}) }];
   }
+  const small = !bagged && makeIn(t, talk);
+  if (small) return small;
+  if (/\baccessor(?:y|ies)\b/.test(t) && !designIn(t) && !kindsIn(t).length) return [{ do: "leftovers" }];
   for (const [about, re] of SMALL) if (re.test(t)) return [{ do: "answer", about }];
   if (/^(?:(?:oh|just|so|god),? )*(?:f+u+c+k+ (?:off|you|this|it|sake)|fuck|wtf|piss off|sod off|shut up|go away|get lost|screw (?:you|this)|shit|crap|bollocks|bullshit|you(?:'re| are) (?:an? )?(?:idiot|moron|useless|stupid|rubbish))(?: (?:now|then|you|mate))?$/.test(t)) return [{ do: "answer", about: "grumble" }];
   const place = pageIn(t);

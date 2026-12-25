@@ -91,7 +91,7 @@ const KEY_POS = Object.freeze([-85, 300, 230]);
 /** Where the fill stands when a light preset does not say (low front right). */
 const FILL_POS = Object.freeze([190, 70, 160]);
 /** The stage field behind the figure (BUILD C1): a mid warm grey, wall then floor. */
-export const STAGE_FIELD = Object.freeze(['#F3ECE0', '#E3D8C7']);
+export const STAGE_FIELD = Object.freeze(['#F8F0E2', '#EDE1CE']);
 /**
  * Matte (setPreview({material:'matte'})): every garment face and every hardware piece in one
  * matte mid grey, about L* 50 under the soft side light, so cut and drape are judged without
