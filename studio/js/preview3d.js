@@ -22,6 +22,8 @@ import { gradeOf } from './grade.js';
 import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
 import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
+import { WORN, buildAccessory, clothOfFaces, notionsFor, wearAccessories } from './accessories.js';
+import { photograph as photographAccessory } from './accessory-photo.js';
 
 const TOILE = '#EFEAE0'; // what a design is shown with but not sold with: undyed calico
 const MANNEQUIN_COLOR = '#AC9D87'; // a dressmaker's form: natural linen canvas over the whole figure, whatever is worn
@@ -792,6 +794,7 @@ function fitOnlyController(opts = {}) {
     explodeLook: () => Promise.resolve([]),
     setPose: () => false,
     renderLookShots: () => [], renderPieces: () => null, renderHung: () => null,
+    renderAccessory: () => null, setAccessories: () => [], getAccessories: () => [],
     renderSwatch: () => null,
     meshHash: () => '',
     whenReady: () => Promise.resolve(),
@@ -3658,6 +3661,40 @@ export function createPreview(container, opts = {}) {
     }
   }
 
+  // ---- the small accessories made of what is left of the cloth (accessories.js) ----
+  /** The meshes of an accessory's parts in the cloth of `faces`; design: a marketplace design whose print the cloth has. */
+  function accessoryMeshes(parts, faces, design = null) {
+    const spec = clothOfFaces(faces); const recipe = (design && recipeFor(`mk-${design}-0`)) || {}; const notions = notionsFor(spec.color);
+    const group = new THREE.Group(); group.name = 'accessory';
+    for (const p of parts) {
+      const geo = new THREE.BufferGeometry(); const n = p.pos.length / 3; let mat;
+      for (const [k, v, size] of [['position', p.pos, 3], ['normal', p.nrm, 3], ['uv', p.uv, 2]]) geo.setAttribute(k, new THREE.BufferAttribute(Float32Array.from(v), size));
+      geo.setIndex(p.idx);
+      if (p.mat === 'cloth') {
+        geo.setAttribute('faceSwap', new THREE.BufferAttribute(new Float32Array(n), 1)); geo.setAttribute('gather', new THREE.BufferAttribute(Float32Array.from(p.gat), 3));
+        if (p.ao) geo.setAttribute('aoShade', new THREE.BufferAttribute(p.ao, 1));
+        mat = makeFaceMaterial(); mat.userData.ao = !!p.ao; applyFaces(mat, spec, spec, { recipe }); mat.shadowSide = THREE.BackSide;
+        // the wrong side of the same cloth: a little duller, its print the same
+        const u = mat.userData.faceUniforms; u.map2.value = mat.map; u.uvScale2.value.set(1, 1); if (recipe.print) u.tint2.value.setScalar(0.9); else u.tint2.value.set(notions.reverse);
+      } else mat = trimMaterial(notions[p.mat] || notions.metal, THREE);
+      const m = new THREE.Mesh(geo, mat); m.name = `accessory:${p.name}`; m.castShadow = p.mat !== 'chalk'; m.receiveShadow = true; m.frustumCulled = false; group.add(m);
+    }
+    return group;
+  }
+  function disposeAccessory(group) { for (const m of group.children) { m.geometry.dispose(); if (m.material.userData.faceUniforms) m.material.dispose(); } if (group.parent) group.parent.remove(group); }
+
+  /**
+   * A photograph of one accessory by itself, on warm paper: step 'cut' (its pieces on the offcut), 'sew' (half made) or 'done'.
+   * faces: a module's faces, the cloth it is made of; design: a marketplace design whose printed cloth it is. The stage is
+   * never touched. Gives {url}, or null.
+   */
+  function renderAccessory(id, faces, { size = 600, step = 'done', type = 'image/webp', quality = 0.9, supersample = 2, paper = PAPER, design = null, joined = false } = {}) {
+    if (disposed) return null;
+    const made = buildAccessory(id, step, { joined }); if (!made) return null;
+    const group = accessoryMeshes(made.parts, faces, design);
+    try { return photographAccessory(THREE, { renderer, env: envRT.texture, group, view: made.view, size, supersample, paper, type, quality }); } finally { disposeAccessory(group); backdrop.setResolution(...renderer.getDrawingBufferSize(new THREE.Vector2()).toArray()); render(); }
+  }
+
   /**
    * A fabric swatch: one face finish on a draped column (soft folds) beside a sphere, in the
    * studio light, without the figure. spec {print|finish, colors|color}; o {w, h, light,
@@ -3846,6 +3883,7 @@ export function createPreview(container, opts = {}) {
     /** True while the pieces are shown apart. */
     get apart() { return apart; },
     renderLookShots, renderPieces, renderHung,
+    renderAccessory,
     renderSwatch,
     setPose,
     meshHash,
