@@ -57,7 +57,7 @@ export function hang(THREE, pieces) {
     for (const m of h.meshes) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + dx, P.getY(i) + h.dy + PEG, P.getZ(i)); P.needsUpdate = true; m.geometry.computeBoundingSphere(); m.frustumCulled = false; if (m.userData.rest) { m.userData.rest = P.array.slice(); m.userData.anchors = null; } }
     for (const m of h.rig) { m.position.x += dx; m.position.y += h.dy + PEG; }
   }
-  return { group, top: PEG + 6, bottom: low + PEG - 9, half: mid * 1.08 + 4, at: hung.map((h) => [h.x - mid, h.lo / 2 + PEG]), dispose() { for (const m of group.children) m.geometry.dispose(); for (const m of [wood, knob, steel, felt]) m.dispose(); } };
+  return { group, top: PEG + 6, bottom: low + PEG - 9, half: mid * 1.08 + 4, at: hung.map((h) => [h.x - mid, h.lo + PEG]), cut: hung.length > 1 ? hung[0].x + hung[0].wide + GAP / 2 - mid : null, dispose() { for (const m of group.children) m.geometry.dispose(); for (const m of [wood, knob, steel, felt]) m.dispose(); } };
 }
 
 /** A pair of sleeves off the arms: each turned to hang straight down, a hand's width between them. */

@@ -103,10 +103,10 @@ export const LEVELLED = Object.freeze({
     parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.slits = [{ at: "cf", heightCm: 50 }]; return c; }),
     description: "A level hem and a lapped centre-front slit that parts as you walk. Unzip the ankle-skimming flare to reveal a mini.",
     tags: "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay slit" },
-  // the point goes: a level front and a hem that sweeps lower behind, the same on both sides
-  sirocco: { was: "a point off centre, one side dipping lower", now: "a hem that dips lower at the back, the same on both sides",
-    parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.hem = { shape: "high-low", backCm: 13 }; return c; }),
-    description: "A rust skirt that sweeps lower at the back. Light cloth and deep folds, so it moves when you do.",
+  // the point goes: a curved hem, a shirt tail lower behind, the same on both sides
+  sirocco: { was: "a point off centre, one side dipping lower", now: "a curved hem, a little lower at the back, the same on both sides",
+    parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.hem = { shape: "curve", backCm: 12 }; return c; }),
+    description: "A rust skirt with a curved hem, a little lower at the back. Light cloth and deep folds, so it moves when you do.",
     tags: "rust pointed terracotta burnt orange handkerchief midi flowing boho festival earthy" },
   wake: { was: "a high-low hem, short in front and sweeping low behind", now: "a level hem with its fullness kept at the back",
     parts: (parts) => recut(parts, "skirt-length", (c) => { c.hem = { shape: "level" }; return c; }),
@@ -142,13 +142,22 @@ const levelled = (item) => {
 export const pieces = [...originals, ...atelier, ...twelve, ...editions].filter((p) => !EXCLUDED.includes(p.id)).map(levelled);
 
 // The two-piece designs use the same names in the local picker and in Ask.
+/** The pattern of one piece of a two-piece design, bought alone: the two together cost less than the two apart. */
+export const alone = price => Math.min(price,Math.max(20,Math.round(price*.7)));
 export function zipPart(item) {
   const part=item.parts[1];
   if (!part) return null;
   const skirt = part.kind==="skirt-length";
   const name = skirt ? item.name.replace(/ skirt$/, "")+" panel" :
     item.name.replace(/ (trousers|culottes|cargos|jeans|palazzos|Bermudas|flares|legs)$/, "")+" legs";
-  return {...item, id:item.id+"-zip", name, parts:[part], set:item};
+  return {...item, id:item.id+"-zip", name, parts:[part], price:alone(item.price), set:item};
+}
+/** The other piece of the same design by itself: its mini, or its shorts. */
+export function basePart(item) {
+  const part=item.parts[0];
+  if (item.parts.length<2) return null;
+  const name = item.name.replace(/( (maxi|pencil|circle|column|wide))? (skirt|trousers|culottes|cargos|jeans|palazzos|Bermudas|flares|legs)$| maxi$/, "")+(part.kind==="skirt-base" ? " mini" : " shorts");
+  return {...item, id:item.id+"-base", name, parts:[part], price:alone(item.price), set:item};
 }
 
 // Resolve whole public names or IDs only. Uploaded designs stay in the
@@ -156,7 +165,7 @@ export function zipPart(item) {
 // takes precedence when its extension shares the title (Halo wide legs).
 const publicNames = new Map();
 for (const item of pieces) {
-  for (const design of [item,zipPart(item)]) {
+  for (const design of [item,zipPart(item),basePart(item)]) {
     if (!design) continue;
     const name=design.name.toLowerCase();
     if (!publicNames.has(name)) publicNames.set(name,design.id);

@@ -133,16 +133,18 @@ test("(MI2) the mini worn alone hangs soft: a side line that eases into a rounde
   }
 });
 
-test("(MI2) with a length on, the mini keeps the join: its hem ring meets the length's top ring (no gap, no step)", () => {
+test("(MI2) with a length on, the mini keeps the join: its hem laps the length's top by the lap hem, close all round (no gap, no step)", () => {
   for (const id of ["midi-dress", "evening", "dinner"]) {
     const o = drawn(id);
     const sk = o.modules.find((m) => m.kind === "skirt-base"); const ln = o.modules.find((m) => m.kind === "skirt-length");
     assert.ok(sk && ln, `${id}: the mini and a length`);
     const gs = mainGrids(sk)[0];
+    // (the lap hem runs on past the zip, so the cloth of the length to meet is the ring at the hem's own height, inside it)
     const a = []; for (let j = 0; j <= gs.cols; j++) { const v = gs.start + (gs.rows - 1) * (gs.cols + 1) + j; a.push([sk.mesh.positions[3 * v], sk.mesh.positions[3 * v + 1], sk.mesh.positions[3 * v + 2]]); }
-    // the length's top ring: its cloth within 1.5 cm of its highest vertex
+    // the mini reaches below the length's top by its lap hem
     const L = ln.mesh.positions; let yTop = -Infinity; for (let v = 1; v < L.length; v += 3) yTop = Math.max(yTop, L[v]);
-    const b = []; for (let v = 0; v < L.length; v += 3) if (L[v + 1] >= yTop - 1.5) b.push([L[v], L[v + 1], L[v + 2]]);
+    const hemY = a.reduce((t, q) => t + q[1], 0) / a.length; assert.ok(yTop - hemY > 1.5 && yTop - hemY < 5, `${id}: the hem laps the length by ${(yTop - hemY).toFixed(2)} cm`);
+    const b = []; for (let v = 0; v < L.length; v += 3) if (Math.abs(L[v + 1] - hemY) <= 1.5) b.push([L[v], L[v + 1], L[v + 2]]);
     let worst = 0;
     for (const p of a) { let d = Infinity; for (const q of b) d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); worst = Math.max(worst, d); }
     assert.ok(worst <= 1.0, `${id}: the mini's hem ring lies ${worst.toFixed(2)} cm from the length's top ring`);

@@ -1,6 +1,7 @@
-// Step 1 of 2 for studio/media/collective/*-fitted.webp: photographs every marketplace design on hangers, each piece on its
-// own (studio/js/hanger.js, the same picture the marketplace draws live when a visitor asks for another cloth).
-// Serve studio/ on port 8084 first, then: node shoot.cjs <output folder> <part> <parts> [id,id]   (two parts side by side: about four minutes)
+// Step 1 of 2 for studio/media/collective/*-fitted.webp and *-hung.webp: photographs every marketplace design twice, on the
+// mannequin with what zips off coming off (studio/js/apart.js) and each piece on a hanger of its own (studio/js/hanger.js):
+// the same two pictures the marketplace draws live when a visitor asks for another cloth.
+// Serve studio/ on port 8084 first, then: node shoot.cjs <output folder> <part> <parts> [id,id]   (two parts side by side: about six minutes)
 // Step 2: python3 sheets.py <output folder>
 const { chromium } = require("playwright"); const fs = require("fs"); const SIZE = 1200;
 const [, , out, part = "0", parts = "1", only = ""] = process.argv;
@@ -15,6 +16,9 @@ const [, , out, part = "0", parts = "1", only = ""] = process.argv;
   for (const id of mine) { const t = Date.now();
     const r = await p.evaluate(({ id, size }) => { const { App, StudioPage, C } = window.__shoot, item = C.lookup(id), page = new StudioPage(); page.loadSample("capsule", { fitting: true });
       const put = C.tryPiece(page, id, item.fabric); if (!put.ok) return { no: put.reason }; // (its maker's cloth, whatever is worn)
-      const uids = page.modules.map((m) => m.uid).filter((u) => u.startsWith(`mk-${id}-`)); return { uids, url: App.page.previewController.renderHung(page.previewDrafts(), uids, { size, type: "image/png" }) }; }, { id, size: SIZE });
-    if (r.url) fs.writeFileSync(`${out}/${id}.png`, Buffer.from(r.url.split(",")[1], "base64")); console.log(id, r.no || r.uids.length + " on hangers", Date.now() - t, "ms"); }
+      const uids = page.modules.map((m) => m.uid).filter((u) => u.startsWith(`mk-${id}-`)), ctl = App.page.previewController, o = { size, type: "image/png" };
+      return { uids, fitted: ctl.renderPieces(page.previewDrafts(), uids, o), hung: ctl.renderHung(page.previewDrafts(), uids, o) }; }, { id, size: SIZE });
+    // (where the numbers of its pieces go, for sheets.py)
+    if (!r.no) { for (const k of ["fitted", "hung"]) fs.writeFileSync(`${out}/${id}-${k}.png`, Buffer.from(r[k].url.split(",")[1], "base64")); fs.writeFileSync(`${out}/${id}.json`, JSON.stringify({ worn: { marks: r.fitted.marks, cut: r.fitted.cut }, hung: { marks: r.hung.marks, cut: r.hung.cut } })); }
+    console.log(id, r.no || r.uids.length, Date.now() - t, "ms"); }
   await b.close(); })();

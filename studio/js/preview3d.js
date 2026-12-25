@@ -3530,7 +3530,8 @@ export function createPreview(container, opts = {}) {
    * drafts: the whole look it is drafted in (a leg needs its shorts, a sleeve its top); uids: the design's
    * own pieces, in order; what it zips onto, when that is not part of it, is undyed calico, so only the design has a colour.
    * A design with a length or legs is shown twice, side by side: zipped on, and taken off.
-   * Gives {url, marks: [{part, x, y}]}, each piece's place in the picture (0 to 1), or null.
+   * Gives {url, marks: [[x, y]], cut}: where each piece's number goes beside it, and the height between two pieces
+   * (all 0 to 1), or null.
    */
   function renderPieces(drafts, uids, { size = 600, type = 'image/webp', quality = 0.9, supersample = 2, paper = PAPER, posed = false } = {}) {
     const list = (Array.isArray(drafts) ? drafts : []).filter((d) => d && d.shape3d);
@@ -3544,7 +3545,6 @@ export function createPreview(container, opts = {}) {
     }
     const out = document.createElement('canvas'); out.width = out.height = size; const g = out.getContext('2d');
     const seen = [outfitGroup, floor, contact].map((m) => [m, m.visible]);
-    const marks = [];
     const one = (away, side, w, x0, frame) => {
       const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: displayMode });
       const group = new THREE.Group(); group.name = 'pieces'; figure.add(group);
@@ -3578,7 +3578,7 @@ export function createPreview(container, opts = {}) {
         const shot = { yawDeg: fr.yaw, framing: { preset: 'full', yTopCm: fr.top, yBottomCm: fr.bottom, halfWidthCm: fr.half, ...(fr.cx ? { centreThDeg: 90, centreRadiusCm: fr.cx } : {}) }, light: 'studio', motion: 'still', phase: 0 };
         g.drawImage(capture(shot, { raw: true, field: [paper, paper], flat: true, w, h, supersample }, made.meshes), x0, 0);
         const cam = new THREE.PerspectiveCamera(); const f = frameShot(shot, w / h, made.meshes); cam.fov = f.fov; cam.aspect = w / h; cam.position.copy(f.pos); cam.lookAt(f.target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-        return own.map((om) => { const b = reachOf(all(om), 0); const y = (b.y0 + b.y1) / 2; const v = new THREE.Vector3(b.x0, y + (figure.position.y || 0), 0).project(cam); return { x: (x0 + ((v.x + 1) / 2) * w) / size, y: (1 - v.y) / 2 }; });
+        return own.map((om) => { const b = reachOf(all(om), 0); const y = (b.y0 + b.y1) / 2; const v = new THREE.Vector3(b.x0, y + (figure.position.y || 0), 0).project(cam); const at = (h) => (1 - new THREE.Vector3(0, h + (figure.position.y || 0), 0).project(cam).y) / 2; return { x: (x0 + ((v.x + 1) / 2) * w) / size, y: (1 - v.y) / 2, top: at(b.y1), low: at(b.y0) }; });
       } finally {
         for (const [m, v] of seen) m.visible = v;
         for (const [m, geo] of cloths) if (m.geometry !== geo) { m.geometry.dispose(); m.geometry = geo; }
@@ -3604,16 +3604,17 @@ export function createPreview(container, opts = {}) {
       // (what is taken off reaches lowest: it sets the window both halves share)
       if (lower) { const half = Math.round(size / 2); at = shoot(1, 0, size - half, half); shoot(0, 0, half, 0); } else at = shoot(kinds.includes('sleeve'), 1, size, 0);
       if (!at) return null;
-      at.forEach((m, i) => marks.push({ part: i, x: Math.round(m.x * 1000) / 1000, y: Math.round(m.y * 1000) / 1000 }));
+      const p3 = (v) => Math.round(v * 1000) / 1000; const marks = at.map((m) => [p3(m.x), p3(m.y)]); const cut = at.length > 1 ? p3((at[0].low + at[1].top) / 2) : undefined;
       const url = out.toDataURL(type, quality);
-      return { url: type === 'image/webp' && !url.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : url, marks };
+      return { url: type === 'image/webp' && !url.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : url, marks, cut };
     } finally { render(); }
   }
 
   /**
    * The marketplace's other photograph (hanger.js): the pieces named in uids, each on a hanger of its own, on a
    * cream wall. drafts: the whole look they are drafted in (a leg needs its shorts, a sleeve its top); size:
-   * the picture's side in pixels. Gives {url, marks: [{part, x, y}]}, each piece's place (0 to 1), or null.
+   * the picture's side in pixels. Gives {url, marks: [[x, y]], cut}: the foot of each piece, where its number goes, and the line between two
+   * pieces (all 0 to 1), or null.
    */
   function renderHung(drafts, uids, { size = 600, type = 'image/webp', quality = 0.9, supersample = 2 } = {}) {
     const list = (Array.isArray(drafts) ? drafts : []).filter((d) => d && d.shape3d);
@@ -3642,8 +3643,9 @@ export function createPreview(container, opts = {}) {
       group.visible = false;
       const plates = HANG_PLATES.map((c) => on(c, { w: Math.round(w / 5), h: Math.round(h / 5) }));
       const { canvas: out, place } = photograph(cutOut(shots, plates), perCm, size); const src = out.toDataURL(type, quality);
-      const marks = rig.at.map(([x, y], part) => { const q = place((x + rig.half) * perCm, (rig.top - y) * perCm); return { part, x: Math.round(q[0] * 1000) / 1000, y: Math.round(q[1] * 1000) / 1000 }; });
-      return { url: type === 'image/webp' && !src.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : src, marks };
+      const p3 = (v) => Math.round(v * 1000) / 1000; const inPicture = (x, y) => place((x + rig.half) * perCm, (rig.top - y) * perCm).map(p3);
+      const marks = rig.at.map(([x, y]) => inPicture(x, y)); const cut = rig.cut == null ? undefined : inPicture(rig.cut, 0)[0];
+      return { url: type === 'image/webp' && !src.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : src, marks, cut };
     } finally {
       selfLined = false;
       for (const [m, v] of seen) m.visible = v;

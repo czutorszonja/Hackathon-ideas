@@ -289,7 +289,11 @@
         </div>
         <div class="mk-meta">
           <span id="mk-total" role="status"></span>
-          <span id="mk-key">Every piece hangs on its own, as it is sold, cut from its own pattern.</span>
+          <span id="mk-show" role="group" aria-label="How to show the pieces">
+            <button type="button" data-show="" aria-pressed="true">Mixed</button>
+            <button type="button" data-show="worn" aria-pressed="false">On the mannequin</button>
+            <button type="button" data-show="hung" aria-pressed="false">On the hanger</button>
+          </span>
           <span>Demo pattern licences · 80% to makers · No real payments</span>
         </div>
         <form id="mk-body" novalidate>
@@ -836,9 +840,10 @@
       <section class="mk-right">
         <p id="mk-by"></p>
         <h2 id="mk-title"></h2>
-        <div id="mk-scope" role="group" aria-label="What to try on" hidden>
-          <button type="button" id="mk-whole"></button>
+        <div id="mk-scope" role="group" aria-label="One piece, or both" hidden>
+          <button type="button" id="mk-base"></button>
           <button type="button" id="mk-only"></button>
+          <button type="button" id="mk-whole"></button>
         </div>
         <p id="mk-copy"></p>
         <p id="mk-join"></p>

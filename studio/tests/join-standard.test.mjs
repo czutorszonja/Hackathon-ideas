@@ -182,8 +182,10 @@ test('pairs: capsule looks and the atelier legs meet on the shorts; another band
     // the Atlas shorts are cut with a lap hem over the leg zip, and the words say so, at the depth the pattern cuts
     assert.match(pf.statement, /lip laps the zip/);
     assert.equal(pf.base.lapCm, 4);
-    // shorts cut without one (the basics, a look saved earlier) say what their pattern has, not what the standard offers
-    const plain = pairFacts(cap('n-shorts'), leg);
+    // the studio's own shorts have the same lap hem
+    assert.equal(pairFacts(cap('n-shorts'), leg).base.lapCm, 4);
+    // shorts cut without one (a look saved earlier) say what their pattern has, not what the standard offers
+    const plain = pairFacts(draftModule('shorts-base', { cut: {}, measurements: M, fit: { mode: 'band', band: 'B' } }).draft, leg);
     assert.equal(plain.ok, true, plain.reason);
     assert.doesNotMatch(plain.statement, /lip laps the zip/);
     assert.match(plain.statement, /The zip tape lies between the two layers at the base’s hem; this pattern cuts no lip\. Not sewn and tested/);
@@ -201,7 +203,8 @@ test('pairs: capsule looks and the atelier legs meet on the shorts; another band
   assert.equal(lp.ok, true, lp.reason);
   assert.equal(lp.base.lapCm, 4);
   assert.match(lp.statement, /The base’s 4 cm lip laps the zip\. Not sewn and tested/);
-  const plain = pairFacts(cap('n-mini'), cap('n-knee'));
+  assert.equal(pairFacts(cap('n-mini'), cap('n-knee')).base.lapCm, 4, 'the studio’s own mini is cut with it');
+  const plain = pairFacts(draftModule('skirt-base', { cut: {}, measurements: M, fit: { mode: 'band', band: 'B' } }).draft, cap('n-knee'));
   assert.equal(plain.base.lapCm, null);
   assert.match(plain.statement, /this pattern cuts no lip/);
   // a gathered length says its top is gathered into the join: no plain band is claimed
@@ -237,8 +240,8 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   assert.equal(tee.pairing, undefined, 'a base pairs with nothing');
   assert.equal(midi.construction[0].side, 'attaches');
   assert.equal(midi.construction[0].start, 'left side seam');
-  assert.equal(midi.construction[0].lapCm, null, 'an extension cuts no lip, and the capsule mini cuts none either');
-  assert.equal(rows.find((r) => r.uid === 'n-mini').construction[0].lapCm, null);
+  assert.equal(midi.construction[0].lapCm, null, 'an extension cuts no lip');
+  assert.equal(rows.find((r) => r.uid === 'n-mini').construction[0].lapCm, 4, 'the mini’s hem laps the zip');
   assert.equal(midi.pairing.ok, true);
   assert.equal(midi.pairing.with, 'n-mini');
   assert.equal(midi.pairing.claim, 'measured');
@@ -264,7 +267,7 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   for (const m of state.outfit.modules) for (const j of m.joins) assert.equal(j.claim, 'measured', `${m.name} ${j.join}`);
   assert.match(state.pageFacts.joinInterface, /both zip halves are the band's join circumference/);
   assert.match(state.pageFacts.joinInterface, /1\.5 cm seam allowance/);
-  assert.match(state.pageFacts.joinInterface, /a lip over the zip is cut only on a skirt base made with a lip hem \(4 cm; the shorts and the tops cut none\)/);
+  assert.match(state.pageFacts.joinInterface, /a lip over the zip is cut on a mini or shorts made with a lap hem \(4 cm, as the studio's own are; the tops cut none\)/);
   assert.match(state.pageFacts.joinInterface, /a recommendation to makers/);
   assert.doesNotMatch(state.pageFacts.joinInterface, /quarter points|The base laps the zip with a lip/);
   assert.match(state.pageFacts.joinClaims, /'pattern measured'.*'pattern drafted'.*'3D concept'/);

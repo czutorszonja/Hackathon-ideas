@@ -7,7 +7,7 @@ import test from "node:test";
 import { StudioPage } from "../js/app.js";
 import { SiteActions } from "../site-actions.js";
 import { METRES } from "../js/cloth-needs.js";
-import { catalogue, lookup, matchBrief, browse, tryPiece, zipOn } from "../js/collective.js";
+import { basePart, catalogue, lookup, matchBrief, browse, tryPiece, zipOn } from "../js/collective.js";
 import { pieces } from "../js/collective-data.js";
 import { HOURLY, HOURS, HOUSE_LICENCE, INSIDE, madeToOrder, outfitMade } from "../js/prices.js";
 import { cloth } from "../js/swatches.js";
@@ -20,7 +20,7 @@ test("a pattern licence starts at £20, and every design has its cloth measured"
   const licences = pieces.map((p) => p.price);
   assert.equal(Math.min(...licences), 20);
   assert.ok(Math.max(...licences) <= 40);
-  const ids = pieces.flatMap((p) => [p.id, ...(zipOn(p) ? [zipOn(p).id] : [])]);
+  const ids = pieces.flatMap((p) => [p.id, ...[basePart(p), zipOn(p)].filter(Boolean).map((x) => x.id)]);
   assert.deepEqual(Object.keys(METRES).sort(), ids.sort(), "run node scripts/build-cloth-needs.mjs after adding a design");
   for (const id of ids) for (const m of METRES[id]) assert.ok(m >= 0.4 && m < 4, `${id}: ${m} m`);
 });
@@ -43,11 +43,29 @@ test("a design costs the same on its card and once it is on the figure", () => {
   }
 });
 
-test("the zip-on part of a design in two pieces has its own total, below the whole design's", () => {
+test("each piece of a design in two can be bought by itself: its own pattern price and total, below the whole design's, and both together cost less than the two apart", () => {
   for (const p of pieces.filter(zipOn)) {
-    const part = lookup(p.id + "-zip"), t = total(part);
-    assert.ok(t > part.price && t < total(p), `${p.id}: £${t} for the part, £${total(p)} for the whole`);
+    const apart = ["base", "zip"].map((which) => lookup(`${p.id}-${which}`));
+    for (const [i, part] of apart.entries()) {
+      const t = total(part);
+      assert.ok(t > part.price && t < total(p), `${p.id}: £${t} for the part, £${total(p)} for the whole`);
+      assert.equal(part.set, p);
+      assert.deepEqual(part.parts, [p.parts[i]]);
+      assert.ok(part.price >= 20 && part.price < p.price, `${part.id}: £${part.price} of £${p.price}`);
+    }
+    assert.ok(apart[0].price + apart[1].price > p.price, p.id);
   }
+});
+
+test("one piece of a design worn by itself is licensed by itself; with its other half the set is one licence", () => {
+  const page = new StudioPage({ savedStores: [] });
+  page.loadSample("capsule", { fitting: true });
+  const opera = by("opera"), licence = () => page.modules.filter((m) => m.uid.startsWith("mk-opera")).map((m) => page.makerOf(m).licence);
+  assert.ok(tryPiece(page, "opera-base").ok);
+  assert.deepEqual(page.modules.filter((m) => m.uid.startsWith("mk-")).map((m) => m.uid), ["mk-opera-0"]);
+  assert.deepEqual(licence(), [lookup("opera-base").price]);
+  assert.ok(tryPiece(page, "opera-zip").ok);
+  assert.deepEqual(licence(), [opera.price, opera.price]);
 });
 
 test("the total is the licence, both sides of the cloth and the hours, to the nearest £5", () => {

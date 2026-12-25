@@ -7,7 +7,7 @@ export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { draftModule } from "./garments/index.js";
 import { joinSideFacts, claimLine } from "./join-facts.js";
-import { pieces, zipPart } from "./collective-data.js";
+import { pieces, zipPart, basePart } from "./collective-data.js";
 import { madeToOrder } from "./prices.js";
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS, saidAs } from "./themes.js";
 export { pieces } from "./collective-data.js";
@@ -44,11 +44,14 @@ export function zipOn(item) {
 }
 export function lookup(id, items = catalogue()) {
   const full = items.find(i=>i.id===id);
-  if (full || typeof id!=="string" || !id.endsWith("-zip")) return full;
-  const set = items.find(i=>i.id===id.slice(0,-4));
-  return set && zipOn(set);
+  const [,of,which] = full || typeof id!=="string" ? [] : id.match(/^(.+)-(zip|base)$/) || [];
+  const set = of && items.find(i=>i.id===of);
+  return full || (set ? (which==="zip" ? zipOn(set) : basePart(set)) || undefined : undefined);
 }
-export const moduleId = (item,index=0) => item.set ? "mk-"+item.set.id+"-1" : "mk-"+item.id+"-"+index;
+export { basePart } from "./collective-data.js";
+/** One piece of a two-piece design that zips onto the other (the design's base by itself does not). */
+export const zipsOn = item => !!item.set && !!baseOf(item.parts[0].kind);
+export const moduleId = (item,index=0) => item.set ? "mk-"+item.set.id+"-"+item.set.parts.indexOf(item.parts[0]) : "mk-"+item.id+"-"+index;
 
 export function matchingCloth(page,kind) {
   const base=baseOf(kind);

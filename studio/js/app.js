@@ -14,7 +14,7 @@
 // Standard options derived from the cut. Looks, the last options set, the design intent and the
 // selection live here (looks.js) and are kept with the rest of the visitor's work (keep.js).
 import { MODULES, KINDS, draftOutfit, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG } from "./garments/index.js";
-import { pieces as MARKET_PIECES } from "./collective-data.js";
+import { pieces as MARKET_PIECES, alone } from "./collective-data.js";
 import { HOURLY, outfitMade } from "./prices.js";
 import { fittingPiece, miniSleeves, isFittingTop, isMini } from "./fitting-set.js";
 import { BODY_LIMITS, layoutLeftovers, charityIdea } from "./garments/common.js";
@@ -1407,7 +1407,9 @@ export class StudioPage {
     if (!item) return null;
     const c = this.clothState(m)[m.faceOut || "side1"];
     const worn = c ? `${c.fabric}/${c.colour}` : null;
-    return { name: item.maker, design: item.name, cloth: item.fabric, original: worn === item.fabric, licence: item.price };
+    // one piece of a two-piece design is licensed by itself
+    const licence = item.parts.every((_, i) => this.modules.some((x) => x.uid === `mk-${id}-${i}`)) ? item.price : alone(item.price);
+    return { name: item.maker, design: item.name, cloth: item.fabric, original: worn === item.fabric, licence };
   }
 
   clothState(m) {

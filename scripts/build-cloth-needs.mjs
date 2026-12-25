@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The cloth each marketplace design needs, for the made-to-order prices (studio/js/prices.js): the metres of
 // its outside in the maker's own cloth, and of its inside in the studio's black wool crepe, which is what
-// "Try on" puts there. Laid out by the pattern engine at the sample size; the zip-on part of a design in two
-// pieces has its own line ("<id>-zip").
+// "Try on" puts there. Laid out by the pattern engine at the sample size; each piece of a design in two has
+// its own line ("<id>-base", "<id>-zip").
 //
 //   node scripts/build-cloth-needs.mjs           writes studio/js/cloth-needs.js
 //   node scripts/build-cloth-needs.mjs --check   says whether it is up to date (exit 1 if not)
@@ -17,7 +17,7 @@ const { StudioPage, shopCutMetres } = await import('../studio/js/app.js');
 const { estimateFabric } = await import('../studio/js/garments/index.js');
 const { cloth } = await import('../studio/js/swatches.js');
 const { INSIDE } = await import('../studio/js/prices.js');
-const { catalogue, tryPiece, zipOn } = await import('../studio/js/collective.js');
+const { catalogue, basePart, tryPiece, zipOn } = await import('../studio/js/collective.js');
 
 const listed = catalogue().filter((i) => !i.set);
 const rows = listed.flatMap((item) => {
@@ -34,8 +34,8 @@ const rows = listed.flatMap((item) => {
     if (!(metres > 0)) throw new Error(`${item.id}: no cutting layout`);
     return metres;
   });
-  const part = zipOn(item);
-  return [[item.id, needs(drafts)], ...(part ? [[part.id, needs(drafts.filter((d) => d.kind === part.parts[0].kind))]] : [])];
+  const apart = [basePart(item), zipOn(item)].filter(Boolean);
+  return [[item.id, needs(drafts)], ...apart.map((part) => [part.id, needs(drafts.filter((d) => d.kind === part.parts[0].kind))])];
 });
 const text = `// Written by scripts/build-cloth-needs.mjs; do not edit. Metres of cloth for each design, laid out by the
 // pattern engine at the sample size: [outside, in the maker's own cloth; inside, in black wool crepe].

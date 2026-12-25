@@ -16,17 +16,17 @@ import { ReferenceStore } from "../js/references.js";
 
 const page = () => new StudioPage({ references: new ReferenceStore({ storage: null }), savedStores: [] });
 
-// BUILD-CAPSULE §1.3, copied as literals: the cut table is the contract
+// BUILD-CAPSULE §1.3, copied as literals: the cut table is the contract (since docs/PROGRESS.md D15 the two bases have a lap hem)
 const CUTS = {
   "n-tee": { kind: "bodice", cut: { body: { length: "waist", fit: "fitted", closure: "back-zip", waistLap: true }, neck: { style: "crew" }, shoulder: { style: "cap" }, hem: { shape: "level" } }, faces: ["pearl", "black"] },
   "n-waistcoat": { kind: "bodice", cut: { body: { length: "waist", fit: "fitted", closure: "cf-zip", waistLap: true }, neck: { style: "v", depthCm: 14, widthCm: 7 }, shoulder: { style: "none" }, hem: { shape: "level" } }, faces: ["caramel", "oxblood"] },
   "n-sleeves": { kind: "sleeve", cut: { sleeve: { length: "wrist", profile: "straight", cuff: { type: "none" } } }, faces: ["pearl", "black"] },
   "n-elbow": { kind: "sleeve", cut: { sleeve: { length: "elbow", profile: "straight", cuff: { type: "none" } } }, faces: ["pearl", "black"] },
   "n-bell": { kind: "sleeve", cut: { sleeve: { length: "three-quarter", profile: "custom", shape: { elbow: 0.8, wrist: 0.95, hem: 1.2 }, folds: "flared", cuff: { type: "none" } } }, faces: ["pearl", "black"] },
-  "n-mini": { kind: "skirt-base", cut: { pleats: { style: "none" } }, faces: ["black", "caramel"] },
+  "n-mini": { kind: "skirt-base", cut: { pleats: { style: "none" }, hemLip: true }, faces: ["black", "caramel"] },
   "n-knee": { kind: "skirt-length", cut: { skirt: { length: "knee", silhouette: "pencil", taper: 0.85 }, slits: [{ at: "cb", heightCm: 15 }] }, faces: ["black", "caramel"] },
   "n-midi": { kind: "skirt-length", cut: { skirt: { length: "midi", silhouette: "a-line" } }, faces: ["black", "caramel"] },
-  "n-shorts": { kind: "shorts-base", cut: {}, faces: ["black", "caramel"] },
+  "n-shorts": { kind: "shorts-base", cut: { hemLip: true }, faces: ["black", "caramel"] },
   "n-bermuda": { kind: "trouser-leg", cut: { leg: { length: "knee", silhouette: "straight", crease: true } }, faces: ["black", "caramel"] },
   "n-trouser": { kind: "trouser-leg", cut: { leg: { length: "ankle", silhouette: "column", shape: { knee: 0.64, hem: 0.5 }, crease: true } }, faces: ["black", "caramel"] },
   "n-wide": { kind: "trouser-leg", cut: { leg: { length: "ankle", silhouette: "wide", shape: { knee: 0.9, hem: 0.95 }, crease: true } }, faces: ["black", "caramel"] },
