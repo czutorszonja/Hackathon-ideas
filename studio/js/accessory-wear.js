@@ -54,7 +54,7 @@ function sash({ profile, trunk, clothes }) {
   const y0 = profile.waistY, o = [0, 0, 0], all = [...trunk, ...clothes], M = round_(all, o, turned(0), y0 - 4, y0 + 4, 70, 0.5, 1), ak = 0.42, N = 180, rows = 9;
   // pulled tight it bridges every hollow: the outline all round, at each height; the whole belt stays near the widest of them
   const hull = (y) => { const p = Array.from({ length: N }, (_, i) => { const a = (i / N) * TAU, r = M.at(a, y); return [r * sin(a), r * cos(a)]; }), r = new Float64Array(N); for (let i = 0; i < N; i++) { const a = (i / N) * TAU, d = [sin(a), cos(a)]; let best = hypot(...p[i]); for (let j = 1; j < N / 3; j++) for (let k = 1; k < N / 3; k += 2) { const q = p[(i + j) % N], s = p[(i - k + N) % N], x = [s[0] - q[0], s[1] - q[1]], den = d[0] * x[1] - d[1] * x[0]; if (abs(den) < 1e-9) continue; const h = (q[0] * x[1] - q[1] * x[0]) / den; if (h > best) best = h; } r[i] = best; } return r; };
-  const at = Array.from({ length: rows }, (_, j) => hull(y0 + 2 - j / 2)), most = Float64Array.from({ length: N }, (_, i) => max(...at.map((r) => r[i]))), R = (a, u) => { const i = (((a / TAU) * N) % N + N) % N, k = floor(i), t = i - k, j = clamp(u * 2, 0, rows - 1.001), q = floor(j), g = (r) => mix(r[k], r[(k + 1) % N], t); return mix(g(most), mix(g(at[q]), g(at[q + 1]), j - q), 0.45); };
+  const at = Array.from({ length: rows }, (_, j) => hull(y0 + 2 - j / 2)), most = Float64Array.from({ length: N }, (_, i) => max(...at.map((r) => r[i]))), R = (a, u) => { const i = (((a / TAU) * N) % N + N) % N, k = floor(i), t = i - k, j = clamp(u * 2, 0, rows - 1.001), q = floor(j), g = (r) => mix(r[k], r[(k + 1) % N], t); return mix(g(most), mix(g(at[q]), g(at[q + 1]), j - q), 0.2); };
   const s = [0]; for (let i = 1; i <= N; i++) { const a = ak + (i / N) * TAU, b = ak + ((i - 1) / N) * TAU, r = R(a, 2), q = R(b, 2); s.push(s[i - 1] + hypot(r * sin(a) - q * sin(b), r * cos(a) - q * cos(b))); } const girth = s[N], wob = waves(4, 7), long = clamp((145 - girth - 13) / 2, 7, 39);
   const angle = (v) => { let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (s[m] <= v) lo = m; else hi = m; } return ak + ((lo + (v - s[lo]) / (s[hi] - s[lo] || 1)) / N) * TAU; };
   // round the waist, drawn together where it goes into the knot
@@ -78,9 +78,9 @@ function scarf(fig) {
   const yOf = (a) => { const q = abs(atan2(sin(a), cos(a))); return mix(yk, neck.base + 2.1, ease((q - 0.05) / 1.75)) + 0.9 * ease((q - 1.9) / 1.2); }, a0 = 0.1, n = 90, path = Array.from({ length: n + 1 }, (_, i) => { const a = mix(a0, TAU - a0, i / n), y = yOf(a), r = min(M.at(a, y), 12); return { a, y, r }; });
   const at3 = (p) => [p.r * sin(p.a), p.y, p.r * cos(p.a)], s = [0]; for (let i = 1; i <= n; i++) s.push(s[i - 1] + hypot(...sub(at3(path[i]), at3(path[i - 1])))); const len = s[n];
   const S = formula(10, len, (u, v) => {
-    const q = clamp(v / len), t = u / 10 - 0.5, mid = sin(PI * q) ** 0.6, a = mix(a0, TAU - a0, q), wide = mix(2.1, 4.3, mid) * (1 + 0.08 * wob(2, v)); let y = yOf(a), l = -t * wide; const go = Math.sign(l); l = abs(l); // (up or down the figure from the middle of the band, along its surface)
+    const q = clamp(v / len), t = u / 10 - 0.5, mid = sin(PI * q) ** 0.6, a = mix(a0, TAU - a0, q), wide = mix(2.3, 4.9, mid) * (1 + 0.08 * wob(2, v)); let y = yOf(a), l = -t * wide; const go = Math.sign(l); l = abs(l); // (up or down the figure from the middle of the band, along its surface)
     while (l > 0) { const h = min(l, 0.4), g = clamp((M.at(a, y + 0.3) - M.at(a, y - 0.3)) / 0.6, -2.5, 2.5); y += (go * h) / sqrt(1 + g * g); l -= h; }
-    const g = clamp((M.at(a, y + 0.4) - M.at(a, y - 0.4)) / 0.8, -2.5, 2.5), c = sqrt(1 + g * g), lift = 0.72 + 0.4 * cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.16 * wob(8 * t, v * 0.7) + 0.35 * (1 - (2 * t) ** 2), r = M.at(a, y) + lift / c; return [o[0] + r * sin(a), y - (g / c) * lift, o[2] + r * cos(a)];
+    const g = clamp((M.at(a, y + 0.4) - M.at(a, y - 0.4)) / 0.8, -2.5, 2.5), c = sqrt(1 + g * g), lift = 0.92 + 0.6 * cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.16 * wob(8 * t, v * 0.7) + 0.35 * (1 - (2 * t) ** 2), r = M.at(a, y) + lift / c; return [o[0] + r * sin(a), y - (g / c) * lift, o[2] + r * cos(a)];
   });
   const loop = tube(S, { T: 0.3, flat: 5, step: 0.4, across: 32, name: "loop", shift: [0, 26], shut: false }), W = wall([torso, ...clothes], o, F, 9, yk - 34, yk + 4, { hang: yk, from: 0 });
   const tails = [["scarf-front", 0.35], ["scarf-back", -0.35]].flatMap(([k, x]) => against(made(k, () => [end(k, k === "scarf-back" ? { shift: [22, 60] } : {})]), W, o, F, [x, yk - 0.2]));
@@ -102,11 +102,11 @@ function headband({ head, skull }) {
 }
 /** The bow, clipped high on the side of the head (behind the headband when that is worn too). */
 function bow({ head, skull, worn }) {
-  const both = worn.includes("headband"), az = both ? 2.5 : 0.95, el = both ? 0.75 : 0.72, d = [sin(az) * cos(el), sin(el), cos(az) * cos(el)], x0 = unit(cross(UP, d)), y00 = cross(d, x0), roll = both ? 0 : 0.42, X = add(x0.map((q) => q * cos(roll)), y00, sin(roll)), Y = cross(d, X), c = skull.c, F = [X, Y, d];
+  const both = worn.includes("headband"), az = both ? 2.4 : 0.8, el = both ? 0.7 : 0.62, d = [sin(az) * cos(el), sin(el), cos(az) * cos(el)], x0 = unit(cross(UP, d)), y00 = cross(d, x0), roll = both ? 0 : 0.5, X = add(x0.map((q) => q * cos(roll)), y00, sin(roll)), Y = cross(d, X), c = skull.c, F = [X, Y, d];
   const W = wall([head], c, F, 9, -7, 7, { from: 0 }), base = made("bow", () => [tube(shape("bow"), { T: 0.3, flat: 4.5, step: 0.25, across: 30, loop: true, shut: false, name: "bow" }), bowKnot()]);
-  // its loops bend with the head a little and stand off it a little
-  const low = base.reduce((m, p) => { for (let i = 2; i < p.pos.length; i += 3) m = min(m, p.pos[i]); return m; }, 0), top = W.at(0, 0);
-  return laidOn(base, ([x, y, z], n) => { const f = W.at(x, y), h = max(mix(top, f, 0.6), f) + (z - low) + 0.05, e = 0.4, gx = (0.6 * (W.at(x + e, y) - W.at(x - e, y))) / (2 * e), gy = (0.6 * (W.at(x, y + e) - W.at(x, y - e))) / (2 * e); return [out(c, F, [x, y, h]), way(F, [n[0] - gx * n[2], n[1] - gy * n[2], n[2]])]; });
+  // its loops bend with the head
+  const low = base.reduce((m, p) => { for (let i = 2; i < p.pos.length; i += 3) m = min(m, p.pos[i]); return m; }, 0);
+  return laidOn(base, ([x, y, z], n) => { const f = W.at(x, y), h = f + (z - low) * 0.86 + 0.05, e = 0.4, gx = (W.at(x + e, y) - W.at(x - e, y)) / (2 * e), gy = (W.at(x, y + e) - W.at(x, y - e)) / (2 * e); return [out(c, F, [x, y, h]), way(F, [n[0] - gx * n[2], n[1] - gy * n[2], n[2]])]; });
 }
 
 /** The scrunchie, on the wearer's left wrist, over a sleeve that comes that far. */
@@ -114,15 +114,31 @@ function scrunchie({ profile, arm, sleeves }) {
   const L = profile.armPath.L1 + profile.armPath.L2, at = profile.armAt(L - 3.4, "left"), T = unit(at.T), c = at.c, x = unit(cross(T, [0, 0, 1])), F = [x, T, cross(x, T)], M = round_([...arm, ...sleeves], c, F, -3, 3, 8, 0.5, 2), S = shape("scrunchie"), N = 60;
   const hole = new Float64Array(N).fill(Infinity); for (let i = 0; i < S.P.length; i += 3) { const k = ((round((atan2(S.P[i], S.P[i + 2]) / TAU) * N) % N) + N) % N; hole[k] = min(hole[k], hypot(S.P[i], S.P[i + 2])); } let even = hole; for (let k = 0; k < 3; k++) even = even.map((r, i) => (even[(i + 1) % N] + even[(i + N - 1) % N] + 2 * r) / 4);
   const inner = (a) => { const i = (((a / TAU) * N) % N + N) % N, k = floor(i); return mix(even[k], even[(k + 1) % N], i - k); };
-  return laidOn(made("scrunchie", () => [skin(rightSide(S), { step: 0.24, name: "tube" })]), ([px, py, pz], n) => { const a = atan2(px, pz), y = py * 0.9, r = max(M.at(a, y), M.at(a, y * 0.4)) + max(0.05, (hypot(px, pz) - inner(a)) * 0.82 + 0.05); return [out(c, F, [r * sin(a), y, r * cos(a)]), way(F, n)]; });
+  return laidOn(made("scrunchie", () => [skin(rightSide(S), { step: 0.24, name: "tube" })]), ([px, py, pz], n) => { const a = atan2(px, pz), y = py * 1.3, r = max(M.at(a, y), M.at(a, y * 0.4)) + max(0.05, (hypot(px, pz) - inner(a)) * 0.86 + 0.05); return [out(c, F, [r * sin(a), y, r * cos(a)]), way(F, n)]; });
 }
 
-/** The pocket square, tucked in at the waist on the other side from the belt's knot, its corners falling. */
-function square({ profile, trunk, clothes, worn }) {
-  const a = -0.62, f = turned(a), o = [0, 0, 0], y0 = profile.waistY - (worn.includes("sash") ? 1.4 : -0.6), W = wall([...trunk, ...clothes], o, f, 11, y0 - 32, y0 + 4, { hang: y0, from: 0 }), B = wall(trunk, o, f, 11, y0 - 32, y0 + 4, { from: 0 });
-  const S = shape("square-hung"), hem = (u, v) => (min(u, v, 30 - u, 30 - v) < 0.75 ? 0.05 : 0), base = made("square", () => { const q = 0.62; return moved([leaf(S, { step: 0.4, t: 0.1, lift: hem, name: "square" }), ...[1, -1].map((side) => sewn(S, [[q, q], [30 - q, q], [30 - q, 30 - q], [q, 30 - q], [q, q]], { off: side > 0 ? 0.1 : 0.05, side, len: 0.26 }))], ([x, y, z]) => [x, y, 0.12 + (z - 0.2) * 0.62]); });
-  // the top of it goes in behind the waistband
-  return laidOn(against(base, W, o, f, [0, y0]), (p, n) => { const y = p[1] - y0, x = dot(p, f[0]), z = dot(p, f[2]), into = 1.5 * ease((y + 1.9) / 2); return [add(p, f[2], -min(into, max(0, z - B.at(x, p[1]) - 0.08))), n]; });
+/** The pocket square, tucked in on the other side from the belt's knot: under the hem of the top, or else inside the waistband. */
+function square({ profile, trunk, clothes }) {
+  const a = -0.55, f = turned(a), o = [0, 0, 0], y = profile.waistY, tops = clothes.filter((c) => c.kind === "bodice"), lower = clothes.filter((c) => c.kind !== "bodice");
+  // how low the top comes there, and how high what is under it
+  let hem = Infinity, band = -Infinity; const near = (list, fn) => { for (const { pos: P, idx: I } of list) for (const k of I) { const p = [P[3 * k], P[3 * k + 1], P[3 * k + 2]]; if (abs(dot(p, f[0])) < 2.5 && dot(p, f[2]) > 0) fn(p[1]); } }; near(tops, (h) => { hem = min(hem, h); }); near(lower, (h) => { band = max(band, h); });
+  const under = hem > y - 16 && hem < y + 4, edge = under ? hem + 0.6 : band > y - 20 && band < y + 12 ? band - 0.15 : y, y0 = edge + 2.6, W = wall([...trunk, ...(under ? lower : clothes)], o, f, 11, y0 - 24, y0 + 4, { hang: under ? y0 : edge - 0.5, from: 0 }), B = wall(trunk, o, f, 11, y0 - 24, y0 + 4, { from: 0 }), base = made("square", squareHung);
+  return laidOn(against(base, W, o, f, [0, y0]), (p, n) => {
+    const x = dot(p, f[0]), z = dot(p, f[2]), over_ = p[1] - edge, skin = B.at(x, p[1]) + 0.08; if (over_ < -1.6) return [p, n];
+    // (it lies flat where the hem covers it; over a waistband it turns in behind the edge)
+    if (under) return [add(p, f[2], -max(0, (z - W.at(x, p[1])) * 0.6 * ease((over_ + 1.6) / 1.6))), n];
+    return over_ < 0 ? [p, n] : [add([p[0], edge + 0.12 * sin(min(over_, 1.5) * 2), p[2]], f[2], max(skin, W.at(x, edge - 0.6) + 0.1 - over_) - z), n];
+  });
+}
+/**
+ * The square held at its middle and let fall: four corners one over the other, each a pleated point. The cloth is a cone folded
+ * flat: at a distance r from the middle it hangs r down, spread over a narrow fan.
+ */
+function squareHung() {
+  const W = 30, wob = waves(6, 11), S = formula(W, W, (u, v) => {
+    const x = u - W / 2, y = v - W / 2, r = hypot(x, y), t = atan2(x, y) / TAU, q = 4 * t, n = 3, tri = (s) => 1 - abs(2 * (s - floor(s)) - 1), fan = tri(t * n + 0.18), pleat = 2 * fan - 1, soft = sin((pleat * PI) / 2) * 0.55 + pleat * 0.45, w = 0.22 * r * (1 + 0.12 * wob(x, y)) * (1 - 0.004 * r), layer = ((t * n + 0.18) - floor(t * n + 0.18) > 0.5 ? 1 : 0) + 2 * (((floor(t * n + 0.18) % n) + n) % n);
+    void q; return [soft * w + 0.03 * r * (layer / 2.5 - 1), -r * 0.97, 0.12 + min(1, r / 3) * (0.16 * layer + 0.22 * (1 - soft * soft) + 0.12 * (1 + wob(x * 0.7, y * 0.7)))]; }), hem = (u, v) => (min(u, v, W - u, W - v) < 0.75 ? 0.05 : 0), k = 0.62;
+  return [leaf(S, { step: 0.35, t: 0.1, lift: hem, name: "square" }), ...[1, -1].map((side) => sewn(S, [[k, k], [W - k, k], [W - k, W - k], [k, W - k], [k, k]], { off: side > 0 ? 0.1 : 0.05, side, len: 0.26 }))];
 }
 
 const WEAR = { scarf, sash, bow, headband, scrunchie, "pocket-square": square };

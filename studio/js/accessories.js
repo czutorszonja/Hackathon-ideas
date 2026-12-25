@@ -182,9 +182,9 @@ function scarfKnot() {
 MAKE.scarf = {
   done() {
     // laid down as it comes off the neck: the loop, the loose knot and the two ends
-    const parts = scarfKnot(), path = line([[-0.7, -0.6, 1.2], [-1.6, 2.4, 1.5], [-5, 8.5, 1.1], [-7.2, 15.5, 1], [-5.4, 22, 1.05], [0.4, 24.6, 1.1], [6, 21.6, 1.05], [7.4, 14.8, 1], [4.8, 8, 1.1], [1.5, 2.4, 1.5], [0.7, -0.6, 1.2]], 0.5), F = K.frames(path, [0, 0, 1]), len = path.reduce((s, p, i) => s + (i ? dist(p, path[i - 1]) : 0), 0), n = path.length, wob = waves(21, 12);
+    const parts = scarfKnot(), path = line([[-0.7, -0.6, 1.4], [-1.6, 2.4, 1.6], [-5, 8.5, 1.4], [-7.4, 15.5, 1.35], [-5.6, 22.2, 1.35], [0.4, 24.9, 1.4], [6.2, 21.8, 1.35], [7.6, 14.8, 1.35], [4.8, 8, 1.4], [1.5, 2.4, 1.6], [0.7, -0.6, 1.4]], 0.5), F = K.frames(path, [0, 0, 1]), len = path.reduce((s, p, i) => s + (i ? dist(p, path[i - 1]) : 0), 0), n = path.length, wob = waves(21, 12);
     // drawn together lengthways into soft folds, wider half way round
-    const S = formula(10, len, (u, v) => { const i = clamp((v / len) * (n - 1), 0, n - 1.001), j = floor(i), q = i - j, p = path[j].map((x, d) => mix(x, path[j + 1][d], q)), [, s, up] = F[j], t = u / 10 - 0.5, m = sin(PI * clamp(v / len)) ** 0.8, wide = mix(2.4, 5.2, m) * (1 + 0.08 * wob(3, v * 0.5)), fo = 0.5 * cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.22 * wob(t * 8, v * 0.6); return add(add(p, s, -t * wide), up, fo); });
+    const S = formula(10, len, (u, v) => { const i = clamp((v / len) * (n - 1), 0, n - 1.001), j = floor(i), q = i - j, p = path[j].map((x, d) => mix(x, path[j + 1][d], q)), [s, up] = [1, 2].map((k) => unit(F[j][k].map((x, d) => mix(x, F[j + 1][k][d], q)))), t = u / 10 - 0.5, m = sin(PI * clamp(v / len)) ** 0.8, wide = mix(3, 6.3, m) * (1 + 0.08 * wob(3, v * 0.5)), fo = 0.98 * cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.22 * wob(t * 8, v * 0.6); return add(add(p, s, -t * wide), up, fo); });
     parts.push(tube(S, { T: 0.3, flat: 5, step: 0.35, across: 36, name: "loop", shift: [0, 26] }));
     return { parts, view: { yaw: 0, pitch: 0, roll: -36, fov: 16, fill: 0.93, wall: true } };
   },
