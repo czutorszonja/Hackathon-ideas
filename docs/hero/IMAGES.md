@@ -14,7 +14,6 @@ none carries personal details. The reference hashes live only in git-ignored scr
 
 | Images | Count | Size | Generator or source | How | Made in |
 |---|---|---|---|---|---|
-| `fabric-shop/media/paper/` | 1 | 0.3 KB | **NO RULE** | | |
 | `studio/brand/` | 7 | 732.8 KB | The founder's SZUGAR logo, web versions (wordmark, mark, gold and print marks) | Exported once from the founder's logo file (not in the repository); sha256 in `docs/hero/brand-hashes.txt`, checked at every wave close; never regenerated | `117e15f`, `2af3cb1` (29 Nov 2026) |
 | `studio/brand/` | 3 | 48.7 KB | Studio favicon, touch icon and the puzzle-piece glyph | Drawn for the site (SVG) and exported from the mark | `2af3cb1`, `13befb8` |
 | `fabric-shop/` | 1 | 0.4 KB | The Remnant Room favicon (a spool) | Drawn as SVG | C4B (`bc92af6`) |
@@ -23,7 +22,7 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/media/hero/stills/` | 90 | 1605.6 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/collective/` | 14 | 1896.7 KB | `scripts/collective-photos/` (every marketplace pattern, on the mannequin and on hangers) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
 | `fabric-shop/media/offcuts/`, `studio/media/offcuts/` | 54 | 706.1 KB | `scripts/accessories/shoot.cjs` (the nine small makes: cut, sewn, done; the same files on both sites) | Drawn by the Studio's own `renderAccessory`; the soft shapes were settled once by `scripts/accessories/settle.mjs` | added in December |
-| `studio/media/paper/` | 5 | 273.6 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
+| `fabric-shop/media/paper/`, `studio/media/paper/` | 6 | 273.9 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
 | `studio/media/paper/` | 42 | 1239.5 KB | `scripts/render-hero-stills.cjs` (the film's frames and every other top with every lower, cut out) | `node scripts/render-hero-stills.cjs --only hero,paper` (always together: they mask the film) | the commit that adds them |
 | `studio/media/cloth/` | 6 | 824.1 KB | `scripts/bake-surfaces.py` from CC0 scans on Poly Haven | Only the relief and the light and dark of each cloth; listed in `studio/media/cloth/CREDITS.md` | added in December |
 | `fabric-shop/media/cloth/` | 52 | 1069.3 KB | `scripts/bake-cloth.py` from CC0 scans on Poly Haven | Cropped, lit and recoloured; listed in `fabric-shop/media/cloth/CREDITS.md` | added in December |
@@ -41,12 +40,6 @@ none carries personal details. The reference hashes live only in git-ignored scr
 
 Listed per file except the wave-0 before screenshots and the timeline images, whose folders are listed above
 and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs, `docs/DEVELOPMENT_TIMELINE.md`).
-
-### No rule
-
-| File | Size | sha256 (first 12) |
-|---|---|---|
-| `fabric-shop/media/paper/robot.svg` | 0.3 KB | `f499fe5468bf` |
 
 ### Brand marks: The founder's SZUGAR logo, web versions (wordmark, mark, gold and print marks)
 
@@ -381,6 +374,7 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
+| `fabric-shop/media/paper/robot.svg` | 0.3 KB | `f499fe5468bf` |
 | `studio/media/paper/cuttingtable-small.webp` | 19.6 KB | `e43939ea5429` |
 | `studio/media/paper/cuttingtable.webp` | 96.4 KB | `c54ce91f45ef` |
 | `studio/media/paper/robot.svg` | 0.3 KB | `f499fe5468bf` |

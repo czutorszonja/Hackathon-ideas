@@ -47,7 +47,7 @@ SZUGAR Studio is an open agentic website. The chat answers a visitor's first que
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
 - **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock cloth. If you allow it, that site's own agent answers what is in stock.
 - **They never buy behind your back.** Ask for the cloth to go in your bag, and the shop opens its own window, where you confirm each cut.
-- **Nothing goes to waste.** Ask what the leftovers can make, and The Remnant Room suggests small items with cut lists, and charity trims for the scraps.
+- **Nothing goes to waste.** Ask what the leftovers can make, and The Remnant Room says which small things your offcuts are big enough for, with cut lists. Pick a scrunchie, a hair bow or a tote and it is made in your own cloth: you see it cut, sewn and finished, and can offer it on the shop's offcut shelf. Scraps too small to use go to charity as trims.
 
 You can watch the agents work: “See your agents at work” opens a panel beside the chat with a small pixel workshop, who is doing what now and what happened before, and a tin-can telephone line when one asks another.
 
@@ -58,9 +58,10 @@ You can watch the agents work: “See your agents at work” opens a panel besid
 3. Type: Zip bell sleeves onto my crew top and make them rust viscose
 4. Type: How much cloth do I need, and does The Remnant Room have it? Then choose **Allow**.
 5. Type: Add 0.6 m of rust viscose to my bag. Choose **Allow**, then confirm in the shop's window.
-6. Type: What can I make from the leftovers?
+6. Type: What can I make from the leftovers? Choose **Allow**, then type: Make the scrunchie
+7. Type: Design me a flared skirt in emerald velvet. Then: Find me the best matching pieces
 
-With your own key you can ask in your own words and design new garments.
+With your own key you can ask for anything in your own words, and design from your own photos.
 
 ## How we built it
 

@@ -40,8 +40,7 @@ Live sites:
 Note (19 Dec): the challenge kit's newer build tool (from 5 Dec) wants each agent to list its own page
 actions, and its newer runtime supports that. Our sites still run the older runtime they were built
 with; the judges' Stage 1 script passes on them. Moving to the new kit is optional and a separate
-decision. Planned: look at the upgrade after Thursday 24 Dec, and take it only if it is tidier and
-Stage 1 still passes.
+decision. Done 21 Dec: both sites moved to the newer kit, and Stage 1 still passes.
 
 ## 3. Site clarity (keep it small)
 
@@ -90,7 +89,7 @@ The voice is yours: the rules ask for "the Entrant explaining the Project (not A
 2. 0:12-0:40. On the first page choose **Ask the studio** and type "A white top and a black mini". The chat moves to the studio and dresses the empty mannequin. Press **See your agents at work**. Then type "Zip bell sleeves onto my crew top and make them rust viscose".
 3. 0:40-1:10. Type "How much cloth do I need, and does The Remnant Room have it?" The card shows what it will ask; choose **Allow**. The second site's own agent answers.
 4. 1:10-1:35. Type "Add 0.6 m of rust viscose to my bag". Allow it; the shop's own window opens; confirm there. ("Add it to my bag" takes the whole outfit's cloth, with one window for each cloth: slower on camera.)
-5. 1:35-1:50. Type "What can I make from the leftovers?" Show the offcut ideas.
+5. 1:35-1:50. Type "What can I make from the leftovers?", choose **Allow**, then "Make the scrunchie". Show it cut, sewn and done.
    Throughout: the panel beside the chat shows which agent is doing what, and the tin-can line when one asks another.
 6. 1:50-2:00. Wrap up: your own key, two sites, nothing sent or added without your OK.
 
@@ -98,6 +97,6 @@ The voice is yours: the rules ask for "the Entrant explaining the Project (not A
 
 1. ~~Two-agent network (the §6 gap) and an explicit private-context rule; re-run Stage 1.~~ Done 19 Dec.
 2. ~~Homepage clarity and trimming.~~ Done 20 Dec.
-3. The decorated marketplace garments (22 and 23 Dec), if the founder likes them.
+3. ~~The marketplace garments, their pictures, new designs without a key and the things made from leftovers.~~ Done 25 Dec.
 4. Then the screenshots and the video, so they show the finished site (founder, 22 Dec).
 5. The founder records the video and fills in the form.

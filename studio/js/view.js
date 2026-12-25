@@ -1907,7 +1907,7 @@ export class PageView {
     $("#ctx-row").hidden = !result;
     $("#look-how").hidden = !result;
     this.pieces.render(st);
-    this.makes.render();
+    this.makes.render(result);
     const joins = $("#join-list");
     const kept = o.notShownIn3D.filter((i) => o.modules[i].notShownBecause === "kept");
     this.rebuild(joins, JSON.stringify([o.joinChecks, o.missing, o.notes, o.notShownIn3D, o.setAside]), () => [

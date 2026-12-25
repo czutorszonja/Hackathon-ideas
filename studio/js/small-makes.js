@@ -37,8 +37,11 @@ export class SmallMakes {
     }
   }
 
-  render() {
-    const { made, canMake } = this.page.offcutMakes(), key = JSON.stringify([made.map((m) => [m.id, m.key, m.fits]), canMake.map((m) => [m.id, m.key])]);
+  /** show: there is a look on the figure. Before that the page only asks for one (and shows what was made already). */
+  render(show = true) {
+    const { made, canMake } = this.page.offcutMakes();
+    if (!show && !made.length) { this.key = ""; this.host.hidden = true; return; }
+    const key = JSON.stringify([made.map((m) => [m.id, m.key, m.fits]), canMake.map((m) => [m.id, m.key])]);
     if (key === this.key) return;
     this.key = key; this.host.hidden = !made.length && !canMake.length;
     const back = document.activeElement && this.host.contains(document.activeElement) ? document.activeElement.dataset.make : null;
