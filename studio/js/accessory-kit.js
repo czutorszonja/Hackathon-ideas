@@ -36,6 +36,17 @@ export function surface({ nu, nv, w, h, P, loopU = false, loopV = false }) {
 }
 /** ...or from a formula. */
 export const formula = (w, h, at) => ({ w, h, at });
+/**
+ * W cm of cloth drawn together to `wide` cm: its folds, fold(t) for t from -0.5 to 0.5, are made just deep enough to take up all of
+ * it (at most `most` cm). Gives, for u cm along the cloth, [t, how far the cloth stands out there]: a print keeps its size over the folds.
+ */
+export function gathered(W, wide, fold, most = 1.1, n = 56) {
+  const y = Float64Array.from({ length: n + 1 }, (_, i) => fold(i / n - 0.5)), high = max(...y.map(abs)) || 1, long = (k) => { let s = 0; for (let i = 1; i <= n; i++) s += hypot(wide / n, k * (y[i] - y[i - 1])); return s; };
+  let lo = 0, hi = most / high; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (long(m) < W) lo = m; else hi = m; } const k = hi, s = new Float64Array(n + 1); for (let i = 1; i <= n; i++) s[i] = s[i - 1] + hypot(wide / n, k * (y[i] - y[i - 1])); const all = s[n];
+  return (u) => { const q = clamp(u / W) * all; let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (s[m] <= q) a = m; else b = m; } const f = clamp((q - s[a]) / (s[b] - s[a] || 1)); return [(a + f) / n - 0.5, k * mix(y[a], y[b], f)]; };
+}
+/** Keep what was worked out for a height v of a surface: its points are asked for row by row. */
+export const perRow = (make) => { const kept = new Map(); return (v) => { const key = round(v * 1000); if (!kept.has(key)) { if (kept.size > 4000) kept.clear(); kept.set(key, make(v)); } return kept.get(key); }; };
 /** Which way a surface faces at (u, v): along du x dv. */
 export function facing(S, u, v, e = 0.12) { const a = sub(S.at(min(u + e, S.w), v), S.at(max(u - e, 0), v)), b = sub(S.at(u, min(v + e, S.h)), S.at(u, max(v - e, 0))); return unit(cross(a, b)); }
 
@@ -66,6 +77,7 @@ export function leaf(S, { from = [0, 0], to = [S.w, S.h], step = 0.5, t = 0.09, 
   const M = [], UV = []; for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { M.push(S.at(U(i), V(j))); UV.push([U(i) + shift[0], V(j) + shift[1]]); }
   const N = normalsOf(M, C, R), A = M.map((p, k) => add(p, N[k], t / 2 + (lift ? lift(U(k % C), V(floor(k / C))) : 0))), B = M.map((p, k) => add(p, N[k], -t / 2)), NA = lift ? normalsOf(A, C, R) : N;
   put(part, A, NA, UV, C, R); put(part, B, N.map((n) => n.map((q) => -q)), UV, C, R, { flip: true });
+  part.swap = new Float32Array(2 * M.length).fill(1, M.length); // (its inner side is the wrong side of the cloth)
   if (edge) {
     // the edge all round, half a turn from the outside to the inside
     const ring = []; for (let i = 0; i < C; i++) ring.push([i, 0]); for (let j = 1; j < R; j++) ring.push([C - 1, j]); for (let i = C - 2; i >= 0; i--) ring.push([i, R - 1]); for (let j = R - 2; j > 0; j--) ring.push([0, j]);
@@ -76,7 +88,7 @@ export function leaf(S, { from = [0, 0], to = [S.w, S.h], step = 0.5, t = 0.09, 
     }
     put(part, G, Q, W, ring.length, K + 1, { over: true, flip: true });
   }
-  return part;
+  const swap = new Float32Array(part.pos.length / 3); swap.set(part.swap); part.swap = swap; return part;
 }
 
 /** The outside of a closed tube of cloth whose surface goes all the way round (u) and back to its start (v). */
@@ -92,15 +104,19 @@ export function skin(S, { step = 0.3, mat = "cloth", name = "cloth", shift = [0,
  */
 export function tube(S, { v0 = 0, v1 = S.h, step = 0.5, across = 28, T = 0.3, flat = 4, ends = [0, 0], puff = null, wide = null, mat = "cloth", name = "cloth", shift = [0, 0], loop = false, shut = true } = {}) {
   const part = blank(mat, name), R = max(3, round((v1 - v0) / step) + 1), C = across * 2, G = [], UV = [], hw = S.w / 2, pw = (x) => sign(x) * abs(x) ** (2 / flat);
+  // how far round the tube each point is, measured along its pressed outline: that is where it lies on the cloth
+  const edge = Array.from({ length: C + 1 }, (_, i) => [hw * pw(cos((i / C) * TAU)), (T / 2) * pw(sin((i / C) * TAU))]), at = [0]; for (let i = 1; i <= C; i++) at.push(at[i - 1] + hypot(edge[i][0] - edge[i - 1][0], edge[i][1] - edge[i - 1][1]));
   for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {
     const a = (i / C) * TAU, s = j / (R - 1), k = wide ? wide(mix(v0, v1, s)) : 1, x = hw * k * pw(cos(a)), z = pw(sin(a)), slant = ((1 - s) ** 4 * ends[0] + s ** 4 * ends[1]) * (x / hw), v = clamp(mix(v0, v1, s) + slant, 0, S.h), u = hw - x;
     // (the ends are sewn shut: the two layers meet)
     const off = shut ? min(v - (v0 + ends[0] * (x / hw)), v1 + ends[1] * (x / hw) - v) : 9, round_ = off >= T ? 1 : sqrt(max(0, 1 - (1 - max(0, off) / T) ** 2));
-    const n = facing(S, u, v), p = S.at(u, v); G.push(add(p, n, (T / 2) * z * (loop ? 1 : round_) * (puff ? puff(v) : 1))); UV.push([(a < PI ? hw - hw * cos(a) : 3 * hw + hw * cos(a)) + shift[0], v + shift[1]]);
+    const n = facing(S, u, v), p = S.at(u, v); G.push(add(p, n, (T / 2) * z * (loop ? 1 : round_) * (puff ? puff(v) : 1))); UV.push([(at[i] / at[C]) * 2 * S.w + shift[0], v + shift[1]]);
   }
   put(part, G, normalsOf(G, C, R, true, loop), UV, C, R, { over: true, down: false }); return part;
 }
 
+/** The same tube before it is turned: the wrong side of the cloth is outside. */
+export const unturned = (part) => { part.swap = new Float32Array(part.pos.length / 3).fill(1); return part; };
 /** A run of sewing along pts [[x, y, z]...] with the cloth's outside n at each: stitches of `len` cm, `gap` apart. */
 export function stitches(pts, nrms, { len = 0.3, gap = 0.12, r = 0.03, proud = 0.012, mat = "thread", name = "stitches", from = 0, to = Infinity } = {}) {
   const part = blank(mat, name), at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + dist(pts[i - 1], pts[i])); const total = min(to, at[at.length - 1]); let k = 0;
@@ -117,6 +133,13 @@ export function sewn(S, path, { off = 0.05, side = 1, fine = 0.4, ...o } = {}) {
   const P = [], N = []; for (let i = 0; i + 1 < path.length; i++) { const [a, b] = [path[i], path[i + 1]], n = max(1, round(hypot(b[0] - a[0], b[1] - a[1]) / fine)); for (let k = i ? 1 : 0; k <= n; k++) { const u = mix(a[0], b[0], k / n), v = mix(a[1], b[1], k / n), q = facing(S, u, v).map((x) => x * side); P.push(add(S.at(u, v), q, typeof off === "function" ? off(u, v) : off)); N.push(q); } }
   return stitches(P, N, o);
 }
+
+/** How a strip folds, seen from its edge: points [[along, up]...] in cm; gives the point v cm along it. */
+export function fold(pts) { const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return (v) => { let i = 1; while (i < s.length - 1 && s[i] < v) i++; const t = (v - s[i - 1]) / (s[i] - s[i - 1] || 1); return [mix(pts[i - 1][0], pts[i][0], t), mix(pts[i - 1][1], pts[i][1], t)]; }; }
+/** Half a turn of a fold, from (x, y) up and back: way 1 when it was running towards +x. */
+export const halfTurn = (x, y, r, way = 1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * PI; return [x + way * r * sin(a), y + r - r * cos(a)]; });
+/** Cloth lying at [x, y, z] rolled back past a line on the table: through p, rolled the way of d (a unit [x, z]), round r cm. */
+export function rolled([x, y, z], p, d, r) { const s = (x - p[0]) * d[0] + (z - p[1]) * d[1]; if (s <= 0) return [x, y, z]; const a = min(PI, s / r), go = r * sin(a) - s - max(0, s - PI * r); return [x + d[0] * go, y + r * (1 - cos(a)), z + d[1] * go]; }
 
 /** A smooth line through points, `step` cm between the points given back. loop: closed. */
 export function line(pts, step = 0.3, loop = false) {

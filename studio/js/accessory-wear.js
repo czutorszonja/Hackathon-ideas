@@ -77,10 +77,11 @@ function scarf(fig) {
   // round the back it stands on the shoulders against the neck; to the front it comes down in a V to the knot
   const yOf = (a) => { const q = abs(atan2(sin(a), cos(a))); return mix(yk, neck.base + 2.1, ease((q - 0.05) / 1.75)) + 0.9 * ease((q - 1.9) / 1.2); }, a0 = 0.1, n = 90, path = Array.from({ length: n + 1 }, (_, i) => { const a = mix(a0, TAU - a0, i / n), y = yOf(a), r = min(M.at(a, y), 12); return { a, y, r }; });
   const at3 = (p) => [p.r * sin(p.a), p.y, p.r * cos(p.a)], s = [0]; for (let i = 1; i <= n; i++) s.push(s[i - 1] + hypot(...sub(at3(path[i]), at3(path[i - 1])))); const len = s[n];
+  const row = K.perRow((v) => { const q = clamp(v / len), a = mix(a0, TAU - a0, q), wide = mix(2.4, 4.9, sin(PI * q) ** 0.6) * (1 + 0.08 * wob(2, v)); return { a, wide, fold: K.gathered(10, wide, (t) => cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.25 * wob(8 * t, v * 0.7), 0.85) }; });
   const S = formula(10, len, (u, v) => {
-    const q = clamp(v / len), t = u / 10 - 0.5, mid = sin(PI * q) ** 0.6, a = mix(a0, TAU - a0, q), wide = mix(2.3, 4.9, mid) * (1 + 0.08 * wob(2, v)); let y = yOf(a), l = -t * wide; const go = Math.sign(l); l = abs(l); // (up or down the figure from the middle of the band, along its surface)
+    const { a, wide, fold } = row(v), [t, deep] = fold(u); let y = yOf(a), l = -t * wide; const go = Math.sign(l); l = abs(l); // (up or down the figure from the middle of the band, along its surface)
     while (l > 0) { const h = min(l, 0.4), g = clamp((M.at(a, y + 0.3) - M.at(a, y - 0.3)) / 0.6, -2.5, 2.5); y += (go * h) / sqrt(1 + g * g); l -= h; }
-    const g = clamp((M.at(a, y + 0.4) - M.at(a, y - 0.4)) / 0.8, -2.5, 2.5), c = sqrt(1 + g * g), lift = 0.92 + 0.6 * cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.16 * wob(8 * t, v * 0.7) + 0.35 * (1 - (2 * t) ** 2), r = M.at(a, y) + lift / c; return [o[0] + r * sin(a), y - (g / c) * lift, o[2] + r * cos(a)];
+    const g = clamp((M.at(a, y + 0.4) - M.at(a, y - 0.4)) / 0.8, -2.5, 2.5), c = sqrt(1 + g * g), lift = 1.2 + deep + 0.35 * (1 - (2 * t) ** 2), r = M.at(a, y) + lift / c; return [o[0] + r * sin(a), y - (g / c) * lift, o[2] + r * cos(a)];
   });
   const loop = tube(S, { T: 0.3, flat: 5, step: 0.4, across: 32, name: "loop", shift: [0, 26], shut: false }), W = wall([torso, ...clothes], o, F, 9, yk - 34, yk + 4, { hang: yk, from: 0 });
   const tails = [["scarf-front", 0.35], ["scarf-back", -0.35]].flatMap(([k, x]) => against(made(k, () => [end(k, k === "scarf-back" ? { shift: [22, 60] } : {})]), W, o, F, [x, yk - 0.2]));
@@ -136,8 +137,8 @@ function square({ profile, trunk, clothes }) {
  */
 function squareHung() {
   const W = 30, wob = waves(6, 11), S = formula(W, W, (u, v) => {
-    const x = u - W / 2, y = v - W / 2, r = hypot(x, y), t = atan2(x, y) / TAU, q = 4 * t, n = 3, tri = (s) => 1 - abs(2 * (s - floor(s)) - 1), fan = tri(t * n + 0.18), pleat = 2 * fan - 1, soft = sin((pleat * PI) / 2) * 0.55 + pleat * 0.45, w = 0.22 * r * (1 + 0.12 * wob(x, y)) * (1 - 0.004 * r), layer = ((t * n + 0.18) - floor(t * n + 0.18) > 0.5 ? 1 : 0) + 2 * (((floor(t * n + 0.18) % n) + n) % n);
-    void q; return [soft * w + 0.03 * r * (layer / 2.5 - 1), -r * 0.97, 0.12 + min(1, r / 3) * (0.16 * layer + 0.22 * (1 - soft * soft) + 0.12 * (1 + wob(x * 0.7, y * 0.7)))]; }), hem = (u, v) => (min(u, v, W - u, W - v) < 0.75 ? 0.05 : 0), k = 0.62;
+    const x = u - W / 2, y = v - W / 2, r = hypot(x, y), t = atan2(x, y) / TAU, n = 3, tri = (s) => 1 - abs(2 * (s - floor(s)) - 1), fan = tri(t * n + 0.18), pleat = 2 * fan - 1, soft = sin((pleat * PI) / 2) * 0.55 + pleat * 0.45, w = 0.22 * r * (1 + 0.12 * wob(x, y)) * (1 - 0.004 * r), layer = ((t * n + 0.18) - floor(t * n + 0.18) > 0.5 ? 1 : 0) + 2 * (((floor(t * n + 0.18) % n) + n) % n);
+    return [soft * w + 0.03 * r * (layer / 2.5 - 1), -r * 0.97, 0.12 + min(1, r / 3) * (0.16 * layer + 0.22 * (1 - soft * soft) + 0.12 * (1 + wob(x * 0.7, y * 0.7)))]; }), hem = (u, v) => (min(u, v, W - u, W - v) < 0.75 ? 0.05 : 0), k = 0.62;
   return [leaf(S, { step: 0.35, t: 0.1, lift: hem, name: "square" }), ...[1, -1].map((side) => sewn(S, [[k, k], [W - k, k], [W - k, W - k], [k, W - k], [k, k]], { off: side > 0 ? 0.1 : 0.05, side, len: 0.26 }))];
 }
 

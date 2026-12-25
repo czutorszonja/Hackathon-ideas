@@ -3679,7 +3679,7 @@ export function createPreview(container, opts = {}) {
       for (const [k, v, size] of [['position', p.pos, 3], ['normal', p.nrm, 3], ['uv', p.uv, 2]]) geo.setAttribute(k, new THREE.BufferAttribute(Float32Array.from(v), size));
       geo.setIndex(p.idx);
       if (p.mat === 'cloth') {
-        geo.setAttribute('faceSwap', new THREE.BufferAttribute(new Float32Array(n), 1)); geo.setAttribute('gather', new THREE.BufferAttribute(Float32Array.from(p.gat), 3));
+        geo.setAttribute('faceSwap', new THREE.BufferAttribute(p.swap || new Float32Array(n), 1)); geo.setAttribute('gather', new THREE.BufferAttribute(Float32Array.from(p.gat), 3));
         if (p.ao) geo.setAttribute('aoShade', new THREE.BufferAttribute(p.ao, 1));
         mat = makeFaceMaterial(); mat.userData.ao = !!p.ao; applyFaces(mat, spec, spec, { recipe }); mat.shadowSide = THREE.BackSide;
         // the wrong side of the same cloth: a little duller, its print the same

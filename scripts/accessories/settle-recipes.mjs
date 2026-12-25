@@ -117,9 +117,11 @@ export const RECIPES = {
     // drawn in where it goes round the other band, so its folds run into the knot
     for (const b of bands) for (let j = 0; j < nv; j++) { const d = abs(j * b.dv - L / 2); if (d < 3.4) { const w = mix(2, 3.4, d / 3.4); c.link(b.id[j * nu], b.id[j * nu + nu - 1], w, 0.6); c.link(b.id[j * nu + 2], b.id[j * nu + nu - 3], w * 0.6, 0.4); } }
     c.freeze(); const ends = []; for (const [b, m] of [[bands[0], 1], [bands[1], -1]]) for (const j of [0, 1, nv - 2, nv - 1]) for (let i = 0; i < nu; i++) { const k = b.id[j * nu + i], v = j < 2 ? j * b.dv : (nv - 1 - j) * b.dv; ends.push([k, m, i / (nu - 1) - 0.5, j < 2 ? 1 : -1, v]); c.pin(k); }
-    const loose = { "headband-loose-a": grid(c, bands[0]), "headband-loose-b": grid(c, bands[1]) };
     const start = c.p.slice(), end = ([, m, t, up, v], e) => on(-m * (mix(X0, 19.35, e) - v), up * mix(0.9, 0.25, e) - m * t * mix(4.7, 2.1, e), mix(0.6, 0.85, e) + m * up * 0.26 + 0.2 * e * cos(t * TAU * 2.5));
     const push = (p) => { const k = hypot(p[0] / ax, p[2] / bz), g = 1 + 0.3 / 8.5; if (k < g) { p[0] *= g / k; p[2] *= g / k; return 0.12; } return -1; };
+    // (for the picture of the sewing: only just drawn together, the two loops still open)
+    c.run(1.4, { push, damp: 6, steps: 260, iters: 4, parts: 2, vmax: 20, each: (cl, t) => { for (const q of ends) { const g = end(q, 0.32 * ease(t / 0.6)), i = 3 * q[0], b = ease(t / 0.15); for (let o = 0; o < 3; o++) cl.p[i + o] = mix(start[i + o], g[o], b); } } });
+    const loose = { "headband-loose-a": grid(c, bands[0]), "headband-loose-b": grid(c, bands[1]) }; c.p.set(start); c.q.set(start); c.v.fill(0);
     // the two strands of a side lie edge over edge right up to the knot, so no gap is left beside it
     const pairs = []; bands.forEach((b, k) => { for (let j = 0; j < nv; j++) { const d = L / 2 - j * b.dv; if (d > 2.2 && d < 17) pairs.push([b.id[j * nu + (k ? 1 : nu - 2)], b.id[(nv - 1 - j) * nu + (k ? nu - 2 : 1)]]); } });
     const together = (cl, t) => { const g = 0.16 * ease((t - 0.3) / 0.3); for (const [a, b] of pairs) { const i = 3 * a, k = 3 * b, d = hypot(cl.p[i] - cl.p[k], cl.p[i + 1] - cl.p[k + 1], cl.p[i + 2] - cl.p[k + 2]); if (d > 0.62) for (let o = 0; o < 3; o++) { const q = g * (1 - 0.62 / d) * (cl.p[k + o] - cl.p[i + o]); cl.p[i + o] += q; cl.p[k + o] -= q; } } };
@@ -130,13 +132,4 @@ export const RECIPES = {
   scarf() { return { "scarf-front": fall(10, 27, { top: 2.5, folds: 3, lean: 0.16, nu: 20, nv: 52, thick: 0.42, z0: 1.3, seed: 3 }), "scarf-back": fall(10, 24, { top: 2.4, folds: 3, lean: -0.24, nu: 20, nv: 46, thick: 0.42, z0: 0.5, seed: 8 }) }; },
   /** The two ends of the tie belt below its knot: as long as the longest any figure leaves; accessories.js cuts them to length. */
   sash() { return { "sash-front": fall(4, 42, { top: 2, folds: 2, lean: 0.1, nu: 9, nv: 85, thick: 0.4, z0: 1, turn: 0.5, seed: 3 }), "sash-back": fall(4, 42, { top: 2, folds: 2, lean: -0.16, nu: 9, nv: 85, thick: 0.4, z0: 0.5, turn: -0.4, seed: 5 }) }; },
-  /** The pocket square held a third of the way in, its corners falling in folds. */
-  square() {
-    const W = 30, n = 47, c = new Cloth(); c.thick = 0.4; const hold = [13.5, 9];
-    // held at one place, the cloth falls round it like a cone: what was above the hand folds over and hangs too
-    const s = c.sheet(n, n, W, W, (u, v) => { const dx = u - hold[0], dy = v - hold[1], r = hypot(dx, dy), a = Math.atan2(dx, dy), f = 5, b = a * 0.24, w = 1.15 + 0.9 * cos(a * f + 0.6); return [r * 0.94 * sin(b) * 1.1, -r * 0.93, 0.35 + min(1, r / 5) * w * 0.8 + 0.5 * (abs(a) / PI)]; }, { bend: 0.06 });
-    c.freeze(); for (const i of s.id) if (hypot(c.p[3 * i], c.p[3 * i + 1]) < 1.1) c.pin(i);
-    c.run(2.2, { gravity: 300, damp: 3.5, steps: 240, iters: 4, push: (p) => { if (p[2] < 0.2) { p[2] = 0.2; return 0.2; } return -1; } });
-    return { "square-hung": grid(c, s) };
-  },
 };

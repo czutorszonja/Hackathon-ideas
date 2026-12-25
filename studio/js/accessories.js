@@ -100,21 +100,24 @@ MAKE.scrunchie = {
   done() { const parts = [K.skin(rightSide(shape("scrunchie")), { step: 0.2, name: "tube" })]; return { parts: rest(parts), view: { yaw: 8, pitch: 50, fov: 16, fill: 0.78 }, cell: 0.35 }; },
 };
 // ---- purse ------------------------------------------------------------------------------------------------
-/** A closed zip between two edges, A(t) and B(t), t 0 to 1; out(t): the way its face looks. open: how far it is open, 0 to 1. */
+/**
+ * A zip between two edges, A(t) and B(t), t 0 to 1, that are sewn to it; out(t): the way its face looks; len: cm. open: how far it is
+ * open, 0 to 1: there the edges stand apart and each keeps its own teeth. pull: which way the pull lies.
+ */
 function zip(A, B, out, len, { open = 0, pull = 1 } = {}) {
-  const parts = [], mid = (t) => A(t).map((x, d) => (x + B(t)[d]) / 2), over = (t) => unit(sub(B(t), A(t))), along = (t) => unit(sub(mid(min(1, t + 0.01)), mid(max(0, t - 0.01)))), n = round(len / 0.27), from = open, teeth = [], gapAt = (t) => (t < from ? (open ? 0.5 * sin(PI * clamp(0.5 + 0.5 * (from - t) / from)) : 0) : 0); void gapAt;
-  for (const [E, F] of [[A, B], [B, A]]) { const f = E === A, tape = formula(1, len, (u, v) => { const t = clamp(v / len), e = E(t), m = mid(t), q = mix(-0.35, f ? 0.94 : 0.94, u); void F; return add(e.map((x, d) => mix(x, m[d], q)), out(t), -0.1 + 0.03 * u); }); parts.push(leaf(f ? tape : formula(1, len, (u, v) => tape.at(1 - u, v)), { step: 0.3, t: 0.06, mat: "tape", name: "zip tape" })); }
-  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, y = along(t), o = out(t), x = unit(cross(y, o)), s = i % 2 ? 1 : -1; teeth.push(block(add(add(mid(t), o, 0.02), x, s * 0.09), y, x, unit(cross(y, x)), 0.17, 0.3, 0.17, { name: "zip teeth" })); }
-  parts.push(joined(teeth)); const t = clamp(from || 0.035, 0.03, 0.97), y = along(t), o = out(t), x = unit(cross(y, o)), c = add(mid(t), o, 0.1), z = unit(cross(y, x)); void z;
-  parts.push(block(c, y, x, unit(cross(y, x)), 0.95, 0.72, 0.34, { name: "zip slider" }), block(add(c, o, 0.24), y, x, unit(cross(y, x)), 0.5, 0.18, 0.22, { name: "zip bridge" }));
+  const parts = [], mid = (t) => A(t).map((x, d) => (x + B(t)[d]) / 2), along = (t) => unit(sub(mid(min(1, t + 0.01)), mid(max(0, t - 0.01)))), n = round(len / 0.27), teeth = [], reach = (t) => min(0.94 * dist(A(t), mid(t)), 0.62);
+  for (const E of [A, B]) { const tape = formula(1, len, (u, v) => { const t = clamp(v / len), e = E(t), into = unit(sub(mid(t), e)); return add(add(e, into, mix(-0.4, reach(t), u)), out(t), -0.1 + 0.03 * u); }); parts.push(leaf(E === A ? tape : rightSide(tape), { step: 0.3, t: 0.06, mat: "tape", name: "zip tape" })); }
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, y = along(t), o = out(t), x = unit(cross(y, o)), E = i % 2 ? B : A, at = t < open ? add(E(t), unit(sub(mid(t), E(t))), reach(t)) : add(mid(t), x, i % 2 ? 0.09 : -0.09); teeth.push(block(add(at, o, 0.02), y, x, unit(cross(y, x)), 0.17, 0.3, 0.17, { name: "zip teeth" })); }
+  parts.push(joined(teeth)); const t = clamp(open || 0.035, 0.03, 0.97), y = along(t), o = out(t), x = unit(cross(y, o)), up = unit(cross(y, x)), c = add(mid(t), o, 0.1);
+  parts.push(block(c, y, x, up, 0.95, 0.72, 0.34, { name: "zip slider" }), block(add(c, o, 0.24), y, x, up, 0.5, 0.18, 0.22, { name: "zip bridge" }));
   // the pull hangs from its bridge
   const h = unit(add(add(x.map((q) => q * pull), o, 0.28), y, -0.35)), f = unit(cross(h, y)), w = unit(cross(f, h)), p = add(add(c, o, 0.28), h, 1.15), ring = Array.from({ length: 44 }, (_, i) => { const a = (i / 44) * TAU; return add(add(p, h, 1.02 * Math.sign(cos(a)) * abs(cos(a)) ** 0.6), w, 0.27 * Math.sign(sin(a)) * abs(sin(a)) ** 0.7); }); parts.push(cord(ring, 0.075, { strands: 0, loop: true, sides: 10, mat: "metal", name: "zip pull" }), block(add(p, h, 0.42), h, w, f, 1.1, 0.5, 0.09, { name: "zip pull" }));
   return parts;
 }
 MAKE.purse = {
   done() {
-    const A = shape("purse-front"), B = shape("purse-back"), W = 14, H = 16.4, hem = (u, v) => (v < 0.7 ? 0.05 : 0), parts = [leaf(A, { step: 0.25, t: 0.12, name: "front", lift: hem }), leaf(B, { step: 0.25, t: 0.12, name: "back", shift: [16, 0], lift: hem })];
-    for (const S of [A, B]) parts.push(sewn(S, [[0.5, 0.42], [W - 0.5, 0.42]], { off: 0.12, len: 0.26 })); void H;
+    const A = shape("purse-front"), B = shape("purse-back"), W = 14, hem = (u, v) => (v < 0.7 ? 0.05 : 0), parts = [leaf(A, { step: 0.25, t: 0.12, name: "front", lift: hem }), leaf(B, { step: 0.25, t: 0.12, name: "back", shift: [16, 0], lift: hem })];
+    for (const S of [A, B]) parts.push(sewn(S, [[0.5, 0.42], [W - 0.5, 0.42]], { off: 0.12, len: 0.26 }));
     const a = (t) => A.at(mix(0.15, W - 0.15, t), 0), b = (t) => B.at(mix(W - 0.15, 0.15, t), 0), out = (t) => unit(add(unit(sub(a(t), A.at(mix(0.15, W - 0.15, t), 0.6))), unit(sub(b(t), B.at(mix(W - 0.15, 0.15, t), 0.6)))));
     parts.push(...zip(a, b, out, W - 0.3)); return { parts: rest(parts), view: { yaw: 30, pitch: 40, fov: 16, fill: 0.8 } };
   },
@@ -168,7 +171,6 @@ export function backCasing() {
   return leaf(S, { step: 0.17, t: 0.1, name: "back", shift: [30, 0] });
 }
 MAKE.headband = {
-  sew() { return { parts: rest(bands("headband-loose")), view: { yaw: 16, pitch: 24, fov: 16, fill: 0.8 } }; },
   done() { return { parts: rest([...bands("headband"), backCasing()]), view: { yaw: 6, pitch: 26, fov: 16, fill: 0.8 } }; },
 };
 // ---- scarf ------------------------------------------------------------------------------------------------
@@ -184,7 +186,8 @@ MAKE.scarf = {
     // laid down as it comes off the neck: the loop, the loose knot and the two ends
     const parts = scarfKnot(), path = line([[-0.7, -0.6, 1.4], [-1.6, 2.4, 1.6], [-5, 8.5, 1.4], [-7.4, 15.5, 1.35], [-5.6, 22.2, 1.35], [0.4, 24.9, 1.4], [6.2, 21.8, 1.35], [7.6, 14.8, 1.35], [4.8, 8, 1.4], [1.5, 2.4, 1.6], [0.7, -0.6, 1.4]], 0.5), F = K.frames(path, [0, 0, 1]), len = path.reduce((s, p, i) => s + (i ? dist(p, path[i - 1]) : 0), 0), n = path.length, wob = waves(21, 12);
     // drawn together lengthways into soft folds, wider half way round
-    const S = formula(10, len, (u, v) => { const i = clamp((v / len) * (n - 1), 0, n - 1.001), j = floor(i), q = i - j, p = path[j].map((x, d) => mix(x, path[j + 1][d], q)), [s, up] = [1, 2].map((k) => unit(F[j][k].map((x, d) => mix(x, F[j + 1][k][d], q)))), t = u / 10 - 0.5, m = sin(PI * clamp(v / len)) ** 0.8, wide = mix(3, 6.3, m) * (1 + 0.08 * wob(3, v * 0.5)), fo = 0.98 * cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.22 * wob(t * 8, v * 0.6); return add(add(p, s, -t * wide), up, fo); });
+    const row = K.perRow((v) => { const i = clamp((v / len) * (n - 1), 0, n - 1.001), j = floor(i), q = i - j, m = sin(PI * clamp(v / len)) ** 0.8, wide = mix(3, 6.2, m) * (1 + 0.08 * wob(3, v * 0.5)); return { p: path[j].map((x, d) => mix(x, path[j + 1][d], q)), side: unit(F[j][1].map((x, d) => mix(x, F[j + 1][1][d], q))), up: unit(F[j][2].map((x, d) => mix(x, F[j + 1][2][d], q))), wide, fold: K.gathered(10, wide, (t) => cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.25 * wob(t * 8, v * 0.6)) }; });
+    const S = formula(10, len, (u, v) => { const { p, side, up, wide, fold } = row(v), [t, out] = fold(u); return add(add(p, side, -t * wide), up, out); });
     parts.push(tube(S, { T: 0.3, flat: 5, step: 0.35, across: 36, name: "loop", shift: [0, 26] }));
     return { parts, view: { yaw: 0, pitch: 0, roll: -36, fov: 16, fill: 0.93, wall: true } };
   },
@@ -214,6 +217,79 @@ MAKE["pocket-square"] = {
     for (const side of [1, -1]) parts.push(sewn(S, [[q, q], [W - q, q], [W - q, W - q], [q, W - q], [q, q]], { off: side > 0 ? 0.1 : 0.05, side, len: 0.26 }));
     return { parts: rest(parts), view: { yaw: -32, pitch: 50, fov: 16, fill: 0.8 }, cell: 0.35 };
   },
+};
+
+// ---- 2. sew: half made, laid on the table, the wrong side out where it is sewn wrong side out ------------------
+const { fold, halfTurn, rolled, unturned } = K, TACK = { mat: "tack", len: 0.42, gap: 0.2, r: 0.045 };
+/** Stitches on the side of a cloth that is seen here: its wrong side. */
+const tacked = (S, path, o = {}) => sewn(S, path, { off: 0.1, side: -1, ...TACK, ...o });
+/** A dressmaker's pin lying on the cloth: from its head at p, the way of d. */
+const pin = (p, d) => [turned(p, d, [[0.1, 0.002], [0.1, 0.03], [3.1, 0.03], [3.4, 0.002]], { mat: "steel", name: "pin", sides: 8 }), turned(add(p, d, -0.16), d, [[-0.17, 0.02], [-0.12, 0.12], [0, 0.17], [0.12, 0.12], [0.17, 0.02]], { mat: "pearl", name: "pin head", sides: 14 })];
+const table = { fov: 16, fill: 0.88 }, ripple = (seed, size = 14, by = 0.05) => { const w = waves(seed, size); return (x, z) => by * (1 + w(x, z)); };
+/** A cloth W x L folded across so its right sides meet, the fold towards us; gap: how far the layers lie apart. fn: more to do to a point of the upper layer. */
+function foldedUp(W, L, { seed = 3, gap = 0.34, fn = null } = {}) {
+  const lie = ripple(seed), half = L / 2, q = half / 2, P = fold([[-q, 0.1], [q, 0.1], ...halfTurn(q, 0.1, gap / 2), [-q, 0.1 + gap]]);
+  return formula(W, L, (u, v) => { const [z, y] = P(v), x = W / 2 - u, p = [x, y + lie(x, z), z]; return fn && v > half + 1 ? fn(p, u, v) : p; });
+}
+MAKE.tote.sew = () => {
+  // folded at the base, one side sewn, the other pinned, its corner turned back to show the right side; one strap folded in four, one on the way
+  const S = foldedUp(40, 90, { seed: 5, fn: (p) => rolled(p, [-12, -14.5], [-0.72, -0.69], 1.5) }), lie = ripple(8), parts = [leaf(S, { step: 0.55, t: 0.1, name: "body" }), tacked(S, [[1, 47], [1, 89]])];
+  for (const v of [51, 60]) { const q = S.at(38.2, v); parts.push(...pin(add(q, [-0.9, 0.24, 0]), [1, 0, 0])); }
+  // the edges turned to the middle, then in half: flat at one end, folded at the other
+  const strap = (x0, k, name) => { const at = formula(8, 60, (u, v) => { const t = k(v), c = u - 4, s = Math.sign(c), a = PI * 0.97 * t, e = max(0, abs(c) - 2), x = s * (min(abs(c), 2) + e * cos(a)), y = 0.1 + e * sin(a) + (t > 0.9 ? 0.12 * min(1, e) : 0); return [x0 - x, y + lie(x, v), v - 34]; }); return leaf(at, { step: 0.4, t: 0.1, name }); };
+  const done = formula(2, 60, (u, v) => [-31.5 - u, 0.26 + lie(u, v), v - 34]); parts.push(strap(-26, (v) => ease((v - 8) / 34), "strap"), tube(done, { T: 0.4, flat: 6, step: 0.5, across: 14, name: "strap" }), ...[0.28, 1.72].map((u) => sewn(done, [[u, 0.6], [u, 59.4]], { off: 0.18 })));
+  return { parts: rest(parts), view: { yaw: 0, pitch: 64, ...table } };
+};
+MAKE["fruit-bag"].sew = () => {
+  // both sides sewn, the channel turned down and sewn half way, the cord on its way through
+  const lie = ripple(4), up = (x) => ease((2 - x) / 9), P = fold([[-34.4, 0.1], [0, 0.1], ...halfTurn(0, 0.1, 0.17), [-32.6, 0.44]]), S = formula(30, 70, (u, v) => {
+    const x = 15 - u, base = 67.35; if (v <= base) { const [z, y] = P(v); return [x, y + lie(x, z), z + 17]; }
+    const [z, y] = P(base), r = 0.4, a = min(PI * mix(0.99, 0.52, up(x)), (v - base) / r), e = max(0, v - base - a * r); return [x, y + lie(x, z) + r * (1 - cos(a)) + e * sin(a) + 0.04, z + 17 - r * sin(a) - e * cos(a)]; });
+  const parts = [leaf(S, { step: 0.32, t: 0.1, name: "body" }), ...[1, 29].map((u) => tacked(S, [[u, 35.8], [u, 66.6]])), sewn(S, [[14.5 - 14, 69.6], [12.6, 69.6]], { off: 0.12, ...TACK })];
+  const [, h, z] = S.at(1, 67.35), y = h + 0.41, c = line([[-13, y, z + 0.6], [-9, y, z + 0.7], [2, y, z + 0.7], [14, y, z + 0.7], [16.2, 0.5, z + 1.2], [19.5, 0.26, z + 4], [20.5, 0.26, z + 9], [18.4, 0.26, z + 13], [20.6, 0.26, z + 18]], 0.3); parts.push(cord(c, 0.22));
+  // (the leading end comes out where the channel is still open, a safety pin through it)
+  const e = [-13.6, y + 0.12, z + 0.5], ring = Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * TAU, s = Math.sign(cos(a)) * abs(cos(a)) ** 0.35; return add(e, [-1.6 + 1.7 * s, 0.05 * sin(a), 0.32 * Math.sign(sin(a)) * abs(sin(a)) ** 0.5]); }); parts.push(cord(ring, 0.05, { strands: 0, loop: true, sides: 8, mat: "steel", name: "safety pin" }));
+  return { parts: rest(parts), view: { yaw: 0, pitch: 60, ...table } };
+};
+/** A strip folded lengthways, right sides together, lying from left to right: W wide before it is folded, L cm of it shown. */
+function foldedLong(W, L, { seed = 6, x0 = -L / 2, fn = null } = {}) { const lie = ripple(seed, 12), h = W / 2, P = fold([[-h / 2, 0.1], [h / 2, 0.1], ...halfTurn(h / 2, 0.1, 0.15), [-h / 2, 0.4]]); return formula(W, L, (u, v) => { const [z, y] = P(u), p = [x0 + v, y + lie(v, z), z]; return fn && u > h + 1 ? fn(p, u, v) : p; }); }
+MAKE.sash.sew = () => {
+  // sewn along its edge and turned half way: the finished belt comes out of the wrong side
+  const lie = ripple(9, 15), bend = (x) => 0.006 * x * x, W = formula(5, 46, (u, v) => { const x = v - 48; return [x, 0.42 + lie(x, u), u - 2.5 + bend(x)]; }), mouth = (v) => 1 + 1.1 * ease((v - 41) / 5), sleeve = unturned(tube(W, { T: 0.5, flat: 4, step: 0.25, across: 26, puff: mouth, shut: false, name: "belt, wrong side" }));
+  const B = formula(4, 22, (u, v) => { const x = v - 3.6; return [x, 0.42 - 0.2 * ease((x - 1) / 6) + lie(x, u), u - 2 + bend(x)]; }), belt = tube(B, { T: 0.3, flat: 5, step: 0.3, across: 24, ends: [0, 1.6], name: "belt", shift: [0, 90] });
+  return { parts: rest([sleeve, tacked(W, [[0.6, 1], [0.6, 45]], { side: 1, off: 0.24 }), belt]), view: { yaw: 0, pitch: 56, roll: -30, fov: 16, span: 34, aim: [1.5, 0, 0.6] } };
+};
+MAKE.scarf.sew = () => {
+  // folded lengthways, right sides together, sewn but for a gap to turn it through; one end turned back to show the right side
+  const S = foldedLong(12, 110, { x0: -92, fn: (p) => rolled(p, [10.5, -0.4], [0.86, -0.51], 0.9) }), at = (x) => x + 92, parts = [leaf(S, { step: 0.4, t: 0.1, name: "scarf" }), tacked(S, [[11, 1], [11, at(-8)]]), tacked(S, [[11, at(-2)], [11, at(9.5)]])];
+  for (const x of [-7.6, -2.4]) parts.push(...pin(add(S.at(10.6, at(x)), [0, 0.24, -1.4]), [0, 0, 1])); parts.push(...pin(add(S.at(8, at(-14)), [0, 0.24, -1.4]), [0.1, 0, 1]));
+  return { parts: rest(parts), view: { yaw: 0, pitch: 58, roll: -30, fov: 16, span: 36, aim: [-0.5, 0, 0] } };
+};
+MAKE["pocket-square"].sew = () => {
+  // wrong side up: two hems turned twice and sewn, the third turned once and pinned, the last still raw
+  const W = 32, lie = ripple(7), turn2 = (d) => { const e = d; if (e >= 2) return [e, 0]; if (e >= 1) return [2 + (2 - e) - 0.0, 0.17]; return [2 + e * 0.98, 0.3]; }, turn1 = (d) => { const a = 1.9, r = 0.35; if (d >= a) return [d, 0]; const s = (a - d) / r, q = min(s, PI * 0.72); return [a - r * sin(q) - (s - q) * r * cos(q), r * (1 - cos(q)) + (s - q) * r * sin(q)]; };
+  const S = formula(W, W, (u, v) => { const [a, h1] = u < 2 ? turn2(u) : [u, 0], [b, h2] = v < 2 ? turn2(v) : v > W - 2 ? turn1(W - v).map((q, i) => (i ? q : W - q)) : [v, 0]; return [a - W / 2, 0.1 + h1 + h2 + lie(a, b), b - W / 2]; }), Q = formula(W - 4, W - 4, (u, v) => { const x = u + 2 - W / 2, z = v + 2 - W / 2; return [x, 0.1 + lie(u + 2, v + 2), z]; }), parts = [leaf(S, { step: 0.25, t: 0.1, name: "square" })], y = 0.52;
+  parts.push(tacked(Q, [[0.75, 0.75], [0.75, W - 5]], { off: y }), tacked(Q, [[0.75, 0.75], [W - 5, 0.75]], { off: y })); for (const x of [-7, 4]) parts.push(...pin([x, 0.62 + lie(x, 30), W / 2 - 4.6], [0, 0.1, 1]));
+  parts.push(fray(S, [[W, 1], [W, W - 2.2]], { seed: 4, len: 0.4, every: 0.14 })); return { parts: rest(parts), view: { yaw: -24, pitch: 56, ...table } };
+};
+MAKE.headband.sew = () => ({ parts: rest(bands("headband-loose")), view: { yaw: 10, pitch: 40, ...table } });
+MAKE.purse.sew = () => {
+  // the two sides, right side up, joined by the zip; it is half open, so the purse can be turned when the other sides are sewn
+  const lie = ripple(5), W = 16, H = 17, part_ = (t) => 0.75 + 0.75 * sin(PI * clamp(t / 0.52)) ** 0.8 * (t < 0.52 ? 1 : 0), side = (s) => formula(W, H + 0.8, (u, v) => { const x = s * (W / 2 - u), t = clamp((x + 7) / 14), e = part_(t) * ease((H + 0.8 - v) / 5), r = 0.13, d = v - 0.8; if (d < 0) return [x, 0.12 + lie(x, 0) - min(0.12, -d * 0.4), s * (e - d * 0.9)]; return [x, 0.16 + lie(x, s * d) + r * 0.5 * Math.exp(-d * 3), s * (d + e)]; });
+  const N = side(1), F = side(-1), parts = [leaf(N, { from: [0, 0.8], step: 0.25, t: 0.12, name: "side" }), leaf(F, { from: [0, 0.8], step: 0.25, t: 0.12, name: "side", shift: [18, 0] })]; for (const S of [N, F]) parts.push(sewn(S, [[0.6, 1.25], [W - 0.6, 1.25]], { off: 0.1, len: 0.26 }));
+  const edge = (S, s) => (t) => { const x = mix(-7, 7, t); return add(S.at(W / 2 - s * x, 0.8), [0, -0.02, 0]); }; parts.push(...zip(edge(F, -1), edge(N, 1), () => [0, 1, 0], 14, { open: 0.5 })); return { parts: rest(parts), view: { yaw: 22, pitch: 56, ...table } };
+};
+MAKE.bow.sew = () => {
+  // the tube with both ends folded to the middle, tacked there, and the strip that goes round it
+  const L = 34, W = 6.6, r = 0.55, half = (L - 2 * PI * r) / 4, lie = ripple(3, 9, 0.04), P = fold([[0.12, 0.2 + 2 * r], [half, 0.2 + 2 * r], ...halfTurn(half, 0.2, r).reverse(), [-half, 0.2], ...halfTurn(-half, 0.2, r, -1), [-0.12, 0.2 + 2 * r]]), S = formula(W, L, (u, v) => { const [x, y] = P(v), z = u - W / 2, sink = Math.exp(-((x / 2.4) ** 2)); return [x, 0.2 + (y - 0.2) * (1 - 0.5 * sink) + lie(x, z), z * (1 + 0)]; });
+  const K2 = formula(2.4, 8, (u, v) => [u - 1.2 + 0.25 * sin(v * 0.35), 0.2 + lie(u, v + 5), v + 5.6]), parts = [tube(rightSide(S), { T: 0.3, flat: 4.5, step: 0.25, across: 32, name: "bow" }), tube(rightSide(K2), { T: 0.3, flat: 5, step: 0.25, across: 20, name: "knot strip", shift: [40, 6] })];
+  parts.push(...[-0.62, 0.62].map((x) => stitches(...[...Array(24)].reduce(([p, n], _, i) => { const z = mix(-2.9, 2.9, i / 23), v = x > 0 ? x - 0.12 : L + x + 0.12, q = S.at(z + W / 2, v); p.push([q[0], q[1] + 0.17, q[2]]); n.push([0, 1, 0]); return [p, n]; }, [[], []]), TACK))); return { parts: rest(parts), view: { yaw: 24, pitch: 46, ...table } };
+};
+MAKE.scrunchie.sew = () => {
+  // the tube, half of it already pushed together on the elastic
+  const R = 11, A0 = -1.32, A1 = 1.32, wob = waves(12, 3), fine = waves(5, 1.4), L = 24, gather = (v) => ease((v - 9.5) / 5), S = formula(8, L, (u, v) => { const g = gather(v), a = mix(A0, A1, v / L), q = -(u / 8) * TAU, e = min(v, L - v), shutIn = ease(e / 1.2), ruche = g * (0.34 * sin(v * 4.2 + 0.9 * wob(0, v) + 0.5 * sin(q)) + 0.16 * fine(2 * sin(q), v)), w = mix(1.9, 1.25, g) + ruche, h = mix(0.17, 0.95, g) + ruche * 0.8, y = mix(0.2, 1.05, g) + h * sin(q) * mix(0.75, 1, shutIn), c = Math.sign(cos(q)) * abs(cos(q)) ** mix(0.45, 1, g), r = R + w * c * mix(0.96, 1, shutIn); return [r * sin(a), max(0.05, y), 6 - r * cos(a)]; });
+  const parts = [leaf(rightSide(S), { step: 0.17, t: 0.1, name: "tube" })], strip = (a, b, seed) => { const wv = waves(seed, 9), len = abs(b - a) * R; return leaf(formula(1, len, (u, v) => { const t = mix(a, b, v / len), r = R + (0.5 - u) * Math.sign(b - a) + 0.5 * wv(0, v); return [r * sin(t), 0.12 + Math.exp(-(v ** 2) / 5) * (a > 0 ? 0.75 : 0.08), 6 - r * cos(t)]; }), { step: 0.25, t: 0.1, mat: "elastic", name: "elastic" }); };
+  parts.push(strip(A1 - 0.1, A1 + 0.72, 3), strip(A0 + 0.1, A0 - 0.6, 8)); return { parts: rest(parts), view: { yaw: 0, pitch: 52, ...table } };
 };
 
 const built = new Map();
