@@ -72,3 +72,23 @@ test("a print keeps its maker's cloth when its own colour is asked for, so it st
   assert.equal(suggestedCloth(of("meadow"), "red sleeves"), of("meadow").fabric);
   assert.notEqual(suggestedCloth(of("amarena"), "a blue checked skirt"), of("amarena").fabric);
 });
+
+test("a full sleeve hangs by its own weight: near the arm on top, lowest under it, never blown up; sleeves designed in the Studio the same", async () => {
+  const { studioRecipe } = await import("../js/decor.js"), { StudioPage } = await import("../js/app.js");
+  // how far the cloth stands off the arm below the shoulder, over it and under it (cm)
+  const off = (mod, recipe) => {
+    const out = shaped(mod, recipe, THREE).mesh, P = out.positions, room = { over: 0, under: 0, least: Infinity };
+    for (const v of new Set(out.indices)) { const p = [P[3 * v], P[3 * v + 1], P[3 * v + 2]], t = profile.armParamOf(p); if (t < 14) continue; const c = profile.clearance(p, ["arms"]); room.least = Math.min(room.least, c); const n = [...p]; n[1] -= 0.5; const side = profile.clearance(n, ["arms"]) < c ? "over" : "under"; room[side] = Math.max(room[side], c); }
+    return room;
+  };
+  for (const id of ["vesper", "rose", "sonnet", "souffle", "meadow", "lagoon", "cherry"]) {
+    const item = pieces.find((p) => p.id === id), room = off(build(item)[0], recipeFor(`mk-${id}-0`)), say = `${id}: ${JSON.stringify(room)}`;
+    assert.ok(room.least > 0, `${say}: the cloth is in the arm`); assert.ok(room.over < 6 && room.under < 8, `${say}: it stands off like a balloon`); assert.ok(room.under > room.over, `${say}: its weight is not under the arm`);
+  }
+  const hang = (sleeve) => { const [mod] = build({ id: sleeve.profile, parts: [{ kind: "sleeve", cut: { sleeve } }] }), draft = draftModule("sleeve", { fit: { mode: "measure" }, measurements: M, cut: { sleeve }, drape: "medium" }).draft; return [mod, StudioPage.prototype.hangOf.call({ looks: [{ id: "l", mode: "custom" }] }, { uid: "pc-1", look: "l", kind: "sleeve", cut: { sleeve } }, draft)]; };
+  for (const cut of [{ profile: "bishop", length: "wrist", cuff: { type: "band", lenCm: 5 } }, { profile: "puff", length: "elbow", cuff: { type: "band", lenCm: 4 } }, { profile: "lantern", length: "three-quarter", cuff: { type: "band", lenCm: 6 } }, { profile: "bishop", length: "wrist", sides: "right", cuff: { type: "band", lenCm: 5 } }]) {
+    const [mod, h] = hang({ folds: "gathered", ...cut }), recipe = studioRecipe(h); assert.ok(recipe && recipe.shape, `${cut.profile}: no hang`);
+    const room = off(mod, recipe), say = `${cut.profile} ${cut.length} ${cut.sides || ""}: ${JSON.stringify(room)}`; assert.ok(room.least > 0 && room.over < 6 && room.under < 8 && room.under > room.over, say);
+  }
+  for (const cut of [{ profile: "bell", length: "wrist", folds: "flared" }, { profile: "straight", length: "wrist" }, { profile: "bishop", length: "wrist", folds: "pleated" }]) assert.equal(hang(cut)[1], null, `${cut.profile} ${cut.folds || ""} has its own drawing`);
+});

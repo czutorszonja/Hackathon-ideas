@@ -18,11 +18,11 @@ const WRAP = 60; // cm of artwork that go once round the arm
 
 export const sleeves = {
   // Vesper: a plum brocade bishop, full to the wrist
-  vesper: { cloth: "brocade", finish: { rough: 0.6, sheen: 0.9, wrinkle: 0.5, relief: 0.8 }, deep: 1.7, shape: [billow({ to: 45.5, add: 9.6, peak: 0.55, low: 1.05, folds: 15, ends: 15, tucks: 17, deep: 3, tie: 1.7, over: 1.4, swags: 3, seed: 11 })], gather: { top: 9, end: 12, k: 1 },
-    print: { size: [14.14, 19], px: 52, draw: (g, w, h, base) => arabesque(g, w, h, { figure: tone(base, "#14040f", 0.5), second: tone(base, "#f3b9e2", 0.2), line: tone(base, "#f3b9e2", 0.42), vein: tone(base, "#14040f", 0.35) }) }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 45); }) },
+  vesper: { cloth: "brocade", finish: { rough: 0.6, sheen: 0.9, wrinkle: 0.5, relief: 0.8 }, deep: 1.7, shape: [billow({ to: 45.5, full: 56, head: 0.1, low: 2.3, lie: 0.5, over: 2, turn: 4.2, folds: 11, tops: 9, long: 0.95, deep: 2.2, seed: 11 })], gather: { top: 9, end: 12, k: 1 },
+    print: { size: [14.14, 19], px: 52, draw: (g, w, h, base) => arabesque(g, w, h, { figure: tone(base, "#14040f", 0.5), second: tone(base, "#f3b9e2", 0.2), line: tone(base, "#f3b9e2", 0.42), vein: tone(base, "#14040f", 0.35) }) }, build: (k) => k.eachArm(() => { cuff(k, 45); }) },
   // Soufflé: champagne satin, blown up over a long cuff with pearl buttons
-  souffle: { cloth: "satin", finish: { rough: 0.27, wrinkle: 0.7, spec: 1 }, deep: 2, shape: [billow({ to: 36.4, add: 10.6, peak: 0.55, low: 0.95, folds: 14, ends: 14, tucks: 16, deep: 3.2, tie: 1.7, over: 1.3, swags: 0, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
-    build: (k) => k.eachArm(() => { felled(k); cuff(k, 36); const deg = 10, L = space(k).L; for (let i = 0; i < 5; i++) pearl(k, onCuff(k, lerp(37.7, L - 1.2, i / 4), deg), 0.7, PEARL); k.cord(Array.from({ length: 40 }, (_, i) => onCuff(k, lerp(36.3, L + 0.1, i / 39), deg + 18)), 0.05, SHADE, { lift: 0.02, sides: 5 }); }) },
+  souffle: { cloth: "satin", finish: { rough: 0.27, wrinkle: 0.7, spec: 1 }, deep: 2, shape: [billow({ to: 36.4, full: 60, head: 0.35, low: 1.7, lie: 0.5, over: 1.9, turn: 4.4, folds: 11, tops: 12, long: 0.95, deep: 2.4, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
+    build: (k) => k.eachArm(() => { cuff(k, 36); const deg = 10, L = space(k).L; for (let i = 0; i < 5; i++) pearl(k, onCuff(k, lerp(37.7, L - 1.2, i / 4), deg), 0.7, PEARL); k.cord(Array.from({ length: 40 }, (_, i) => onCuff(k, lerp(36.3, L + 0.1, i / 39), deg + 18)), 0.05, SHADE, { lift: 0.02, sides: 5 }); }) },
   // Sarabande: a close black sleeve that opens into a fan of knife pleats
   sarabande: { cloth: "silk", finish: { rough: 0.62, wrinkle: 0.8 }, shape: [tube({ to: 26.5, cut: true, wear: 0.45, seed: 4 })], build: (k) => k.eachArm(() => { felled(k); pleats(k, 25.8, 28, 38, 4.9, 15.6); collar(k, 26.1, 0.75); }) },
   // Glacier: panels that wind round the arm, zips up the cuffs
@@ -31,7 +31,7 @@ export const sleeves = {
   flarepath: { cloth: "drill", shape: [POINTED], build: (k) => k.eachArm(() => { felled(k); workwear(k); }) },
   // Poppy field sleeves: a full bishop with a climbing branch of embroidered poppies
   meadow: {
-    deep: 1.2, shape: [billow({ to: 46.5, add: 9, peak: 0.6, low: 0.85, folds: 12, ends: 14, tucks: 14, deep: 2.5, tie: 1.5, over: 1.6, swags: 2, seed: 3 })], gather: { top: 12, end: 14, k: 0.9 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 46); }),
+    deep: 1.2, shape: [billow({ to: 46.5, full: 54, head: 0.1, low: 2, lie: 0.5, over: 1.9, turn: 4.2, folds: 10, tops: 8, long: 0.95, deep: 2.3, seed: 3 })], gather: { top: 12, end: 14, k: 0.9 }, build: (k) => k.eachArm(() => { cuff(k, 46); }),
     art: { mode: "round", width: WRAP, repeats: 1, relief: 0.05, rough: 0.7, front: poppies },
   },
   // Gilt court sleeves: gold brocade with two lace flounces
@@ -42,16 +42,16 @@ export const sleeves = {
   // Heirloom: lilies, vines and pearls, white on ivory
   heirloom: { cloth: "silk", shape: [tube({ wear: 0.25, seed: 2 })], art: { half: 11, relief: 0.09, rough: 0.55, both: true, front: lilies }, build: (k) => k.eachArm(() => { felled(k); garland(k); cuff(k, space(k).L - 1.5, undefined, { off: CUFF + 0.42 }); }) },
   // Lagoon and rose: short puffs with gathered bands
-  lagoon: { cloth: "silk", deep: 1.7, shape: [billow({ to: 22.5, add: 8.8, peak: 0.6, low: 0.75, folds: 17, ends: 15, tucks: 17, deep: 3, tie: 1.5, over: 1.4, swags: 1, seed: 21 })], gather: { top: 12, end: 12, k: 1 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 22, undefined, { ribs: 34, amp: 0.13 }); }) },
-  rose: { cloth: "silk", finish: { rough: 0.32, wrinkle: 0.8, spec: 1 }, deep: 1.7, shape: [billow({ to: 24, add: 10, peak: 0.52, pow: 0.7, low: 0.72, folds: 17, ends: 15, tucks: 17, deep: 3.1, tie: 1.5, over: 1.4, swags: 1, seed: 8 })], gather: { top: 10, end: 11, k: 1 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 23.4); }) },
+  lagoon: { cloth: "silk", deep: 1.7, shape: [billow({ to: 22.5, full: 57, head: 0.45, low: 1.5, lie: 0.68, over: 2.6, turn: 4.4, folds: 8, tops: 10, tucks: 14, long: 0.95, deep: 2.6, seed: 21 })], gather: { top: 12, end: 12, k: 1 }, build: (k) => k.eachArm(() => { cuff(k, 22, undefined, { ribs: 34, amp: 0.13 }); }) },
+  rose: { cloth: "silk", finish: { rough: 0.32, wrinkle: 0.8, spec: 1 }, deep: 1.7, shape: [billow({ to: 24, full: 57, head: 0.6, low: 1.3, lie: 0.5, over: 1.5, turn: 4.8, folds: 12, tops: 15, deep: 2.1, seed: 8 })], gather: { top: 10, end: 11, k: 1 }, build: (k) => k.eachArm(() => { cuff(k, 23.4); }) },
   // Maraschino puffs: blown-up satin with a black elastic cuff
-  cherry: { cloth: "silk", deep: 1.3, shape: [billow({ to: 24.4, add: 9.4, peak: 0.62, folds: 13, ends: 15, deep: 3.1, over: 1.8, swags: 3, seed: 14 })], gather: { top: 12, end: 11, k: 0.9 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 24, undefined, { ribs: 44, amp: 0.14, mat: { color: "#1b191b", rough: 0.78, sheen: 0.3 } }); }) },
+  cherry: { cloth: "silk", deep: 1.3, shape: [billow({ to: 24.4, full: 60, head: 0.7, low: 1.25, lie: 0.4, over: 1.9, turn: 4.4, folds: 9, tops: 8, tucks: 18, long: 0.8, deep: 2.3, swags: 1, seed: 14 })], gather: { top: 12, end: 11, k: 0.9 }, build: (k) => k.eachArm(() => { cuff(k, 24, undefined, { ribs: 44, amp: 0.14, mat: { color: "#1b191b", rough: 0.78, sheen: 0.3 } }); }) },
   // Rodeo: suede with fringe down the outside, western stitching and snaps
   rodeo: { cloth: "velvet", finish: { pile: 0.3, sheen: 0.6, relief: 0.9 }, shape: [tube({ wear: 0.6, seed: 12 })], art: { half: 11, rough: 0.6, relief: 0.03, both: true, front: western }, build: (k) => k.eachArm(() => { felled(k); fringes(k, 3.5, 46, 226); cuff(k, 46.4, undefined, { off: CUFF + 0.42 }); for (const s of [47.6, 50]) k.button(onCuff(k, s, 20, CUFF + 0.56), 0.55, { color: "#e8dcc4", rough: 0.25, coat: 0.5 }, { dome: 0.6, rim: true, lift: 0 }); }) },
   // Buoy: Breton stripes and a red cuff
   buoy: { cloth: "jersey", shape: [tube({ wear: 0.4, seed: 3, ease: 0.3 })], print: { size: [8, 4.8], px: 60, draw(g, w, h) { g.fillStyle = "#efe7d6"; g.fillRect(0, 1.15, w, 2.5); } }, build: (k) => k.eachArm(() => { cuff(k, space(k).L - 4.8, undefined, { off: CUFF + 0.36, mat: { color: "#c3202b", rough: 0.8, sheen: 0.3 }, ribs: 60, amp: 0.05 }); }) },
   // Carapace: folds laid over one another like a shell
-  shell: { cloth: "wool", finish: { rough: 0.72, sheen: 0.7 }, shape: [billow({ to: 32, add: 5, peak: 0.6, folds: 3, ends: 3, deep: 0.4, over: 0, swags: 0, seed: 2 })], build: (k) => k.eachArm(() => { felled(k); carapace(k); cuff(k, 31.6); }) },
+  shell: { cloth: "wool", finish: { rough: 0.72, sheen: 0.7 }, shape: [billow({ to: 32, full: 42, head: 0.3, low: 1.2, over: 0.2, turn: 2, folds: 5, tops: 5, tucks: 0, deep: 0.4, swags: 0, seed: 2 })], build: (k) => k.eachArm(() => { carapace(k); cuff(k, 31.6); }) },
   // Citron: eyelets and a gathered, scalloped frill
   citron: { cloth: "cotton", shape: [FRILL], gather: { end: 14, k: 0.7 }, art: { mode: "round", width: WRAP, repeats: 1, relief: 0.05, rough: 0.8, front: eyelets }, build: (k) => k.eachArm(() => { felled(k); collar(k, 25.2, 0.7); hem(k, FRILL, { deep: 0.5 }); }) },
   // Aria: a full satin bell
@@ -60,19 +60,35 @@ export const sleeves = {
   // Quill: ink wool crepe, close to the arm, a deep cuff that buttons up the back of the forearm
   quill: { cloth: "wool", finish: { wrinkle: 0.45 }, shape: [tube({ wear: 0.36, seed: 17, ease: 0.2 })], build: (k) => k.eachArm(() => { felled(k); buttoned(k, space(k).L - 12, 6, { off: CUFF + 0.3 }); }) },
   // Sonnet: silk crepe de chine, full to the elbow, gathered into a long close cuff with a row of covered buttons
-  sonnet: { cloth: "silk", deep: 1, shape: [billow({ to: 33.4, add: 5.4, peak: 0.6, low: 0.8, folds: 12, ends: 13, tucks: 15, deep: 1.7, tie: 1.5, over: 1.2, swags: 1, seed: 6 })], gather: { top: 8, end: 12, k: 0.9 },
-    build: (k) => k.eachArm(() => { felled(k); buttoned(k, 33, 10); }) },
+  sonnet: { cloth: "silk", deep: 1, shape: [billow({ to: 33.4, full: 55, head: 0.5, low: 1.4, lie: 0.55, over: 1.6, turn: 4.4, folds: 9, tops: 11, long: 0.95, deep: 2.4, seed: 6 })], gather: { top: 8, end: 12, k: 0.9 },
+    build: (k) => k.eachArm(() => { buttoned(k, 33, 10); }) },
   // Vault: crisp poplin; the curve is in two shaped seams, the hem is faced deep
   vault: { cloth: "cotton", finish: { wrinkle: 0.3 }, build: (k) => k.eachArm(() => { for (const d of [[38, 30, 24, 30], [142, 150, 156, 150]]) welt(k, [[2.5, d[0]], [10, d[1]], [18, d[2]], [space(k).L - 0.4, d[3]]], null, { r: 0.05 }); }) },
 };
 
+/**
+ * How a full sleeve designed in the Studio hangs, as the marketplace's own do: gathered into its cuff, over which it pools.
+ * {profile, slim, full, at, end, band}: cm round the shoulder seam and the widest place, how far down that is, how long the sleeve
+ * and its cuff are, as drafted (app.js hangOf).
+ */
+export function fullSleeve({ profile, slim, full, at, end, band }) {
+  const to = end - band, puff = profile === "puff", late = clamp((at / to - 0.5) * 2), turn = clamp(0.3 + 0.18 * to, 1.4, 4.4), seed = 3 + (round(full + to) % 17);
+  return {
+    deep: 1.7, fine: false, gather: { end: min(12, to / 2), k: 1 },
+    shape: [billow({ band, slim, full: full * 1.14, head: puff ? 0.6 : lerp(0.36, 0.08, late), low: puff ? 1.3 : lerp(1.6, 2.3, late), lie: 0.5, over: turn * 0.45, turn, folds: 11, tops: puff ? 13 : 9, long: 0.95, deep: min(2.2, turn * 0.55), swags: to < 30 ? 0 : 2, seed })],
+    build: (k) => k.eachArm(() => { cuff(k, space(k).L - band - 0.1); }),
+  };
+}
+
 // ---- sleeve space ------------------------------------------------------------------
 const SPACES = new WeakMap();
+/** The grids of one arm: the right one's, or of a single sleeve on the left arm its own. */
+const armOf = (grids) => { const own = grids.filter((g) => g.field === "armR"); return own.length ? own : grids.filter((g) => g.field === "armL"); };
 /** The arm's middle line and size, from the frames the sleeve was built on: at(s) = centre, out, front, along, half widths. */
 function space(kit) {
   if (SPACES.has(kit)) return SPACES.get(kit);
-  const { frames: F, grids, positions: P } = kit.mod.mesh, G = grids.find((g) => g.field === "armR" && g.rows > 2), W = G.cols + 1, rows = [];
-  for (let i = 1; i < G.rows; i++) { const o = 11 * (G.start + i * W), f = F.subarray(o, o + 11); rows.push({ c: [f[0], f[1], f[2]], O: [f[3], f[4], f[5]], a: f[9], b: f[10] }); }
+  const { frames: F, grids, positions: P } = kit.mod.mesh, G = armOf(grids).find((g) => g.rows > 2), W = G.cols + 1, m = G.field === "armL" ? -1 : 1, rows = [];
+  for (let i = 1; i < G.rows; i++) { const o = 11 * (G.start + i * W), f = F.subarray(o, o + 11); rows.push({ c: [m * f[0], f[1], f[2]], O: [m * f[3], f[4], f[5]], a: f[9], b: f[10] }); }
   let q = rows; for (let n = 0; n < 6; n++) q = q.map((r, i) => { const a = q[i - 1], b = q[i + 1]; return !a || !b ? r : { c: r.c.map((v, k) => (a.c[k] + 2 * v + b.c[k]) / 4), O: r.O.map((v, k) => (a.O[k] + 2 * v + b.O[k]) / 4), a: (a.a + 2 * r.a + b.a) / 4, b: (a.b + 2 * r.b + b.b) / 4 }; });
   const at = [0]; for (let i = 1; i < q.length; i++) at.push(at[i - 1] + hypot(...vec.sub(q[i].c, q[i - 1].c)));
   const L = at[at.length - 1], H = 0.5, N = Math.ceil(L / H) + 1, tab = []; let j = 1;
@@ -105,7 +121,7 @@ const BASES = new WeakMap();
 /** The sleeve as it was cut: where the shoulder seam lies by angle, where it ends, and which points belong to the turned hem. */
 function outline(kit, S) {
   if (BASES.has(kit)) return BASES.get(kit);
-  const { grids } = kit.mod.mesh, P = kit.surface.P, M = 288, right = grids.filter((g) => g.field === "armR"), G = right.find((g) => g.rows > 2), H = right.find((g) => g.rows === 2 && g.start > G.start);
+  const { grids } = kit.mod.mesh, P = kit.surface.P, M = 288, right = armOf(grids), G = right.find((g) => g.rows > 2), H = right.find((g) => g.rows === 2 && g.start > G.start);
   const row = (g, i) => {
     const W = g.cols + 1, pts = Array.from({ length: W }, (_, j) => { const v = 3 * (g.start + i * W + j), q = S.of([P[v], P[v + 1], P[v + 2]]); return [((q[1] / TAU) % 1 + 1) % 1, q[0], q[2]]; }).sort((a, b) => a[0] - b[0]), last = pts[pts.length - 1], all = [[last[0] - 1, last[1], last[2]], ...pts, [pts[0][0] + 1, pts[0][1], pts[0][2]]]; let j = 1;
     return Array.from({ length: M }, (_, k) => { const u = k / M; while (j < all.length - 1 && all[j][0] < u) j++; const t = clamp((u - all[j - 1][0]) / (all[j][0] - all[j - 1][0] || 1)); return [lerp(all[j - 1][1], all[j][1], t), lerp(all[j - 1][2], all[j][2], t)]; });
@@ -124,31 +140,50 @@ const near = (a) => a - TAU * round(a / TAU);
 const CUFF = 0.5;
 
 /**
- * A gathered sleeve: blown up between the shoulder seam and `to` (cm down the arm), then close to the arm.
- * add: cm of fullness; peak: where it is widest (0..1); folds / ends: pleats that run from the shoulder and
- * from the cuff (tucks: fine gathers in its band, tie: how deep they pull), each its own length, lean and depth; swags: soft hanging folds across; over: how far the
- * cloth falls over the cuff.
+ * A full sleeve as its cloth hangs, from the shoulder seam to `to` (cm down the arm); past that it is close to the arm.
+ * The cloth lies near the top of the arm, its weight falls to the underside, and it pools over the cuff before it turns in.
+ * full: cm of cloth round the widest place; head: how much of that is there from the shoulder on (0: slim above, a bishop);
+ * low: how late it fills (1 at once, 3 only just above the cuff); lie: how much of the room is under the arm (0 all round it, 1 all below);
+ * over: cm the pool hangs past the edge of the cuff; turn: how round it turns in, cm; folds: long folds that rise from the cuff,
+ * tops: short ones from the shoulder, tucks: fine gathers in the band; long: how far up the folds run; deep: cm; swags: loops across the underside.
+ * slim: cm round the shoulder seam; band: cm of cuff, in place of `to`, on a sleeve of any length.
+ * The cloth it is drawn in (kit.hand, cloth.js) moves all this: a lighter one falls closer in more folds, a stiffer one stands a little.
  */
-function billow({ to = 40, add = 8, peak = 0.62, pow = 0.85, low = 0.62, folds = 14, ends = 16, deep = 1.1, over = 1.5, swags = 4, inner = 0.42, tie = 1.25, tucks = 0, seed = 1 } = {}) {
-  const r = dice(seed * 977 + 13), set = (n, long) => Array.from({ length: n }, (_, i) => ({ a: ((i + 0.7 * (r() - 0.5)) / n) * TAU, l: long * (0.45 + 0.75 * r() ** 0.8), d: 0.45 + 0.8 * r(), lean: 0.7 * (r() - 0.5), w: (TAU / n) * (0.24 + 0.16 * r()) }));
-  const top = set(folds, 0.85), end = set(ends, 0.62), fine = set(tucks, 0.4), bags = Array.from({ length: swags }, (_, i) => ({ a: ((i + 0.6 * r()) / swags) * TAU, q: 0.55 + 0.32 * r(), span: 0.35 + 0.3 * r(), bow: 0.16 + 0.2 * r(), tilt: 0.3 * (r() - 0.5), w: 0.045 + 0.03 * r(), d: 0.25 + 0.35 * r() }));
-  const valley = (x) => max(0, 1.004 * exp(-1.5 * (sqrt(x * x + 0.16) - 0.4)) - 0.004);
-  const crease = (set, ang, q) => { let v = 0; for (const f of set) { if (q >= f.l) continue; const u = q / f.l, d = near(ang - f.a - f.lean * u), w = f.w * (1 + 1.6 * u); if (abs(d) > 4.4 * w) continue; v += f.d * valley(d / w) * (1 - ease(u)) ** 0.7 * (1 - exp(-q * 14)); } return v; };
+function billow({ to: cuffAt = 40, band = 0, slim = 37, full = 50, head: puffed = 0.2, low = 1.8, lie = 0.6, over = 1.6, turn = 2.8, folds = 9, tops = 8, tucks = 16, long = 0.8, deep = 1.5, swags = 2, seed = 1 } = {}) {
+  const sets = new Map(), make = (n, seed) => {
+    const r = dice(seed * 977 + 13), set = (n, long, wide) => Array.from({ length: n }, (_, i) => ({ a: spread((i + 0.62 * (r() - 0.5)) / n), l: long * (0.42 + 0.7 * r()), d: 0.5 + 0.6 * r(), lean: 0.36 * (r() - 0.5), w: (TAU / n) * (wide + 0.1 * r()) }));
+    return { long: set(n, long, 0.24), top: set(tops, 0.5, 0.2), fine: set(tucks, 0.2, 0.26), swags: Array.from({ length: swags }, (_, i) => ({ a: -PI / 2 + (i - (swags - 1) / 2) * 1.5 + 0.5 * (r() - 0.5), q: 0.58 + 0.16 * r(), span: 0.5 + 0.25 * r(), bow: 0.1 + 0.06 * r(), w: 0.05 + 0.025 * r(), d: 0.35 + 0.3 * r() })) };
+  };
+  // (they stand closer together on the underside, where there is more cloth)
+  const spread = (u) => u * TAU - 0.42 * cos(u * TAU), valley = (x) => max(0, 1.004 * exp(-1.5 * (sqrt(x * x + 0.16) - 0.4)) - 0.004);
+  // v: how far from the gathers. A fold hangs plumb, not along the arm: it leans to the top of the arm on the way up
+  const creased = (set, ang, v, plumb) => { let sum = 0; for (const f of set) { if (v >= f.l) continue; const u = v / f.l, d = near(ang - f.a - f.lean * u - plumb * cos(f.a) * v), w = f.w * (1 + 0.9 * u); if (abs(d) > 4.4 * w) continue; sum += f.d * valley(d / w) * (1 - ease(u)) ** 0.8; } return sum; };
   return (p, kit) => {
-    const S = space(kit), B = outline(kit, S), [s, ang, rad, e] = S.of(p), cap = B.cap(ang), side = p[0] < 0 ? -1 : 1; if (s <= cap) return p;
+    const S = space(kit), B = outline(kit, S), [s, ang, rad, e] = S.of(p), cap = B.cap(ang), side = p[0] < 0 ? -1 : 1, to = band ? S.L - band + 0.4 : cuffAt; if (s <= cap) return p;
     // (the turned hem keeps its place inside the cloth)
-    const arm = S.arm(e, ang) + CUFF - 0.16, fit = ease((s - max(0.5, cap)) / 7), tuck = -0.22 * B.turn(s, ang, rad);
-    if (s >= to) return S.to(s, ang, max(1, arm + tuck), side);
-    const q = (s - cap) / (to - cap), v = sin(PI * q ** (Math.log(0.5) / Math.log(peak))) ** lerp(0.6 * pow, low, ease(q));
-    // (next to the body the fullness opens slowly, so the sleeve still lies over the shoulder)
-    const w = 0.5 + 0.5 * sin(ang), open = lerp(1, ease((s - cap) / 8), ease(2 - 2 * w)), room = lerp(lerp(inner, 0.95, ease((s - 14) / 22)), 1, w ** 0.8) * open, base = lerp(5.7, arm, ease((q - 0.35) / 0.65));
-    let fold = crease(top, ang, q) + tie * crease(end, ang, 1 - q) + (tucks && q > 0.5 ? 0.72 * tie * (crease(fine, ang, 1 - q) - 0.36 * ease((q - 0.52) / 0.4) * (1 - exp(14 * (q - 1)))) : 0);
-    for (const b of bags) { const d = near(ang - b.a); if (abs(d) > 2.8 * b.span) continue; const x = (q - b.q - b.tilt * d + b.bow * d * d) / b.w; if (x > 4 || x < -7) continue; fold += b.d * exp(-1.4 * (d / b.span) ** 2) * (x > 0 ? exp(-x * x * 0.9) : exp(-x * x * 0.25)); }
-    const full = add * v * (1 + 0.05 * sin(2 * ang + seed) + 0.04 * sin(3 * ang + 4 * q)) * room, R = lerp(rad, base, fit) + full - deep * (fold - 0.35) * (1 - exp(-full / 2)) * lerp(0.6, 1, room) * open;
-    const floor = lerp(rad, arm, fit), soft = R < floor + 0.5 ? floor + 0.5 * exp((R - floor - 0.5) / 0.5) : R;
-    return S.to(s + over * v * ease((q - 0.3) / 0.5) * ease((1 - q) * 9), ang, soft + tuck, side);
+    const near0 = CUFF - 0.16, tuck = -0.22 * B.turn(s, ang, rad); if (s >= to) return S.to(s, ang, max(1, S.arm(e, ang) + near0 + tuck), side);
+    const H = (kit.hand && kit.hand.k) || HAND, n = max(5, round(folds * H.foldCount)); if (!sets.has(n)) sets.set(n, make(n, seed)); const F = sets.get(n);
+    const top = 0.5 + 0.5 * sin(ang), under = 1 - top, hang = clamp(lie * H.sag ** 0.5, 0, 0.9), q = (s - cap) / (to - cap);
+    // (a sleeve zipped on below the cap of a top has no head of its own to be gathered into: it goes on from the cap in one line)
+    const own = clamp(-B.cap(PI / 2) / 4), head = puffed * lerp(0.3, 1, own);
+    // where it lies lowest, and the round in which it turns back up to the cuff
+    const T = turn * lerp(1.45, 1, under), fall = min(over * lerp(0.4, 1, under), T * 0.9), s1 = to + fall - T, end = PI - Math.asin(1 - fall / T), q1 = 1 - clamp((T * 1.05 + 1.2 + 2.4 * under) / (to - cap), 0.1, 0.45), t = min(1, q / q1), fi = q > q1 ? (end * (q - q1)) / (1 - q1) : 0;
+    // the room between arm and cloth: the ring as cut, less what its folds take up, less the arm
+    const at = lerp(cap, s1, t), here = S.at(at), arm = S.arm(here, ang), rise = head * (1 - exp((cap - s) / 2.2)), ring = lerp(slim, full, rise + (1 - rise) * (1 - (1 - t ** low) ** 2)), taken = lerp(1.03, 1.16, ease(t * 1.4));
+    const room = max(0.25, (ring / TAU / taken - (here.a + here.b) / 2 - near0) * H.puffHold ** 0.5), wide0 = room * (1 - hang * lerp(0.25, 1, ease(t)) * sin(ang)); // (held round the arm by the seam above, fallen lower down)
+    // (beside the body the sleeve has only the gap between the two: about what it was built with, and more as the arm leaves the side)
+    const inner = ease(2.4 * under - 1.3), d = s - cap, gap = max(0.1, rad - arm - near0) + 0.1 * (d + sqrt(d * d + 4)), wide = lerp(wide0, wide0 > gap ? gap + 0.8 * (1 - exp((gap - wide0) / 0.8)) : wide0, inner);
+    const x = clamp((s - cap) / lerp(16, 10, min(1, 2 * head))), fit = lerp(ease(x), 1 - (1 - x) ** 2.2, min(1, 2 * head) * (1 - inner)), R1 = lerp(rad, arm + near0 + wide, fit * fit), R0 = fi ? S.arm(S.at(to), ang) + near0 : 0, c = cos(fi), edge = cos(end), body = fi ? R0 + ((R1 - R0) * (c - edge)) / (1 - edge) : R1;
+    let fold = creased(F.long, ang, 1 - q, 0.55) + (own && 0.85 * own * creased(F.top, ang, q, 0)) + 0.75 * creased(F.fine, ang, 1 - q, 0);
+    for (const b of F.swags) { const d = near(ang - b.a); if (abs(d) > 2.6 * b.span) continue; const x = (q - b.q + b.bow * d * d) / b.w; if (abs(x) < 5) fold += b.d * exp(-1.4 * (d / b.span) ** 2) * (x > 0 ? exp(-x * x * 0.9) : exp(-x * x * 0.3)); }
+    // the folds are as deep as there is room for, and shallow where the cloth lies on the arm
+    const depth = deep * H.foldDepth * (1 - exp(-wide / 1.6)) * (1 - exp((cap - s) / lerp(lerp(9, 2, own), 6, inner))) * (1 - 0.7 * ease((fi - 1.7) / 0.8)) * fit, into = depth * (fold - 0.32), floor = arm + near0 - 0.1, R = body - into * max(0, c), soft = R < floor + 0.4 ? lerp(R, floor + 0.4 * exp((R - floor - 0.4) / 0.4), ease(4 * fit) * (1 - ease(fi / 0.8))) : R;
+    // (a fold runs up into the edge of the cuff, never past it)
+    const down = T * sin(fi), lim = fi > PI / 2 ? s1 + down - to : fall + 3 * (1 - sin(fi)), up = 0.8 * into * sin(fi);
+    return S.to(fi ? s1 + down - (up > 0 ? lim * (1 - exp(-up / max(0.01, lim))) : up * min(1, lim)) : at, ang, soft + tuck, side);
   };
 }
+const HAND = Object.freeze({ foldCount: 1, foldDepth: 1, puffHold: 1, sag: 1 });
 
 const SKINS = new WeakMap();
 /** The sleeve as it is now, sorted by place: triangles by cm down the arm and angle. */
@@ -311,11 +346,11 @@ function carapace(k) {
   const S = space(k), side = k.frames[k.arm].side || 1, n = 96;
   const tier = (s0, s1, r0, r1, sway, turn, twist, curl) => {
     const lip = (a) => s1 + sway * (cos(2 * (a - turn)) * 0.75 + 0.35 * cos(a - turn + 0.6)), V = [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92, 0.985, 1, 0.985, 0.9, 0.75];
-    const grid = V.map((v, i) => Array.from({ length: n }, (_, j) => { const a0 = (j / n) * TAU, a = a0 + twist * v, w = 0.5 + 0.5 * sin(a), under = i > 9, R = lerp(r0, r1 * lerp(0.62, 1, w), v ** 0.9) + curl * v ** 5 - (under ? 0.22 + 0.5 * (1 - v) * 4 : i === 9 ? 0.1 : 0) + 0.35 * v * cos(3 * a0 + turn); return S.to(lerp(s0, lip(a0), v), a, R, side); }));
+    const grid = V.map((v, i) => Array.from({ length: n }, (_, j) => { const a0 = (j / n) * TAU, a = a0 + twist * v, w = 0.5 + 0.5 * sin(a), under = i > 9, R = lerp(r0, r1 * lerp(0.74, 1, w), v ** 0.9) + curl * v ** 5 - (under ? 0.22 + 0.5 * (1 - v) * 4 : i === 9 ? 0.1 : 0) + 0.35 * v * cos(3 * a0 + turn); return S.to(lerp(s0, lip(a0), v), a, R, side); }));
     k.net(grid, "cloth", { wrap: true, out: grid.map((row, i) => row.map((p) => (i < 9 ? vec.sub(p, S.to(s1, 0, 0, side)) : [0, 0, 0.0001]))), uv: (i, j) => [(j / n) * 60, -s0 - V[i] * (s1 - s0) - (i > 9 ? 3 : 0)], gather: (i, j) => [(j / n) * 60, s0 + V[i] * (s1 - s0), 0] });
   };
   // (each lip is an arch over the front, low at the sides, so the folds close over one another like a shell)
-  tier(17, 30.6, 6.8, 11.2, 1.4, 1.7, 0.15, -3); tier(11, 26.6, 6.8, 14.8, 2.7, 1.35, -0.2, -2); tier(5.5, 20.4, 6, 15, 3.3, 1.75, 0.2, -1.2); tier(0, 12.6, 5.2, 12.4, 3.4, 1.4, -0.2, -0.9);
+  tier(17, 30.8, 5.4, 8.6, 1.4, 1.7, 0.15, -2); tier(11, 26.8, 5.6, 10.2, 2.7, 1.35, -0.2, -1.6); tier(5.5, 20.4, 5.6, 10.2, 3.3, 1.75, 0.2, -1.2); tier(0, 12.6, 5.2, 9.2, 3.4, 1.4, -0.2, -0.9);
 }
 /** Artwork drawn once round the arm: at(s, deg) = where it lies on the sheet; put() draws there in true cm; line() maps a path. */
 function round1(g, k) {

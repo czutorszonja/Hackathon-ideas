@@ -3,7 +3,7 @@
 import { Kit, printCanvas, artCanvas, laceCanvas, vec } from "./decor-kit.js";
 import { tops } from "./decor/tops.js";
 import { tops2 } from "./decor/tops2.js";
-import { sleeves } from "./decor/sleeves.js";
+import { sleeves, fullSleeve } from "./decor/sleeves.js";
 import { skirts, fullSkirt } from "./decor/skirts.js";
 import { trousers, plainTrousers } from "./decor/trousers.js";
 import { pieces } from "./collective-data.js";
@@ -16,18 +16,20 @@ export function recipeFor(uid) {
   const m = /^mk-(.+)-(\d)$/.exec(String(uid || ""));
   return m && Object.hasOwn(RECIPES, m[1]) ? { id: m[1], fabric: FABRIC.get(m[1]) || null, ...RECIPES[m[1]] } : null;
 }
-/** The recipe for a skirt or trousers designed in the Studio: `hang` is the cut of its length or legs (app.js hangOf), or null. */
+/** The recipe for a skirt, trousers or full sleeves designed in the Studio: `hang` is the cut of the length, the legs or the sleeve (app.js hangOf), or null. */
 export function studioRecipe(hang) {
-  const full = hang && (hang.legs ? plainTrousers(hang.legs) : fullSkirt(hang));
-  return full ? { id: `studio-${hang.look}-${(hang.legs ? ["legs", ...Object.values(hang.legs)] : ["silhouette", "length", "folds", "drape", "extraCm", "suns"].map((k) => hang[k] ?? "")).join("-")}`, fabric: null, ...full } : null;
+  const full = hang && (hang.sleeve ? fullSleeve(hang.sleeve) : hang.legs ? plainTrousers(hang.legs) : fullSkirt(hang));
+  return full ? { id: `studio-${hang.look}-${(hang.sleeve ? ["sleeve", ...Object.values(hang.sleeve)] : hang.legs ? ["legs", ...Object.values(hang.legs)] : ["silhouette", "length", "folds", "drape", "extraCm", "suns"].map((k) => hang[k] ?? "")).join("-")}`, fabric: null, ...full } : null;
 }
 const FABRIC = new Map(pieces.map((p) => [p.id, String(p.fabric || "").split("/")[0]]));
 
 /** Where a sleeve's shoulder seam sits, by angle round the arm (so fullness starts at the seam). */
 function capOf(kit) {
-  const { P, frames: [f] } = kit.surface, bins = new Array(24).fill(Infinity), slot = (a) => ((Math.floor(((a / (Math.PI * 2)) + 1) * 24) % 24) + 24) % 24;
+  const { P, frames: [f] } = kit.surface, bins = new Array(24).fill(Infinity), slot = (a) => ((Math.floor(((a / (Math.PI * 2)) + 1) * 24) % 24) + 24) % 24, close = 0.98 * ((kit.mod.mesh.frames || [])[9] || 4.7);
   for (let i = 0; i < P.length; i += 3) {
-    if (P[i] * f.side < 0) continue; const d = vec.sub([P[i], P[i + 1], P[i + 2]], f.o), k = slot(Math.atan2(vec.dot(d, f.out), d[2])), t = vec.dot(d, f.down); if (t < bins[k]) bins[k] = t;
+    if (P[i] * f.side < 0) continue; const d = vec.sub([P[i], P[i + 1], P[i + 2]], f.o), u = vec.dot(d, f.out), k = slot(Math.atan2(u, d[2])), t = vec.dot(d, f.down);
+    // (the tip of the head lies on the line of the arm: with the arm down it leans to the body, and would count as the underarm)
+    if (u < 0 && Math.hypot(u, d[2]) < close) continue; if (t < bins[k]) bins[k] = t;
   }
   for (let i = 0; i < 24; i++) if (bins[i] === Infinity) bins[i] = 0;
   return (a) => { const x = ((a / (Math.PI * 2)) + 1) * 24 - 0.5, i = Math.floor(x), q = x - i, at = (n) => bins[((n % 24) + 24) % 24]; return at(i) * (1 - q) + at(i + 1) * q + 0.6; };
@@ -49,7 +51,7 @@ function topOf(kit) {
 export function shaped(own, recipe, THREE, above = null, grade = null) {
   const mod = grade ? { ...own, mesh: grade.flat(own.mesh) } : own;
   const moves = (recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape)) || [];
-  const plain = moves.length ? sewn(mod.mesh, mod.kind === "sleeve", mod.kind === "trouser-leg") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
+  const plain = moves.length ? sewn(mod.kind === "sleeve" ? evened(mod.mesh) : mod.mesh, mod.kind === "sleeve", mod.kind === "trouser-leg") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
   if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) { kit.topAt = topOf(kit); if (kit.topAt) kit.topAt.lip = mod.lipCm || 0; } else if (above) kit.topAt = above;
   // (the angle of a point's thread as the piece was built, where the threads stand evenly round the body: laid out on the sample figure they shift a little)
   kit.thread = grade ? (p) => { const q = grade.at(p); return Math.atan2(q[0], q[2]); } : (p) => Math.atan2(p[0], p[2]);
@@ -200,6 +202,19 @@ function sewn(mesh, arm = false, pair = false) {
   for (const [a, b] of [...best].sort((u, v) => gap(...u) - gap(...v))) { const s = root(a), t = root(b); if (s === t || group(s).some((x) => group(t).some((y) => gap(x, y) > wide || (near.get(x) && near.get(x).has(y))))) continue; par[s] = t; kin.set(t, [...group(s), ...group(t)]); }
   const closed = new Map(); for (const a of best.keys()) { const k = root(a); if (!closed.has(k)) closed.set(k, new Set()); closed.get(k).add(a); closed.get(k).add(best.get(a)); }
   for (const g of closed.values()) { const all = [...g], q = [0, 0, 0], u = [0, 0, 0]; if (all.length > 4) continue; for (const k of all) for (let o = 0; o < 3; o++) { q[o] += P[3 * p(k) + o] / all.length; u[o] += N[3 * p(k) + o]; } const w = vec.unit(u); for (const k of all) for (const i of sets[k]) for (let o = 0; o < 3; o++) { P[3 * i + o] = q[o]; N[3 * i + o] = w[o]; } }
+  return { ...mesh, positions: P, normals: N };
+}
+
+/** Under the arm the rows of a sleeve are pushed together at the armhole until they lie over one another: there they are set evenly again, from the edge to the first row with room (a copy). */
+function evened(mesh) {
+  const P = Float32Array.from(mesh.positions), N = Float32Array.from(mesh.normals);
+  for (const g of mesh.grids || []) {
+    if (!/^arm/.test(g.field || "") || g.rows < 16) continue; const w = g.cols + 1, at = (i, j) => 3 * (g.start + i * w + j), far = (i, j) => Math.hypot(...[0, 1, 2].map((o) => P[at(i, j) + o] - P[at(0, j) + o]));
+    for (let j = 0; j < w; j++) {
+      let m = 0; for (let i = 1; i < 12; i++) if (far(i, j) - far(i - 1, j) < 0.35) m = i; if (!m) continue; while (m < 14 && far(m, j) < 0.35 * m) m++; const a = at(0, j), b = at(m, j);
+      for (let i = 1; i < m; i++) { const v = at(i, j), q = i / m, n = vec.unit([0, 1, 2].map((o) => N[a + o] * (1 - q) + N[b + o] * q)); for (let o = 0; o < 3; o++) { P[v + o] = P[a + o] * (1 - q) + P[b + o] * q; N[v + o] = n[o]; } }
+    }
+  }
   return { ...mesh, positions: P, normals: N };
 }
 

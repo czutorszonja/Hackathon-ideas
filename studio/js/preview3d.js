@@ -1952,8 +1952,8 @@ export function createPreview(container, opts = {}) {
     // on another figure than the sample, a design's finish is graded with it (grade.js)
     const grading = gradeOf(bodyProfile); const grades = new Map();
     const uidOf = (mod, mi) => (all && all[draftIdx(mod)]) || own[mi];
-    // (a skirt or trousers designed in the Studio are drawn as the marketplace's are: the base is part 0, its length or legs part 1)
-    const styles = res.modules.map((m, i) => { const { uid } = uidOf(m, i); const r = recipeFor(uid); if (r) return { recipe: r, n: +uid.split('-').pop() }; const d = drafts[draftIdx(m)]; const s = d && d.hang ? studioRecipe(d.hang) : null; return s ? { recipe: s, n: /-base$/.test(m.kind) ? 0 : 1 } : null; });
+    // (a skirt, trousers or full sleeves designed in the Studio are drawn as the marketplace's are: the base is part 0, its length or legs part 1)
+    const styles = res.modules.map((m, i) => { const { uid } = uidOf(m, i); const r = recipeFor(uid); if (r) return { recipe: r, n: +uid.split('-').pop() }; const d = drafts[draftIdx(m)]; const s = d && d.hang ? studioRecipe(d.hang) : null; return s ? { recipe: s, n: /-base$|^sleeve$/.test(m.kind) ? 0 : 1 } : null; });
     const gradeFor = (own) => { const { id } = own; if (!grading) return null; if (!grades.has(id)) grades.set(id, grading(id, res.modules.map((m, i) => [styles[i] && styles[i].recipe.id === id ? styles[i].n : -1, m]).filter(([n]) => n >= 0), own.spans || null)); return grades.get(id); };
     const made = [];
     for (let [mi, mod] of res.modules.entries()) {

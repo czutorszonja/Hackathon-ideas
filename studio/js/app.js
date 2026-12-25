@@ -1427,11 +1427,17 @@ export class StudioPage {
    * The face names are in faces; the metres and prices in fabric.perFace.
    */
   /** The maker's facts for a marketplace piece (uid "mk-<design>-<part>"), or null for the studio's own. */
-  /** How a skirt or trousers designed here hang: the cut of the length or the legs, for them and for the base they were designed with (the base keeps its line when they are off). */
-  hangOf(m) {
-    if (!/^(skirt|shorts|trouser)/.test(m.kind) || !/^pc-/.test(m.uid || "") || !m.cut) return null;
+  /** How a skirt, trousers or full sleeves designed here hang: the cut of the length or the legs, for them and for the base they were designed with (the base keeps its line when they are off); of a sleeve, its rings as drafted. */
+  hangOf(m, draft = null) {
+    if (!/^(skirt|shorts|trouser|sleeve$)/.test(m.kind) || !/^pc-/.test(m.uid || "") || !m.cut) return null;
     const look = this.looks.find((l) => l.id === m.look && l.mode !== "preset"), below = /^skirt/.test(m.kind) ? "skirt-length" : "trouser-leg";
     if (!look) return null;
+    if (m.kind === "sleeve") {
+      // (full: clearly wider than at the shoulder and drawn in again at its end; pleats and flared cuffs have their own drawing)
+      const s = m.cut.sleeve, rings = (draft && draft.shape3d && draft.shape3d.rings) || [], c = (s && s.cuff) || {}; if (!s || rings.length < 3 || s.folds === "pleated" || c.type === "flare") return null;
+      const wide = rings.reduce((a, b) => (b.circ > a.circ + 0.01 ? b : a)), end = rings[rings.length - 1], cm = (v) => Math.round(v * 10) / 10; if (wide.circ < 1.2 * rings[0].circ || end.circ > 0.8 * wide.circ) return null;
+      return { look: m.look, sleeve: { profile: s.profile, slim: cm(rings[0].circ), full: cm(wide.circ), at: cm(wide.d), end: cm(end.d), band: c.type === "band" ? c.lenCm || 6 : 2 } };
+    }
     const len = m.kind === below ? m : (look.pieces || []).find((p) => p.kind === below), cut = len && len.cut, s = cut && cut.skirt, plain = (c) => !c || !["pleats", "slits"].some((k) => (Array.isArray(c[k]) ? c[k].length : c[k] && c[k].style !== "none"));
     if (below === "trouser-leg") {
       const g = cut && cut.leg; if (!plain(m.cut) || !plain(cut) || (g && (g.shape || g.hemSplit)) || (cut && cut.hem && cut.hem.shape && cut.hem.shape !== "level")) return null;
@@ -3328,7 +3334,7 @@ export class StudioPage {
     if (modules) { const r = this.compute({ modules }); d = r.ok ? r.derived : null; }
     if (!d) return [];
     // (madeIn: a marketplace design's maker's cloth, so the cloth model draws it as designed in that cloth and moves it in another; cloth.js)
-    return d.worn.map((i) => { const mk = this.makerOf(mods[i]); return { ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1", hang: this.hangOf(mods[i]), madeIn: mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null }; });
+    return d.worn.map((i) => { const mk = this.makerOf(mods[i]); return { ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1", hang: this.hangOf(mods[i], d.drafts[i]), madeIn: mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null }; });
   }
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
