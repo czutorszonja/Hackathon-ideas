@@ -100,12 +100,11 @@
 #home .doll:focus-visible { outline: 0; }
 #home .figure:focus-within { filter: drop-shadow(0 0 0.32em #99310b) drop-shadow(0.3em 0.4em 0.4em #613c2350); }
 #home .cutout { filter: url(#die); pointer-events: none; }
-#home .sprite { opacity: 0; transition: opacity 0.45s ease; pointer-events: none; user-select: none; object-fit: contain; }
+#home .sprite { opacity: 0; pointer-events: none; user-select: none; object-fit: contain; }
 #home .sprite.visible { opacity: 1; }
 #home #manual { display: none; }
 #home .fitting #manual { display: block; }
 #home .fitting #frames, #home .is-end .cutout { display: none; }
-#home .fitting .sprite { transition: none; }
 #home .hinge {
   position: absolute; display: block; background: var(--paper); clip-path: polygon(0 100%, 9% 0, 91% 0, 100% 100%);
   box-shadow: inset 0 -0.36em 0.45em -0.42em #8b785266; transform-origin: 50% 100%; --angle: 0deg;

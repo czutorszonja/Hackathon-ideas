@@ -947,6 +947,35 @@ function pageIn(t) {
   return hit ? hit[0] : DESIGN_OWN.test(t) ? "studio" : LOOK_ROUND.test(t) ? "marketplace" : null;
 }
 
+// "I'm looking for a hippie skirt" may mean one to design or one to buy, so the visitor is asked which. A message with a size
+// in it (talk.decided), a named design or maker, or one that goes with what is on already says enough.
+const SEEK = /(?:^|[.,;!?] ?(?:(?:and|so|but) )?|\b(?:and|so|but) )(?:i'm |i am |im |we're |we are |i've been |i was )?(?:just |still |really |currently |actually |only )*(?:(?:looking|searching|shopping|hunting|on the (?:lookout|hunt)) for|in search of|i'm after|i am after) (.+)$/;
+const A_GARMENT = /\b(?:something|anything|outfits?|looks?|sets?|dress(?:es)?|gowns?|jumpsuits?|playsuits?|clothes|clothing|pieces?|garments?|jackets?|coats?)\b/;
+const SAID_WHICH = /\b(?:design|create|make|made|build|sew|invent|draw|market ?place|collective|else|similar|another|others?|match(?:es|ing)?|goe?s? with|cheaper|longer|shorter|instead|like (?:this|that|it|these|those)|remnant room|patterns?|help|advice|ideas?|size)\b/;
+function seeking(t) {
+  const m = SEEK.exec(t);
+  if (!m || SAID_WHICH.test(t) || designIn(t) || makerIn(t) || sizeIn(t) || measuresIn(t)) return null;
+  if (!A_GARMENT.test(m[1]) && !kindsIn(m[1]).some((k) => k !== "all")) return null;
+  const style = t.slice(0, m.index).trim(), thing = m[1].replace(/^(?:something|anything|(?:some )?(?:new |nice )?(?:clothes|clothing|pieces?))\b/, "an outfit");
+  return { do: "which", find: m[1], make: `design me ${thing}${style ? `, ${style}` : ""}` };
+}
+/** The answer to that question, typed or by its button: "create", "marketplace" or null. */
+function whichIn(t) {
+  const s = t.replace(/^i'll go with:? /, "").replace(/^(?:(?:yes|ok(?:ay)?|please|well|um+|hm+|actually|i think|maybe|let's|let me|i(?:'d| would)? (?:like|want|love|prefer|rather)(?: to)?|i'll|can (?:i|we)|could (?:i|we))[ ,]+)+/, "").replace(/[ ,]+(?:please|thanks?|then|first|now)$/, "");
+  if (s.split(" ").length > 9 || /^(?:both|either|not|no)\b/.test(s)) return null;
+  if (/\b(?:market ?place|market|collective|available|ready[- ]made|already (?:made|there)|browse|shop|second(?: one)?|latter|what (?:you have|there is))\b|^(?:2|see|look|buy)\b/.test(s)) return "marketplace";
+  return /^(?:create|design|make|build|invent|draw|own|my own|the first(?: one)?|first(?: one)?|1|the former|new)\b/.test(s) && !kindsIn(s).some((k) => k !== "all") ? "create" : null;
+}
+// "I want to see what's available in the marketplace", "what skirts are in the marketplace?": that page, with what was asked for on it
+const AT_MARKET = /^(?:(?:hi|hello|hey|ok|so|and|please)[ ,]+)*(?:(?:i(?:'d| would)? (?:want|like|love|need)(?: to)?|i'm looking for|let me|let's|can (?:i|you|we)|could (?:i|you|we)|i wanna|just)[ ,]+)*(?:(?:see|show(?: me)?|browse|look(?: (?:at|through|for))?|find(?: me)?|check(?: out)?|view|explore|search(?: for)?|what(?:'s| is| are| do you have| have you(?: got)?| can i (?:see|get|buy|find))?|which|(?:is|are) there(?: any)?|do you have(?: any)?|have you got(?: any)?|something|anything)\b ?)+(.*?) ?\b(?:in|on|from|at) (?:the |your )?(?:market ?place|collective)\b(.*)$/;
+function marketAsk(t) {
+  if (/\b(?:how|why|who|sell|sells|sold|works?|mean|prices?|cost|costs)\b/.test(t) || designIn(t)) return null;
+  const m = AT_MARKET.exec(t);
+  if (!m) return null;
+  const left = `${m[1]} ${m[2]}`.replace(/\b(?:available|there|for sale|on offer|everything|anything|something|all|any|some|the|is|are|you have|you've got|what|designs?|things?|stuff|clothes|please|now|today|right)\b|'s\b|[,.!?]/g, " ").replace(/ +/g, " ").trim();
+  return { do: "market", query: left };
+}
+
 const SMALL = [
   ["hello", /^(?:are you there|anyone there|anybody there|is anyone there|test|testing|hi+|hiya+|hello+|he+y+|sup|hey there|hi there|good (?:morning|afternoon|evening)|szia|helló|yo|howdy|greetings|hello there|hallo|bonjour|hola|ciao)(?: (?:szugar|there|all|everyone|studio))?$/],
   ["thanks", /^(?:thanks?|thank you|thx|ta|cheers|many thanks|thanks a lot|thank you (?:so|very) much|köszönöm|merci|perfect|great|lovely|nice|amazing|love it|i love it|wow|beautiful|cool|awesome|brilliant|excellent|looks? (?:good|great|lovely|nice|amazing)|that's (?:great|lovely|nice|perfect|good|beautiful))(?:,? (?:thanks|thank you|szugar))?$/],
@@ -970,12 +999,12 @@ const colouredIn = (answer) => {
 };
 
 export function talkSoFar(messages = []) {
-  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, last: null, theme: null, step: null, tried: null, dye: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false, created: [], design: null };
+  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, which: null, last: null, theme: null, step: null, tried: null, dye: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false, created: [], design: null };
   let said = null;
   for (const m of messages) {
     if (m.role === "user") { said = m.text; talk.turns += 1; continue; }
     if (m.role !== "assistant" || said == null) continue;
-    const steps = wished(said, talk) || understood(said, { ...talk });
+    const steps = wished(said, talk) || understood(said, { ...talk, decided: tellsSize(said) });
     const end = steps.filter((s) => !["answer", "ok", "lost", "unknown", "avoid"].includes(s.do)).at(-1);
     for (const s of steps) {
       // "I hate skirts" holds until one is asked for
@@ -991,6 +1020,7 @@ export function talkSoFar(messages = []) {
     if (tried || /look for that|start again/i.test(m.text)) talk.tried = tried ? tried[1] : null;
     talk.list = /^From the collective|\n1 · |Pick (?:one|a piece)\b.*try/m.test(m.text) || Boolean(talk.list && end && end.do === "listed");
     if (end) {
+      talk.which = end.do === "which" ? end : null; // asked, and not answered yet
       // "what suits me?" answered with a whole look is a look, like any other
       const dressed = end.do === "shape" && /Change any part, such as/.test(m.text);
       talk.last = dressed ? "outfit" : end.do;
@@ -1280,9 +1310,12 @@ function childIn(text) {
 const BIGGER = /^(?:please |can you |could you |now )*(?:make|get|turn) (?:the |my |this |that )?(?:mannequin|figure|model|body|dummy|doll|her|him)(?:'s body)? (?:look )?(a (?:bit|little|lot) |much |slightly |even )?(fat(?:ter)?|bigger|larger|wider|heavier|plumper|curvier|chubbier|rounder|fuller|thinner|thin|slim(?:mer)?|smaller|skinn(?:y|ier)|narrower|leaner)(?: please)?[.!?]*$/i;
 /** "Back to the sample figure", "forget my size": the page's own figure again. */
 const SAMPLE_BACK = /^(?:please |can you |could you )?(?:(?:go |change |switch |put it )?back to|use|show me|show it on|reset to|return to|on) (?:the |your )?(?:sample|default|standard|original|starter) (?:figure|size|body|mannequin|shape)[.!]?$|^(?:please |can you )?(?:forget|clear|reset|remove) (?:my |the )(?:size|shape|body|figure|mannequin)(?: and (?:size|shape))?(?: please)?[.!?]?$/i;
+/** Whether a message gives a size or a figure: with that, what it asks for is made at once. */
+const tellsSize = (text) => Boolean(bodyIn(text, { chat: true }) || sizeIn(calm(tidy(text))) || measuresIn(calm(tidy(text))));
 /** "I'm UK 14, I like colourful hippie clothes, but it is winter": the size, then a look designed for the rest. Or null. */
 function wished(text, talk) {
   const b = bodyIn(text, { chat: talk.last !== "body" });
+  if (!tellsSize(text) && seeking(calm(tidy(text)))) return null; // "I'm looking for…" is asked about first
   const said = calm(tidy(text)), wish = !typedKey(text) && !nameIn(said) && !LANGUAGES.test(` ${said} `) && wishAsk(said, Boolean(b || sizeIn(said) || measuresIn(said)));
   if (wish) {
     const no = avoidIn(said), all = coloursIn(no ? no.rest : said);
@@ -1311,6 +1344,7 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const b = bodyIn(text, { chat: talk.last !== "body" });
   const wish = wished(text, talk);
   if (wish) return wish;
+  if (b || tellsSize(text)) talk = { ...talk, decided: true };
   const whole = understood(b ? sizeNow(text) : text, talk, again);
   if (!b || !(b.shape || b.traits.length || b.low || b.drop || b.notDrawn.length || (b.between && !b.values.bust)) || (whole[0] && whole[0].do === "answer" && ["pasted", "language"].includes(whole[0].about))) return whole;
   const drop = (b.drop || []).map((id) => TRAITS[id].label);
@@ -1367,6 +1401,14 @@ function understood(text, talk = talkSoFar(), again = false) {
     const both = understood(t.replace(/\bsleeveless ((?:[\w-]+ )?)(?:top|bodice|blouse|shirt)\b/, "plain $1top").replace(/^(?:(?:hi|hello|please|and|i'm|i am|i'd like|i want|i need|show me|find me|looking for|searching for|something like)\b[ ,]*)+/, "").replace(/\ban? (?=\w+ (?:\w+ )?trousers)/, ""), talk, again);
     if (both.length > 1 && both.every((s) => ["wear", "colour", "plain"].includes(s.do))) return [...both, { do: "off", kind: "sleeve", words: "sleeveless", cloths: null, quiet: true }];
   }
+  // "I'm looking for a hippie skirt": design one, or see the marketplace? Then the answer to that
+  const way = talk.which && whichIn(t);
+  if (way) return way === "marketplace" ? [{ do: "market", query: talk.which.find }] : [{ do: "page", page: "studio", quiet: true }, ...understood(talk.which.make, { ...talk, which: null, created: [], decided: true }, again)];
+  if (talk.which && /^(?:yes|yeah|yep|sure|ok(?:ay)?|both|either(?: one)?|any|whichever|not sure|(?:i )?(?:don't|dont) (?:know|mind)|idk|hm+|um+)(?: please)?[.!?]*$/.test(t)) return [talk.which]; // no answer to "which?": asked again
+  const market = !again && marketAsk(t);
+  if (market) return [market];
+  const which = !again && !talk.decided && seeking(t);
+  if (which) return [which];
   // only thanks or praise, in any mix: "very good, thank you", "omg cute", "thank you for your help, goodbye"
   if (!YES.test(t) && !NO.test(t) && (!talk.list || !CUTE.test(t)) && PRAISE.test(t) && (talk.turns || !CUTE.test(t))) return [{ do: "answer", about: /\b(?:bye|goodbye|that's all|that is all)\b/.test(t) ? "bye" : "thanks" }];
   // the cloth itself goes in the shop's bag: "add it to my bag", "2 m of rust viscose to my basket" and,

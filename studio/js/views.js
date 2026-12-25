@@ -272,6 +272,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (label) label.textContent = end ? "A few pieces. Endless outfits." : (frames[st.at].dataset.label || "");
       if (count) count.textContent = end ? "" : `${st.at + 1} / ${frames.length}`;
     };
+    // a still can be shown once it and the cut-out it is trimmed to (paper-doll.css) have arrived
+    const drawn = async (img) => {
+      const cut = /url\("?([^")]+)/.exec(getComputedStyle(img).maskImage || "");
+      const mask = cut && Object.assign(new Image(), { src: cut[1] });
+      await Promise.all([img, mask].filter(Boolean).map((x) => x.decode().catch(() => {})));
+    };
     const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden;
     const schedule = () => {
       clearTimeout(st.timer);
@@ -284,10 +290,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const go = () => { if (!running()) return; st.at = next; paint(); schedule(); };
         hydrate(pic);
         // wait for the next still to arrive, so a slow connection never shows an empty field
-        if (img && !img.complete) {
-          img.addEventListener("load", go, { once: true });
-          img.addEventListener("error", go, { once: true });
-        } else go();
+        const asked = st.timer;
+        if (img) drawn(img).then(() => { if (st.timer === asked) go(); }); else go();
       }, st.at >= frames.length ? LOOP.endMs : LOOP.frameMs);
     };
     const setUser = (mode) => {

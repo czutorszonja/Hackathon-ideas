@@ -8,7 +8,8 @@
 .home-figure { position: relative; margin: 0; background: var(--stage-field); overflow: hidden; }
 .loop-stage { position: relative; width: 100%; height: 100%; }
 /* every frame on the same field it was rendered on, contained: crown to shoes always shows */
-.loop-frame { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .45s ease; }
+/* one picture gives way to the next at once: in a fade both are see-through, and a dark skirt shows grey over the trousers */
+.loop-frame { position: absolute; inset: 0; display: block; opacity: 0; }
 .loop-frame.is-on { opacity: 1; }
 .loop-frame img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: 50% 100%; color: var(--ink-2); font-size: var(--fs-small); }
 .loop-end { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: var(--space-5); background: var(--stage-field); color: var(--ink); font: var(--fw-display) clamp(2rem, 4.6vw, 3.75rem)/1.05 var(--font); letter-spacing: -.03em; text-align: center; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
@@ -23,7 +24,7 @@
 .home-line { margin: 0; font-size: var(--fs-sub); line-height: 1.45; color: var(--ink-2); max-width: 36ch; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .hero-actions .home-all { background: none; }
-@media (prefers-reduced-motion: reduce) { .loop-frame, .loop-end { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .loop-end { transition: none; } }
 
 /* phones: header 52 + picture 46svh + eyebrow + headline + sub-line + Try the sample + What the agents do, all in 844 */
 @media (max-width: 819px) {

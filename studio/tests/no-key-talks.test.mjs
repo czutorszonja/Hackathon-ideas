@@ -391,6 +391,45 @@ test("no key: a weight in stone recolours nothing, and the ranges the script nam
   for (const [k, range] of Object.entries(LIMITS)) assert.deepEqual(range, BODY_LIMITS[k], k);
 });
 
+test("no key: \"I'm looking for…\" asks create or marketplace, and each answer opens its own page", async () => {
+  const pages = (out) => out.calls.filter(([name, args]) => /set_preview$/.test(name) && args.page).map(([, args]) => args.page);
+  const ASK = /^Do you want to create your own, or see what is available in the marketplace\?$/;
+  for (const words of ["I'm looking for a hippie skirt", "looking for something for a summer wedding", "I'm looking for something colourful and hippie, warm for winter"]) {
+    const chat = new NoKeyChat({ bare: true }), out = await chat.say(words);
+    assert.match(out.reply, ASK, words);
+    assert.deepEqual(out.options, ["Create my own", "See the marketplace"], words);
+    assert.equal(chat.wearing(), "", `${words}: nothing goes on before the answer`);
+  }
+  // the marketplace, by its button or typed: its page, the matches for what was asked for, and one of them goes on
+  for (const answer of ["I'll go with: See the marketplace", "the marketplace please", "yes >> what is available"]) {
+    const chat = new NoKeyChat({ bare: true }); await chat.say("I'm looking for a hippie skirt");
+    let out; for (const words of answer.split(" >> ")) out = await chat.say(words);
+    assert.deepEqual(pages(out), ["marketplace"], answer);
+    assert.match(out.options.join(" | "), /Sirocco skirt/, answer);
+    await chat.say("try the first one");
+    assert.match(chat.wearing(), /Sirocco/, answer);
+  }
+  // one's own: the studio first, then the design, so it is seen being made
+  for (const answer of ["I'll go with: Create my own", "create my own", "I'd like to design it"]) {
+    const chat = new NoKeyChat({ bare: true }); await chat.say("I'm looking for a hippie skirt");
+    const out = await chat.say(answer), names = out.calls.map(([name]) => name.replace("website_", ""));
+    assert.deepEqual(pages(out), ["studio"], answer);
+    assert.ok(names.indexOf("set_preview") < names.indexOf("make_design"), names.join());
+    assert.match(chat.wearing(), /skirt · base=/i, answer);
+  }
+  // "I want to see what's available in the marketplace" goes there; a size and a style are built at once, as before
+  for (const [words, options] of [["I want to see what's available in the marketplace", null], ["what skirts are in the marketplace?", /skirt/i]]) {
+    const out = await new NoKeyChat({ bare: true }).say(words);
+    assert.deepEqual(pages(out), ["marketplace"], words);
+    if (options) assert.match(out.options.join(" | "), options, words);
+  }
+  const sized = new NoKeyChat({ bare: true }), out = await sized.say("I'm UK 14, looking for a hippie skirt");
+  assert.doesNotMatch(out.reply, /create your own, or/); assert.match(sized.wearing(), /skirt · base=/i);
+  // several colours with no garment beside them: the top in one, the skirt in the next
+  const two = new NoKeyChat({ bare: true }); await two.say("design me an outfit in red and black");
+  assert.match(two.wearing(), /top=ponte-roma\/cherry \+ .*base=wool-crepe\/ink/);
+});
+
 test("no key: an agent's empty answer is never printed as its envelope", () => {
   const tools = ["website_get_studio_state", "szugar_cutting_room", "http_localhost_8081_remnant_room", "render_cruse"].map((name) => ({ type: "function", function: { name } }));
   const page = new NoKeyChat().page.getState();

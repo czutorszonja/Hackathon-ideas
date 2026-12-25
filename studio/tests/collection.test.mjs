@@ -368,6 +368,24 @@ test('the home first view at 390 px: the hero loop\'s first frame, Try the sampl
   await ctx.close();
 });
 
+test('the home film changes cleanly: one picture at a time, never two half see-through (the dark skirt looked grey over the trousers)', { skip, timeout: 60000 }, async () => {
+  const { ctx, page, errors } = await untilLoad('', { width: 1440, height: 900 });
+  const seen = await page.evaluate(() => new Promise((done) => {
+    const frames = [...document.querySelectorAll('.loop-frame')], out = { changes: 0, part: 0, none: 0, unpainted: 0 }, t0 = performance.now(); let was = -1;
+    (function look() {
+      const o = frames.map((f) => Number(getComputedStyle(f).opacity)), on = o.indexOf(1), img = frames[on]?.querySelector('img');
+      if (o.some((v) => v > 0 && v < 1) || o.filter((v) => v === 1).length > 1) out.part += 1;
+      if (on < 0) out.none += 1; else if (!img.complete || !img.naturalWidth) out.unpainted += 1;
+      if (on !== was) { out.changes += 1; was = on; }
+      if (out.changes < 4 && performance.now() - t0 < 20000) requestAnimationFrame(look); else done(out);
+    })();
+  }));
+  assert.ok(seen.changes >= 4, `the film runs: ${JSON.stringify(seen)}`);
+  assert.deepEqual([seen.part, seen.none, seen.unpainted], [0, 0, 0], JSON.stringify(seen));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('the home first view at 1440 px: the loop, H1, sentence and both actions in view; Back from the collection returns home', { skip, timeout: 120000 }, async () => {
   const { ctx, page, errors } = await untilLoad('', { width: 1440, height: 900 });
   const f = await firstView(page);

@@ -1346,7 +1346,22 @@ function* front(steps, talk, text, buttons = false) {
     * recut() { return "That needs a change to the cut. Without a key I can swap pieces and redraft for your size, but not redraw a shape. Give me your figures, such as “bust 96, waist 78, hips 104”, or say “show me relaxed tops”."; },
 
     // one of the website's own pages, with the chat still open over it
-    * page(s) { const r = take(yield ["website_set_preview", { page: s.page }]); return failed(r) ? said(r) : ANSWERS[`page-${s.page}`]; },
+    * page(s) { const r = take(yield ["website_set_preview", { page: s.page }]); return failed(r) ? said(r) : s.quiet ? null : ANSWERS[`page-${s.page}`]; },
+    // "I'm looking for a hippie skirt": one to design, or one that is there already?
+    * which() {
+      if (!w.buttons) return "Do you want to create your own, or see what is available in the marketplace? Say “create my own” or “the marketplace”.";
+      yield* choices("which", "Pick one", [
+        { title: "Create my own", value: "which:create", subtitle: "I design it in the studio while you watch" },
+        { title: "See the marketplace", value: "which:marketplace", subtitle: "Pieces by other makers, ready to try on" },
+      ]);
+      return "Do you want to create your own, or see what is available in the marketplace?";
+    },
+    // the marketplace page, with the chat still open over it and the same matches in both
+    * market(s) {
+      const r = take(yield ["website_set_preview", { page: "marketplace" }]);
+      if (failed(r)) return said(r);
+      return s.query ? yield* search({ query: s.query, page: 1, garment: true, lead: `This is the marketplace, with the closest matches first.${/\b(?:dress(?:es)?|gowns?)\b/.test(s.query) ? " A dress here is a top and a skirt that zip together." : ""}` }) : ANSWERS["page-marketplace"];
+    },
 
     * view(s) {
       if (s.args.shot) yield* read();
@@ -1491,11 +1506,19 @@ function* front(steps, talk, text, buttons = false) {
         const part = { "skirt-base": "skirt", "skirt-length": "skirt", "shorts-base": "legs", "trouser-leg": "legs" }[kind] || kind, words = s.kinds.length > 1 && s.cloths && s.cloths.colours.length > 1 ? wordsFor(s.text, part) : "";
         return coloursIn(words).length ? { colours: coloursIn(words), fabric: fabricIn(words) } : s.cloths;
       };
+      // "in peach, light pink and light blue", with no garment beside a colour: the top in the first, and the skirt or trousers in
+      // the next that is another colour here (peach and light pink are both the shop's blush)
+      const spread = (c1, upper, base) => {
+        const each = whole && !s.one && c1.colours.length > 1 ? c1.colours.map((c) => ({ ...c1, colours: [c] })) : null;
+        if (!each) return inCloth(c1)(null, null, base);
+        const first = inCloth(each[0])(null, null, "bodice"), label = first && cloth(first.key) && cloth(first.key).label;
+        return upper ? first : each.map((c) => inCloth(c)(null, null, base)).find((x) => x && cloth(x.key) && cloth(x.key).label !== label) || inCloth(each[0])(null, null, base);
+      };
       const extra = r.pieces.some((p) => isBase(p.kind)) && !d.want.some((k) => k === "skirt" || k === "legs"); // the plain shorts under a top on a bare figure
       const notes = [], used = new Map();
       for (const p of r.pieces) {
         const upper = KINDS.upper.includes(p.kind), base = upper ? "bodice" : /^skirt/.test(p.kind) ? "skirt-base" : "shorts-base";
-        const c1 = clothsOf(p.kind), got = c1 ? inCloth(c1)(null, null, base) : { key: upper ? second : pair ? pair[1] : extra && !whole ? free.find((k) => k !== main && goes(k, main)) || main : main };
+        const c1 = clothsOf(p.kind), got = c1 ? spread(c1, upper, base) : { key: upper ? second : pair ? pair[1] : extra && !whole ? free.find((k) => k !== main && goes(k, main)) || main : main };
         if (!got || !cloth(got.key)) return "I couldn’t match that to a cloth here. Ask “what colours do you have?”.";
         if (got.note && !notes.includes(got.note)) notes.push(got.note);
         const c = take(yield ["website_set_cloth", { index: p.outfitIndex, side1: asFace(cloth(got.key)), side2: asFace(cloth(got.key)) }]);
@@ -1654,7 +1677,7 @@ function* front(steps, talk, text, buttons = false) {
     return `I could not read the studio just now. ${HELP}`;
   }
   const out = lines.join(lines.some((l) => l.includes("\n")) ? "\n\n" : " ").replace(/ · base\b/g, "").replace(/ · extension\b/g, " zip-on part");
-  const quiet = steps.every((s) => ["answer", "ok"].includes(s.do)) || talk.noted || /no AI key used\.$/.test(out);
+  const quiet = steps.every((s) => ["answer", "ok", "which"].includes(s.do)) || talk.noted || /no AI key used\.$/.test(out);
   if (!out.trim()) return "That step gave no answer. Please ask again.";
   return quiet ? out : `${out} ${NOTE}`;
 }

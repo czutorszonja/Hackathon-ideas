@@ -239,6 +239,29 @@ test("a chat and its design outlive a visit to the marketplace and a reload; His
   await context.close();
 });
 
+test("\"I'm looking for…\": the same chat goes on over the marketplace, or in the studio while the design is made", { skip, timeout: 180000 }, async () => {
+  for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 }]) {
+    const { context, page, errors } = await open("#create", viewport);
+    await chatReady(page);
+    const pick = async (title) => { await page.locator("#agent-app .ns-w-choice", { hasText: title }).last().click(); await answered(page); };
+    const isOpen = () => page.evaluate(() => document.querySelector("#assistant").hasAttribute("data-open"));
+    await say(page, "I'm looking for a hippie skirt");
+    assert.deepEqual(await worn(page), [], "asked first, nothing made yet");
+    await pick("See the marketplace");
+    assert.equal(await page.evaluate(() => location.hash), "#market");
+    assert.ok(await isOpen(), "the chat stays open over the marketplace");
+    assert.equal((await users(page)).length, 2, "the same chat");
+    assert.match(await page.locator("#market").innerText(), /Sirocco/, "the page shows the same matches");
+    await say(page, "I'm looking for something for a summer wedding");
+    await pick("Create my own");
+    assert.equal(await page.evaluate(() => location.hash), "#create");
+    assert.equal((await users(page)).length, 4, "still the same chat");
+    assert.ok((await worn(page)).length > 1, "the design is on the mannequin");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
 test("pictures dropped into the chat stay in the browser; without a key the assistant says it cannot see them; Speak types", { skip, timeout: 180000 }, async () => {
   const { context, page, errors } = await open();
   await chatReady(page);

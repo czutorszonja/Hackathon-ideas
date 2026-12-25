@@ -181,6 +181,8 @@ test("14, 16. fabric recommendations respect the design's character and say what
 test("the no-key chat: the summer wedding end to end, the original version, a palette kept, one piece edited", async () => {
   const chat = new NoKeyChat();
   let r = await chat.say("I'm looking for something romantic and feminine for a summer wedding. I would love something in peach, light pink and light blue.");
+  assert.match(r.reply, /create your own, or see what is available in the marketplace\?$/);
+  r = await chat.say("see the marketplace");
   assert.match(r.reply, /No exact peach at The Remnant Room; the Sorbet palette uses blush, sky and dusty rose\./);
   r = await chat.say("try the first one");
   assert.match(r.reply, /Sorbet palette/);

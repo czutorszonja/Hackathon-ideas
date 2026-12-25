@@ -35,6 +35,26 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D18. "Create your own, or the marketplace?"; the Home film changes cleanly
+
+Founder's notes of 25 December, third round, from trying the live site without a key.
+
+- "I'm looking for..." may mean one to design or one to buy, so the chat asks, with two buttons.
+  Marketplace: that page opens with the same chat over it and the matches first. Create: the studio
+  opens first, then the design is made in view. "I want to see what's available in the marketplace"
+  goes there at once. A message with a size in it is still built at once, as the founder wished.
+  No key: `seeking`, `whichIn` and `marketAsk` in `js/understand.js`, `which` and `market` in
+  `fallback/script-model.mjs`. With a visitor's own AI: one line of the front agent's instructions
+  (still within their cap); not tried with a real key.
+- Several colours with no garment beside them ("red and black") now give the top one and the skirt
+  the next; before, everything took the first.
+- The film: both pictures were half see-through during the fade, so the dark skirt looked grey over
+  the trousers. Any cross-fade does that, so the change is now instant, and waits until the next
+  picture and its mask are decoded. Measured on every frame of a full run: 36 of 1,274 part
+  see-through before, none of 1,465 after.
+- AI setup: OpenRouter's real list has bulk-job copies (":batch") and "~maker" groups; the copies are
+  left out and those groups stand with their maker.
+
 ### D17. The chat does everything; one size for every picture; what is not for sale is a mesh
 
 Founder's notes of 25 December, second round.
