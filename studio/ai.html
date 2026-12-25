@@ -79,16 +79,25 @@
         <label class="ai-field" id="ai-router-field" hidden>Address of its OpenAI-compatible API
           <input id="ai-router" type="url" inputmode="url" placeholder="https://example.com/v1">
         </label>
-        <label class="ai-field">Model
-          <input id="ai-model" spellcheck="false" placeholder="claude-sonnet-4-6">
-        </label>
         <div class="ai-field">
           <label for="ai-key">API key</label>
           <span class="ai-keyrow"><input id="ai-key" type="password" spellcheck="false" autocomplete="off" placeholder="Paste your key"><button type="button" class="btn ghost small" id="ai-show" aria-pressed="false">Show</button></span>
           <span class="ai-hint" id="ai-key-help"></span>
         </div>
+        <div class="ai-field">
+          <label for="ai-model">Model</label>
+          <select id="ai-model" aria-describedby="ai-model-help"></select>
+          <input id="ai-model-own" aria-label="Model name" spellcheck="false" placeholder="The name your provider gives it" hidden>
+          <span class="ai-hint" id="ai-model-help" role="status" aria-live="polite"></span>
+          <button type="button" class="btn ghost small" id="ai-ask" hidden>Show the models my key can use</button>
+        </div>
+        <div class="ai-field">
+          <label for="ai-effort">Effort</label>
+          <select id="ai-effort" aria-describedby="ai-effort-help"></select>
+          <span class="ai-hint" id="ai-effort-help"></span>
+        </div>
         <label class="ai-field">Name (optional)
-          <input id="ai-name" placeholder="Claude for design">
+          <input id="ai-name" placeholder="My design setup">
         </label>
         <p class="ai-actions">
           <button type="submit" class="btn primary" id="ai-save">Save and use it</button>

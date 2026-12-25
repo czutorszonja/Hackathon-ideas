@@ -29,6 +29,8 @@ export const MAX_CAPTION = 120;
 export const MAX_ROLE = 80;
 export const ANALYSIS_MAX_TOKENS = 2000;
 export const ANALYSIS_TEMPERATURE = 0.2;
+/** For the providers whose models think first: room for the thinking and the reading. */
+export const THINKING_MAX_TOKENS = 8000;
 export const UNSUPPORTED_HINT = "Ask the visitor in one plain chat sentence what they like in each photo (outline, length, sleeve, neckline, fabric); do not show a form";
 export const TRAY_UNSUPPORTED = "Your AI model can't see images; describe what you like in each photo, or add a caption.";
 export const NO_CLIENT = "no AI client on this page";
@@ -446,9 +448,12 @@ export async function visionClient({ loadByok, fetchImpl = globalThis.fetch, eng
       async send(messages, { signal } = {}) {
         const headers = { "Content-Type": "application/json", Authorization: `Bearer ${setup.key}` };
         if (hostOf(router) === "api.anthropic.com") headers["anthropic-dangerous-direct-browser-access"] = "true";
+        // Claude and OpenAI's current models refuse a temperature, and count their thinking as output
+        const maker = hostOf(router);
+        const limits = maker === "api.anthropic.com" ? { max_tokens: THINKING_MAX_TOKENS } : maker === "api.openai.com" ? { max_completion_tokens: THINKING_MAX_TOKENS } : { max_tokens: ANALYSIS_MAX_TOKENS, temperature: ANALYSIS_TEMPERATURE };
         const resp = await fetchImpl(`${router}/chat/completions`, {
           method: "POST", headers, signal,
-          body: JSON.stringify({ model, messages, max_tokens: ANALYSIS_MAX_TOKENS, temperature: ANALYSIS_TEMPERATURE, stream: false }),
+          body: JSON.stringify({ model, messages, ...limits, stream: false }),
         });
         if (!resp.ok) {
           const txt = await resp.text().catch(() => "");

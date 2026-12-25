@@ -15,7 +15,7 @@ import { clothsIn, cloth, fabrics, requestedColour } from "./swatches.js";
 import { requestedPalette, paletteFor, NAMED_COLOURS, coloursOf } from "./stylist.js";
 import { bodyIn, measuresIn, sayBody, sizeIn, sizeNow, TRAITS } from "./body-types.js";
 import { typedKey } from "./key-shape.js";
-import { anotherAsk, changeAsk, designAsk } from "./designer.js";
+import { anotherAsk, changeAsk, designAsk, wishAsk } from "./designer.js";
 
 // ---------------------------------------------------------------- words
 
@@ -1296,6 +1296,15 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const answer = talk.sized && /^(?:(?:no|yes|sorry|actually|oh),? )*(?:(?:i'm|i am|it's|it is)(?: about| around)? )?(?:an? )?(?:uk |size )*(\d{1,2})[.!]?$/i.exec(String(text).replace(/[\u2018\u2019]/g, "'").trim());
   if (answer) return understood(`size ${answer[1]}`, talk, again);
   const b = bodyIn(text, { chat: talk.last !== "body" });
+  // "I'm UK 14, I like colourful hippie clothes, but it is winter": the size, then a look designed for the rest
+  const said = calm(tidy(text)), wish = !typedKey(text) && !nameIn(said) && !LANGUAGES.test(` ${said} `) && wishAsk(said, Boolean(b || sizeIn(said) || measuresIn(said)));
+  if (wish) {
+    const no = avoidIn(said), all = coloursIn(no ? no.rest : said);
+    // "maybe blue or green": the choice is ours, and a dress is one cloth
+    const colours = wish.one || / or /.test(said) ? all.slice(0, 1) : all, fabric = fabricIn(said), m = measuresIn(said), size = sizeIn(said);
+    const body = b && (b.shape || b.traits.length) && { do: "body", say: sayBody(b), values: b.values, notDrawn: b.notDrawn, ...(b.uk != null ? { uk: b.uk } : {}), alone: false };
+    return [...(body ? [body] : m ? [{ do: "measure", ...m }] : size ? [{ do: "size", ...size, alone: false }] : []), { ...wish, turn: 0, cloths: colours.length || fabric ? { colours, fabric } : null }];
+  }
   const whole = understood(b ? sizeNow(text) : text, talk, again);
   if (!b || !(b.shape || b.traits.length || b.low || b.drop || b.notDrawn.length || (b.between && !b.values.bust)) || (whole[0] && whole[0].do === "answer" && ["pasted", "language"].includes(whole[0].about))) return whole;
   const drop = (b.drop || []).map((id) => TRAITS[id].label);

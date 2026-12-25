@@ -201,6 +201,10 @@ test("browser: the agents' panel opens from the chat, follows the trace, and the
     await page.selectOption("#ai-provider", "Anthropic");
     await page.fill("#ai-key", "stand-in-key-one");
     await page.fill("#ai-name", "Claude for design");
+    // the model and the effort are lists: nothing to type, nothing to mistype
+    assert.equal(await page.$eval("#ai-model", (s) => s.tagName), "SELECT");
+    await page.selectOption("#ai-model", "claude-opus-5-6");
+    await page.selectOption("#ai-effort", "xhigh");
     await page.click("#ai-save");
     await page.selectOption("#ai-provider", { index: 0 });
     await page.fill("#ai-key", "stand-in-key-two");
@@ -240,7 +244,7 @@ test("browser: the agents' panel opens from the chat, follows the trace, and the
     const names = await page.$$eval("#ask-ai-pick option", (os) => os.map((o) => o.textContent));
     assert.equal(names.length, 2);
     assert.match(names[0], /^Otari \(/);
-    assert.match(names[1], /^Claude for design \(claude-sonnet-4-6\)$/);
+    assert.match(names[1], /^Claude for design \(claude-opus-5-6, extra high effort\)$/);
     // a turn on the runtime's own trace
     await page.evaluate(() => {
       const t = window.__nsweb.trace;

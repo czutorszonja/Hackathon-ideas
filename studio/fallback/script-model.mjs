@@ -1268,6 +1268,7 @@ function* front(steps, talk, text, buttons = false) {
       if (!r.ok) return r.said;
       const same = s.said === `UK ${s.uk}` ? "" : ` (about UK ${s.uk})`;
       const m = r.m;
+      if (s.alone === false && !s.between) return `The mannequin is now ${s.said}${same}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm.`;
       const meant = s.plain && s.uk <= 22 ? ` I took that as a UK size: if you meant US ${s.uk}, say “US ${s.uk}”.` : "";
       // the shape said before still holds
       if (r.estimated && r.figure.includes(", ")) return `The mannequin ${figureNow(r.figure)}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, an estimate you can correct with a tape${r.band}${r.worn ? ", and the outfit is redrafted to it" : ""}.${meant}`;
@@ -1482,7 +1483,8 @@ function* front(steps, talk, text, buttons = false) {
       const top = near.find((m) => m.kind === "bodice"), free = d.cloths.filter((k) => !ruledOut(k, ban));
       const goes = (k, ...others) => others.every((o) => !o || harmony(k, o));
       const main = d.want.length === 1 && d.want[0] === "sleeve" && top ? keyOf(top) : free.find((k) => goes(k, ...near.map(keyOf)) && !near.some((m) => keyOf(m) === k)) || free.find((k) => goes(k, ...near.map(keyOf))) || free[0] || d.cloths[0];
-      const second = !whole && d.want.includes("bodice") && d.want.includes("sleeve") ? main : whole && !s.one ? free.find((k) => k !== main && cloth(k).label !== cloth(main).label && goes(k, main)) || main : main;
+      const pair = whole && !s.cloths && d.pair && d.pair.every((k) => !ruledOut(k, ban)) ? d.pair : null; // two colours that go together
+      const second = pair ? pair[0] : !whole && d.want.includes("bodice") && d.want.includes("sleeve") ? main : whole && !s.one ? free.find((k) => k !== main && cloth(k).label !== cloth(main).label && goes(k, main)) || main : main;
       // "a white top and a navy skirt": each garment in the colour said beside it
       const clothsOf = (kind) => {
         const part = { "skirt-base": "skirt", "skirt-length": "skirt", "shorts-base": "legs", "trouser-leg": "legs" }[kind] || kind, words = s.kinds.length > 1 && s.cloths && s.cloths.colours.length > 1 ? wordsFor(s.text, part) : "";
@@ -1492,7 +1494,7 @@ function* front(steps, talk, text, buttons = false) {
       const notes = [], used = new Map();
       for (const p of r.pieces) {
         const upper = KINDS.upper.includes(p.kind), base = upper ? "bodice" : /^skirt/.test(p.kind) ? "skirt-base" : "shorts-base";
-        const c1 = clothsOf(p.kind), got = c1 ? inCloth(c1)(null, null, base) : { key: upper ? second : extra && !whole ? free.find((k) => k !== main && goes(k, main)) || main : main };
+        const c1 = clothsOf(p.kind), got = c1 ? inCloth(c1)(null, null, base) : { key: upper ? second : pair ? pair[1] : extra && !whole ? free.find((k) => k !== main && goes(k, main)) || main : main };
         if (!got || !cloth(got.key)) return "I couldn’t match that to a cloth here. Ask “what colours do you have?”.";
         if (got.note && !notes.includes(got.note)) notes.push(got.note);
         const c = take(yield ["website_set_cloth", { index: p.outfitIndex, side1: asFace(cloth(got.key)), side2: asFace(cloth(got.key)) }]);
@@ -1507,10 +1509,20 @@ function* front(steps, talk, text, buttons = false) {
       const colours = used.size === 1 ? clothName([...used.keys()][0], asked) : list([...used].map(([k, v]) => `${clothName(k, asked)} for the ${v[0]}`));
       const zips = extra ? "I put plain shorts under it." : d.want.length > 1 ? "" : d.want[0] === "sleeve" ? `They zip onto your ${top ? lowerOwn(shortName(top)) : "crew top"}.` : r.pieces.length > 1 ? (d.want[0] === "legs" ? "Unzip the legs and the shorts are a garment of their own." : "Unzip the length and it is a mini.") : "";
       const led = d.says.find((x) => x.led);
+      // "warm for winter, and I can wear it in summer if I detach the length": which pieces do that
+      const long = r.pieces.some((p) => p.kind === "skirt-length"), legs = r.pieces.some((p) => p.kind === "trouser-leg"), arms = r.pieces.some((p) => p.kind === "sleeve");
+      const heavy = [...new Set([...used.keys()].map((k) => k.split("/")[0]))].filter((id) => WEIGHT[id] >= 230).map((id) => fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, "").replace(/, .*$/, "").toLowerCase());
+      const winter = d.warm && heavy.length ? `For the cold: ${list(heavy)}${arms ? ", with long sleeves" : ""}.` : "";
+      const off = [arms ? "the sleeves" : "", long ? "the skirt’s length" : "", legs ? "the legs" : ""].filter(Boolean);
+      const summer = d.summer && off.length ? `For summer, unzip ${list(off)}: ${whole ? `a sleeveless top and ${legs ? "shorts" : "a mini"} are left` : legs ? "the shorts are left" : long ? "the mini is left" : "the top is left"}. Say “take the ${long ? "length" : legs ? "legs" : "sleeves"} off” to see it.` : "";
+      const more = s.wish && d.mood ? `For other makers’ designs, say “show me ${{ hippie: "hippie", dark: "gothic", evening: "party", work: "office", light: "romantic", minimal: "minimal", casual: "casual" }[d.mood]} pieces”.` : "";
       yield* read(true);
       const lo = makesNamed(((w.state.fabric || {}).leftovers || {}).canMake).map((m) => `a ${lower(m.short)}`), left = lo.length ? `What is left of its cloth makes ${list(lo)}: ask “what can I make from the leftovers?”.` : "";
-      return [`Here ${them ? "are" : "is"} ${s.turn ? "another" : "your"} ${own}`.replace(/another ((?!top).*(?:sleeves|trousers|shorts))$/, "another pair of $1").replace(/^Here are another/, "Here is another") + `: ${list(lines)}, in ${colours}.`,
-        ...d.notes, led ? `The shape ${led.led}.` : "", zips, ...notes, theirs ? "The pattern is drafted to your figure." : "The pattern is drafted to the sample figure: tell me your size, such as “UK 14”, for your own.", left, `To change ${them ? "them" : "it"}, try ${tries(d)}.`].filter(Boolean).join(" ");
+      const told = [`Here ${them ? "are" : "is"} ${s.turn ? "another" : "your"} ${own}`.replace(/another ((?!top).*(?:sleeves|trousers|shorts))$/, "another pair of $1").replace(/^Here are another/, "Here is another") + `: ${list(lines)}, in ${colours}.`,
+        ...d.notes, led ? `The shape ${led.led}.` : "", winter, summer || zips, ...notes, theirs ? "The pattern is drafted to your figure." : "The pattern is drafted to the sample figure: tell me your size, such as “UK 14”, for your own.", more ? "" : left, more, `To change ${them ? "them" : "it"}, try ${tries(d)}.`];
+      // an answer to a longer wish reads in short paragraphs: the look, then the seasons, then what to do next
+      if (s.wish) return ["", ...[[0, d.notes.length + 2], [d.notes.length + 2, d.notes.length + 4], [d.notes.length + 4]].map(([a, b]) => told.slice(a, b).filter(Boolean).join(" ")).filter(Boolean)].join("\n\n").trim();
+      return told.filter(Boolean).join(" ");
     },
     * unknown(s) {
       const thing = thingIn(s.text);
@@ -1573,7 +1585,7 @@ function* front(steps, talk, text, buttons = false) {
     return on.filter((m) => !gone.has(m.kind) && !(want.includes("sleeve") && m.kind === "bodice" && !zips(m)) && !(bare && !want.length && m.kind === "sleeve"));
   }
   const capital = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-  const nameOf = (s, d) => capital(d.says.length === 1 ? d.says[0].name : `${d.mood ? { work: "office", dark: "gothic", evening: "evening", light: "summer", minimal: "minimal", casual: "weekend" }[d.mood] : "new"} ${s.as || "outfit"}`).slice(0, 24);
+  const nameOf = (s, d) => capital(d.says.length === 1 ? d.says[0].name : `${/\bsun[- ]?god/.test(s.text || "") ? "sun goddess" : d.mood ? { hippie: "hippie", work: "office", dark: "gothic", evening: "evening", light: "summer", minimal: "minimal", casual: "weekend" }[d.mood] : "new"} ${s.as || "outfit"}`).slice(0, 24);
   /** Two changes this design can take, as the visitor would say them. */
   const tries = (d) => { const k = d.want[0]; return `${{ bodice: "“a square neck”", sleeve: "“shorter”", skirt: "“longer”", legs: "“wider”" }[d.says.length > 1 ? "skirt" : k] || "“longer”"}, a colour, or “another one”`; };
   /** One design on the figure: the kept pieces stay, the new ones are drafted. {ok, said, pieces} */

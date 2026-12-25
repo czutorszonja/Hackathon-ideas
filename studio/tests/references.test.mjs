@@ -7,7 +7,7 @@ import test from "node:test";
 import {
   ReferenceStore, analyse, visionClient, parseAnalysis, sanitisePhotoData, isUnsupportedError, readCompletion,
   cacheKey, downscale, cleanText, hashDataUrl, _clearAnalysisCache,
-  REFS_KEY, MAX_PHOTO_DATA, MAX_STRING, UNSUPPORTED_HINT, ANALYSIS_MAX_TOKENS, ANALYSIS_TEMPERATURE, NO_BORROW_MAP_HINT,
+  REFS_KEY, MAX_PHOTO_DATA, MAX_STRING, UNSUPPORTED_HINT, ANALYSIS_MAX_TOKENS, ANALYSIS_TEMPERATURE, THINKING_MAX_TOKENS, NO_BORROW_MAP_HINT,
   MAX_ROLE, cleanRole,
 } from "../js/references.js";
 import { StudioPage } from "../js/app.js";
@@ -213,7 +213,7 @@ test("after a model refuses the images, the same photos are not sent to it again
   assert.equal(blank.status, "unsupported", "a reading with nothing seen is doubtful");
 });
 
-test("the BYOK path sends its own request: max_tokens 2000, temperature 0.2, the Anthropic browser header", async () => {
+test("the BYOK path sends its own request: max_tokens 2000 and temperature 0.2 (Claude: room to think and no temperature, which it refuses), the Anthropic browser header", async () => {
   const requests = [];
   const fetchImpl = async (url, init) => {
     requests.push({ url, init, body: JSON.parse(init.body) });
@@ -225,10 +225,9 @@ test("the BYOK path sends its own request: max_tokens 2000, temperature 0.2, the
   assert.equal(text, GOOD);
   const r = requests[0];
   assert.equal(r.url, "https://api.anthropic.com/v1/chat/completions");
-  assert.equal(r.body.max_tokens, ANALYSIS_MAX_TOKENS);
-  assert.equal(r.body.max_tokens, 2000);
-  assert.equal(r.body.temperature, ANALYSIS_TEMPERATURE);
-  assert.equal(r.body.temperature, 0.2);
+  assert.equal(r.body.max_tokens, THINKING_MAX_TOKENS);
+  assert.equal(r.body.max_tokens, 8000);
+  assert.ok(!("temperature" in r.body), "Claude 4.7 and later answer a temperature below 1 with an error");
   assert.equal(r.body.model, "claude-sonnet");
   assert.equal(r.init.headers.Authorization, "Bearer sk-test");
   assert.equal(r.init.headers["anthropic-dangerous-direct-browser-access"], "true");
@@ -240,6 +239,9 @@ test("the BYOK path sends its own request: max_tokens 2000, temperature 0.2, the
   assert.equal(c2.model, "gpt-4.1", "the model falls back to the page agent's");
   assert.equal(await c2.send([]), '{"images":[]}');
   assert.equal(requests[1].init.headers["anthropic-dangerous-direct-browser-access"], undefined);
+  const other = JSON.parse(requests[1].init.body);
+  assert.deepEqual([other.max_tokens, other.temperature], [ANALYSIS_MAX_TOKENS, ANALYSIS_TEMPERATURE]);
+  assert.deepEqual([other.max_tokens, other.temperature], [2000, 0.2]);
   // a 400 from the provider is thrown with its status, so the reading can tell 'unsupported'
   const c3 = await visionClient({ loadByok: () => ({ key: "k", router: "https://api.example.com/v1", model: "m" }), engine: null,
     fetchImpl: async () => new Response("This model does not support image input", { status: 400 }) });

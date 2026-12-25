@@ -43,6 +43,7 @@ const find = (table, t) => (table.find(([, re]) => re.test(t)) || [null])[0];
 
 /** What an occasion or a mood leans to: a shape for each garment, and cloths of The Remnant Room that suit it. */
 const MOODS = [
+  ["hippie", /\b(?:hipp(?:ie|y)s?|boho|bohemian|folk|festival|flower power|free[- ]spirited|(?:sun|earth)[- ]?godd?ess?|(?:19)?70'?s|seventies)\b/, { bodice: ["v", "square", "sweetheart"], sleeve: ["bell", "bishop", "trumpet"], skirt: ["flared", "circle", "a-line"], legs: ["flared", "wide"] }, ["viscose-challis/rust", "cotton-poplin/mustard", "viscose-challis/teal", "cotton-velvet/garnet"]],
   ["work", /\b(?:office|work|interview|meeting|business|smart|formal|tailored)\b/, { bodice: ["square", "boat", "v"], sleeve: ["straight", "gauntlet"], skirt: ["pencil", "a-line"], legs: ["tapered", "wide"] }, ["wool-crepe/ink", "cotton-poplin/navy", "wool-crepe/camel", "ponte-roma/plum"]],
   ["dark", /\b(?:goth(?:ic)?|vampires?|witch(?:y|es)?|dark|victorian|dramatic|baroque)\b/, { bodice: ["high", "sweetheart", "funnel"], sleeve: ["trumpet", "lantern", "bishop"], skirt: ["godet", "flared"], legs: ["flared", "wide"] }, ["silk-crepe-de-chine/black", "cotton-velvet/garnet", "cotton-velvet/midnight", "ponte-roma/plum"]],
   ["evening", /\b(?:party|parties|evening|night|date|club|cocktail|glam\w*|birthday|dinner|christmas|new year'?s?|prom|ball|festive)\b/, { bodice: ["plunge", "sweetheart", "boat"], sleeve: ["trumpet", "bishop", "lantern"], skirt: ["godet", "flared", "pencil"], legs: ["flared", "wide"] }, ["cotton-velvet/emerald", "cotton-velvet/garnet", "silk-crepe-de-chine/champagne", "silk-crepe-de-chine/black"]],
@@ -51,6 +52,14 @@ const MOODS = [
   ["casual", /\b(?:casual|everyday|weekend|comfy|comfortable|relaxed|day)\b/, { bodice: ["v", "square", "keyhole"], sleeve: ["puff", "bell"], skirt: ["a-line", "circle"], legs: ["wide", "tapered"] }, ["rigid-denim/indigo", "cotton-drill/khaki", "cotton-poplin/sage", "cotton-chambray/sky"]],
 ];
 const ANY = { bodice: ["sweetheart", "square", "plunge", "keyhole", "funnel"], sleeve: ["lantern", "trumpet", "bishop", "bell", "puff"], skirt: ["flared", "godet", "a-line", "circle"], legs: ["wide", "flared", "balloon", "tapered"] };
+/** Words about the weather and the colours, on top of any mood. Warm words said of a colour are not about the weather. */
+const WARM = /\b(?:winter|wintry|warm(?:er|th)?|cosy|cozy|cold|chilly|snow(?:y)?|autumn|layer(?:s|ed|ing)?)\b(?! (?:colou?rs?|tones?|shades?|palette))/;
+const SUMMER = /\b(?:summer|summery|spring|hot weather|holiday)\b/;
+const COLOURFUL = /\b(?:coll?ou?rfull?|multi-?colou?r(?:ed)?|rainbow|lots of colou?rs?|bright colou?rs?|vibrant)\b/;
+/** Cloths from 230 g/m² up, for winter, and two colours that go together (top, then skirt or trousers). */
+const WARM_CLOTHS = ["cotton-velvet/garnet", "wool-crepe/camel", "cotton-velvet/emerald", "ponte-roma/plum", "ponte-roma/espresso", "cotton-velvet/midnight"];
+const WARM_PAIRS = [["ember-twill/ember", "cotton-velvet/garnet"], ["ponte-roma/plum", "ember-twill/ember"], ["ponte-roma/tangerine", "cotton-velvet/emerald"], ["ponte-roma/cherry", "ember-twill/ember"]];
+const LIGHT_PAIRS = [["cotton-poplin/mustard", "viscose-challis/rust"], ["viscose-challis/rust", "viscose-challis/teal"], ["viscose-challis/teal", "cotton-poplin/mustard"], ["ponte-roma/hot-pink", "ponte-roma/tangerine"]];
 const CLOTHS = ["wool-crepe/camel", "cotton-velvet/emerald", "viscose-challis/rust", "wool-crepe/ink", "cotton-poplin/navy", "silk-crepe-de-chine/dusty-rose"];
 
 // ---------------------------------------------------------------- what is asked
@@ -75,6 +84,25 @@ export function designAsk(t) {
   if (!kinds.length && WHOLE.test(thing)) return { do: "create", text: thing, kinds: ["bodice", "lower"], one: false };
   if (!kinds.length) return VAGUE.test(thing) || MOODS.some(([, re]) => re.test(thing)) ? { do: "create", text: thing, kinds: [], one: false } : null;
   return { do: "create", text: thing, kinds: [...new Set(kinds)], one: Boolean(one), ...(one ? { as: one[0].replace(/es$/, "").replace("gown", "dress") } : {}) };
+}
+
+const TASTE = /\b(?:i (?:really |just |mostly |usually |also )*(?:like|love|want|need|prefer|wear|adore)|i'd (?:really )?(?:like|love)|i'm (?:after|into|looking for)|looking for|something|clothes|my style|makes? me (?:feel|look)|feel(?:ing)? like)\b/;
+const ZIPS_OFF = /\b(?:detach\w*|unzip\w*|zip(?:s|ped)? off|take off|remov(?:e|able)) (?:the |its |my )?(?:length|sleeves?|skirt|legs|bottom|layers?)\b/;
+/**
+ * What somebody likes, in their own words: "I like colourful hippie clothes, but it is winter, so warm or layered". That is
+ * a wish for a look, so the studio designs one: {do: "create", text, kinds, wish: true}, or null. `sized` is true where the
+ * same message gives a size or a figure: then one word about style is enough.
+ */
+export function wishAsk(t, sized = false) {
+  if (!TASTE.test(t) || /^(?:who|what|how|why|when|where|which|do|does|did|is|are|can|could|will|would|show|find|browse|search|add|put|make|change|remove)\b/.test(t) || /\b(?:show me|find me|marketplace|patterns?|how much|photos?|pictures?)\b/.test(t)) return null;
+  const mood = MOODS.some(([, re]) => re.test(t)), colourful = COLOURFUL.test(t);
+  const said = [mood, colourful, WARM.test(t) || SUMMER.test(t), /\b(?:makes? me (?:feel|look)|feel(?:ing)? like)\b/.test(t), ZIPS_OFF.test(t)].filter(Boolean).length;
+  if (!(mood || colourful) || said < (sized ? 1 : 3)) return null;
+  const words = t.replace(new RegExp(ZIPS_OFF.source, "g"), " "), kinds = kindsIn(words).filter((k) => k !== "all"), one = ONE.exec(words);
+  if (notHere(words) && !kinds.length && !one) return null;
+  if (one) return { do: "create", wish: true, text: t, kinds: [...new Set(["bodice", ...(WARM.test(t) || kinds.includes("sleeve") ? ["sleeve"] : []), /^(?:jump|play)suit$/.test(one[0]) ? "legs" : "skirt"])], one: true, as: one[0].replace(/es$/, "").replace("gown", "dress") };
+  const lower = kinds.includes("legs") ? "legs" : "skirt";
+  return { do: "create", wish: true, text: t, kinds: kinds.length ? [...new Set(kinds)] : ["bodice", "sleeve", lower], one: false };
 }
 
 /** "Another one", after a design. */
@@ -147,7 +175,7 @@ const lean = (kind, list, traits) => {
  * same words, `traits` is the visitor's figure, `with` the kinds that stay on.
  */
 export function draft(text, { kinds, turn = 0, traits = [], stay = [] } = {}) {
-  const t = String(text || ""), mood = MOODS.find(([, re]) => re.test(t)), likes = mood ? mood[2] : ANY, pieces = [], says = [];
+  const t = String(text || ""), mood = MOODS.find(([, re]) => re.test(t)), likes = mood ? mood[2] : ANY, pieces = [], says = [], warm = WARM.test(t);
   const pick = (kind, said, k = 0) => { const got = lean(kind, likes[kind], traits); return said ? { v: said, led: "" } : { v: got.list[(turn + k) % got.list.length], led: got.led }; };
   let want = kinds.length ? kinds : [["skirt"], ["sleeve"], ["legs"], ["bodice"]][turn % 4];
   if (want.includes("lower")) want = want.map((k) => (k === "lower" ? (turn % 2 ? "legs" : "skirt") : k));
@@ -161,11 +189,11 @@ export function draft(text, { kinds, turn = 0, traits = [], stay = [] } = {}) {
       says.push({ kind, name: "top", line: `${NECK.find(([id]) => id === neck.v)[2]}, ${fit === "fitted" ? "fitted to the waist" : fit === "bodycon" ? "close to the body" : "cut loose"}${length === "crop" ? " and cropped" : ""}` });
     } else if (kind === "sleeve") {
       if (!want.includes("bodice") && !stay.includes("bodice")) pieces.push({ kind: "bodice", cut: topCut("crew") });
-      const p = pick(kind, find(SLEEVE, w)), length = find(LENGTH.sleeve, w) || other(turn && find(SLEEVE, w), turn, ["elbow", "wrist", "three-quarter"]) || { trumpet: "three-quarter", puff: "elbow" }[p.v] || "wrist";
+      const p = pick(kind, find(SLEEVE, w)), length = find(LENGTH.sleeve, w) || (warm && !turn && "wrist") || other(turn && find(SLEEVE, w), turn, ["elbow", "wrist", "three-quarter"]) || { trumpet: "three-quarter", puff: "elbow" }[p.v] || "wrist";
       pieces.push({ kind: "sleeve", cut: sleeveCut(p.v, length), drape: p.v === "puff" ? "crisp" : "fluid" });
       says.push({ kind, name: `${p.v} sleeves`, line: `${SAYS[p.v]}, ${TO[length]}`, plural: true });
     } else if (kind === "skirt") {
-      const p = pick(kind, find(SKIRT, w)), length = find(LENGTH.skirt, w) || other(turn && find(SKIRT, w), turn, ["maxi", "knee", "midi"]) || (["work", "casual"].includes(mood && mood[0]) ? "knee" : "midi"), slit = /\bslits?\b|\bsplit\b/.test(t);
+      const p = pick(kind, find(SKIRT, w)), length = find(LENGTH.skirt, w) || other(turn && find(SKIRT, w), turn, ["maxi", "knee", "midi"]) || (warm && "maxi") || (["work", "casual"].includes(mood && mood[0]) ? "knee" : "midi"), slit = /\bslits?\b|\bsplit\b/.test(t);
       pieces.push(base("skirt-base"));
       if (length !== "mini") pieces.push({ kind: "skirt-length", cut: skirtCut(p.v, length, slit), drape: ["pencil", "straight", "a-line"].includes(p.v) ? "medium" : "fluid" });
       says.push({ kind, name: length === "mini" ? "mini skirt" : `${p.v === "godet" ? "panelled" : p.v === "a-line" ? "A-line" : p.v} skirt`, line: length === "mini" ? "close over the hip, to mid-thigh" : `${SHAPE[p.v](TO[length])}${slit && p.v !== "pencil" ? ", with a slit at the front" : ""}`, led: p.led });
@@ -176,9 +204,10 @@ export function draft(text, { kinds, turn = 0, traits = [], stay = [] } = {}) {
       says.push({ kind, name: short ? "shorts" : `${p.v} trousers`, line: short ? "a high waist, to mid-thigh" : SHAPE[`legs-${p.v}`](TO[length]), led: short ? "" : p.led, plural: true });
     }
   }
-  const cloths = mood ? mood[3] : CLOTHS, from = turn % cloths.length;
+  const usual = mood ? mood[3] : CLOTHS, cloths = warm ? [...new Set([...usual.filter((k) => WARM_CLOTHS.includes(k)), ...WARM_CLOTHS])] : usual, from = turn % cloths.length;
+  const pairs = warm ? WARM_PAIRS : LIGHT_PAIRS;
   const notes = NEAREST.filter(([re, line]) => re.test(t) && (/pockets/.test(line) || want.includes(/folds/.test(line) ? "skirt" : "bodice"))).map(([, line]) => line);
-  return { pieces, says, want, notes, mood: mood ? mood[0] : null, cloths: [...cloths.slice(from), ...cloths.slice(0, from)] };
+  return { pieces, says, want, notes, mood: mood ? mood[0] : null, warm, summer: warm && (SUMMER.test(t) || ZIPS_OFF.test(t)), pair: COLOURFUL.test(t) ? pairs[turn % pairs.length] : null, cloths: [...cloths.slice(from), ...cloths.slice(0, from)] };
 }
 
 /** Said where the words ask for a cut the studio has no pattern for: the nearest one is drawn. */

@@ -44,6 +44,8 @@
 //
 // A message with a key or a password in it is kept back before any send (keepKeyBack).
 import { KEY_REPLY, typedKey, withoutKeys } from "./key-shape.js";
+import { EFFORTS } from "./ai-models.js";
+import { EFFORT_REFUSED, activeEffort, effortOf, installEffort, useEffort } from "./provider-bridge.js";
 
 /** The line above the provider settings when someone sends without a provider (4B owns the words). */
 export const CONNECT_LINE = "Connect an AI provider to send this. The sample works without one.";
@@ -270,6 +272,7 @@ export class AskPanel {
           this.engine = engine || null;
           if (engine) {
             await this.loadSetupReader();
+            this.sendEffort();
             this.arrange();
             this.emit("szugar:ask-ready", { engine, needsKey: needsKey(engine) });
           }
@@ -308,9 +311,23 @@ export class AskPanel {
     try {
       const byok = await import("../runtime/byok.js");
       this.setupNow = () => byok.loadTabByokSetup(byok.getSelectedByokProfile());
+      this.selectedId = () => (byok.getSelectedByokProfile() || {}).id || "";
     } catch {
       this.setupNow = () => null;
     }
+  }
+
+  /**
+   * The effort chosen on Your AI setups goes with each request to the visitor's own provider
+   * (provider-bridge.js). A model that will not take it answers at its own setting, and the chat
+   * says so once.
+   */
+  sendEffort() {
+    const { win, doc } = this;
+    if (typeof win.fetch !== "function" || this.effortOn) return;
+    this.effortOn = true;
+    installEffort({ win, setup: () => (this.setupNow ? this.setupNow() : null), effort: () => activeEffort({ selectedId: this.selectedId ? this.selectedId() : "" }) });
+    doc.addEventListener(EFFORT_REFUSED, () => this.bubble("bot ask-note", "This model did not take the effort you chose, so it answers at its own setting. You can change both in Your AI setups."));
   }
 
   /** Open the Ask sheet (through ux.js, which owns focus and Esc). */
@@ -516,7 +533,8 @@ export class AskPanel {
     for (const o of opts) {
       const opt = doc.createElement("option");
       opt.value = o.value;
-      opt.textContent = o.textContent;
+      const effort = EFFORTS.find((e) => e.id && e.id === effortOf(o.value));
+      opt.textContent = effort ? o.textContent.replace(/\)$/, `, ${effort.name.split(":")[0].toLowerCase()} effort)`) : o.textContent;
       pick.append(opt);
     }
     const none = !opts.length;
@@ -531,6 +549,7 @@ export class AskPanel {
     const rt = this.doc.getElementById("ns-profile");
     const apply = this.doc.getElementById("ns-apply");
     if (!rt || !apply || !id) return false;
+    useEffort(effortOf(id));
     rt.value = id;
     rt.dispatchEvent(new this.win.Event("change", { bubbles: true }));
     apply.click();

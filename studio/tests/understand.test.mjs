@@ -493,3 +493,27 @@ test("what the chat says about washing and weight is what the shop lists", () =>
     assert.ok(f.colours.every((c) => f.id === "cupro-lining" || cloth(`${f.id}/${c.id}`)), f.id);
   }
 });
+
+test("a size and a wish in one message: the mannequin takes the size, then wears a look made for the wish", async () => {
+  // the founder's own words, typos and all (25 Dec 2026)
+  const said = "I'm UK 14, I like collourful, hippie clothes that makes me feel like a sun goddes, but it is winter, so i want it to be warm or layered. potentially something i can also wear during the summer, if i detach the length";
+  const chat = new NoKeyChat();
+  const { reply } = await chat.say(said);
+  assert.match(reply, /now UK 14: bust 103/);
+  assert.match(reply, /bell sleeves/);
+  assert.match(reply, /For the cold: .*velvet.*long sleeves/);
+  assert.match(reply, /For summer, unzip the sleeves and the skirt’s length/);
+  const on = chat.wearing();
+  assert.ok(new Set([...on.matchAll(/[a-z-]+\/[a-z-]+/g)].map((m) => m[0])).size >= 2, `colourful is more than one colour: ${on}`);
+  // the length comes off, and the rest stays
+  await chat.say("take the length off");
+  assert.notEqual(chat.wearing(), on);
+  const does = (t) => understand(t, talkSoFar()).map((s) => s.do).join();
+  assert.equal(does("something for a summer wedding, I'm UK 14"), "size,create");
+  assert.equal(does("I'm pear shaped, UK 16, I want a boho dress for winter"), "body,create");
+  assert.equal(does("bust 96, waist 78, hips 104, I want something gothic"), "measure,create");
+  assert.equal(does("I like bright colours and warm clothes that make me feel like a queen"), "create");
+  // a search stays a search, and a size alone is only a size
+  assert.equal(does("show me hippie pieces"), "browse");
+  assert.equal(does("I'm a size 14"), "size");
+});
