@@ -37,7 +37,7 @@ export const ANSWERS = {
   tested: "No. The patterns are drafted, and the lengths that join are measured on the pattern, but nothing has been sewn yet. Sew a test version in cheap cloth first.",
   joinsfit: "Nobody has sewn them yet, so I can’t promise it. The patterns are drafted, and the lengths that join are measured on the pattern. Sew a test version in cheap cloth first.",
   realpattern: "It is a real sewing pattern: each piece is drawn to your measurements, with seam and cutting lines, and prints at full size. It has not been sewn and tested yet, so sew a test version in cheap cloth first.",
-  paper: "A4 or US Letter. Print at 100% (actual size) and check the 5 cm test square before you tape the pages together. The Print at home button is under Make this look on the Create page.",
+  paper: "A4 or US Letter. Print at 100% (actual size) and check the 5 cm test square before you tape the pages together. The Print at home button is under Sewing patterns on the Create page.",
   sale: "There are no sales or discounts: the prices are demo ones, and no real payment is taken. For the lowest, ask for “the cheapest tops” or “sleeves under £23”.",
   time: `The demo prices count a maker’s time, both sides of the piece included: ${HOURS.bodice} hours for a top, ${HOURS.sleeve} for a pair of sleeves, ${HOURS["skirt-base"]} for a mini, ${HOURS["skirt-length"]} for a zip-on skirt panel, ${HOURS["shorts-base"]} for shorts and ${HOURS["trouser-leg"]} for a pair of zip-on legs. Your own sewing may take longer. Start with a test version in cheap cloth.`,
   popular: "There are no sales figures or reviews here, because nothing is really sold. I can sort by style, occasion, garment, maker or price instead. Try “show me party tops” or “the cheapest skirts”.",

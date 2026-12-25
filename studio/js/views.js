@@ -1,6 +1,6 @@
 // views.js — the Studio's one document, five views (UX-PLAN §1 decisions 1-2, BUILD §4 and 2C).
 // A small hash router: #home (or no hash), #create (the workspace) #market (the collective), #how (How it works) and #chat (full-page Ask); inside
-// Create three context panels with their own hash, so Back closes them: #fit, #make, #compatible.
+// Create three panels with their own hash, so Back closes them: #history, #fit (Size), #make (Sewing patterns).
 // Old addresses redirect with replaceState: #studio, #preview, #outfit -> #create; #measure -> #fit;
 // #pattern, #fabric -> #make; #assistant -> the current view with Ask open.
 //
@@ -25,7 +25,7 @@ import { installFitting } from "./fitting.js";
 
 /** The views and the panels each belongs to. */
 export const VIEWS = Object.freeze(["home", "create", "how", "chat", "market"]);
-export const PANELS = Object.freeze({ fit: "create", make: "create", compatible: "create" });
+export const PANELS = Object.freeze({ history: "create", fit: "create", make: "create" });
 
 /** Old section ids and names: where each goes now. */
 export const ALIASES = Object.freeze({
@@ -36,6 +36,8 @@ export const ALIASES = Object.freeze({
   pattern: "make",
   fabric: "make",
   assistant: "ask",
+  "by-hand": "create",
+  compatible: "create",
 });
 
 /** document.title per view or panel. */
@@ -45,9 +47,9 @@ export const TITLES = Object.freeze({
   how: "How it works · SZUGAR Studio",
   chat: "Ask the studio · SZUGAR Studio",
   market: "Marketplace · SZUGAR Studio",
-  fit: "Fit to me · SZUGAR Studio",
-  make: "Make this look · SZUGAR Studio",
-  compatible: "Sleeves, lengths and legs · SZUGAR Studio",
+  history: "Your chats · SZUGAR Studio",
+  fit: "Your size · SZUGAR Studio",
+  make: "Sewing patterns · SZUGAR Studio",
 });
 
 /**
@@ -63,7 +65,6 @@ export function resolveHash(hash, findView = () => null) {
   try { id = decodeURIComponent(String(hash || "").replace(/^#/, "")); } catch { id = ""; }
   if (!id || id === "home" || id === "top") return { view: "home", panel: null, alias: id === "top" ? "#home" : null, ask: false, target: null };
   if (VIEWS.includes(id)) return { view: id, panel: null, alias: null, ask: false, target: null };
-  if (id === "by-hand") return { view: "create", panel: null, alias: null, ask: false, target: null, hand: true };
   if (PANELS[id]) return { view: PANELS[id], panel: id, alias: null, ask: false, target: null };
   const to = ALIASES[id];
   if (to === "ask") return { view: null, panel: null, alias: null, ask: true, target: null };
@@ -75,7 +76,7 @@ export function resolveHash(hash, findView = () => null) {
   return { view: "home", panel: null, alias: null, ask: false, target: null };
 }
 
-/** True when the address asks for a look, the sample or the brief-first creator, so the Studio starts on Create. */
+/** True when the address asks for a look or the sample (or carries the old ?brief), so the Studio starts on Create. */
 export function wantsCreate(search) {
   let q;
   try { q = new URLSearchParams(search || ""); } catch { return false; }
@@ -103,7 +104,7 @@ export function parsePieces(text) {
 // browser only
 // ---------------------------------------------------------------------------
 if (typeof window !== "undefined" && typeof document !== "undefined") {
-  const state = { view: null, panel: null, first: true, toBrief: false, booting: null, depth: 0 };
+  const state = { view: null, panel: null, first: true, booting: null, depth: 0 };
 
   /** The Studio's page state and view, imported once (app.js starts view.js itself). */
   const bootApp = () => {
@@ -145,16 +146,14 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
     if (view === "chat" && previous.view !== "chat") state.beforeChat = previous;
     if (!view) view = "home";
-    // Create is one room with two ways to work: the chat, or the pieces by hand. A panel and a link to
-    // something in the by-hand column open that side.
-    const hand = view === "create" && Boolean(route.hand || panel || route.target);
-    const handChanged = state.hand !== hand;
+    // Create is one room: the mannequin, and beside it the chat, or the panel that is open in its place
+    // (History, Size, Sewing patterns).
+    const sideChanged = view === "create" && state.view === "create" && state.panel !== panel;
     state.view = view;
     state.panel = panel;
-    state.hand = hand;
-    if (view === "create") document.documentElement.dataset.studio = hand ? "hand" : "chat"; else delete document.documentElement.dataset.studio;
+    if (view === "create") document.documentElement.dataset.studio = panel ? "side" : "chat"; else delete document.documentElement.dataset.studio;
     for (const a of document.querySelectorAll("[data-studio-tab]")) {
-      if ((a.dataset.studioTab === "hand") === hand) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.dataset.studioTab === (panel || "chat")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     }
     for (const v of document.querySelectorAll("main [data-view]")) {
       const on = v.dataset.view === view;
@@ -184,20 +183,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         // panels.js moves focus to the panel's heading (and back to the opener when it closes)
       } else if (viewChanged) {
         const root = document.querySelector(`[data-view="${view}"]`);
-        const brief = document.getElementById("brief");
-        if (view === "create" && state.toBrief && brief) brief.focus({ preventScroll: false });
-        else focusHeading(root);
+        focusHeading(root);
       }
     } else if (state.first && route.target) {
       const t = document.getElementById(route.target);
       if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
     }
     // (the panel's link may be far down the column: the page goes back to its top, so the figure is whole beside the panel)
-    if ((!state.first && handChanged && !viewChanged) || (panel && panelChanged)) window.scrollTo({ top: 0, behavior: "instant" });
-    state.toBrief = false;
+    if ((!state.first && sideChanged) || (panel && panelChanged)) window.scrollTo({ top: 0, behavior: "instant" });
     state.first = false;
     if (!replace) state.depth += viewChanged || panelChanged ? 1 : 0;
-    window.dispatchEvent(new CustomEvent("szugar:view", { detail: { view, panel, hand, previous } }));
+    window.dispatchEvent(new CustomEvent("szugar:view", { detail: { view, panel, previous } }));
     if (route.ask) {
       const open = () => { if (window.UX && window.UX.ask) window.UX.ask.go(); };
       if (window.UX) open(); else document.addEventListener("DOMContentLoaded", () => setTimeout(open, 0), { once: true });
@@ -209,16 +205,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     let r = resolveHash(hash, findView);
     // ?look= and ?sample= open Create when the address names no view
     if ((!hash || hash === "#") && wantsCreate(location.search)) r = { view: "create", panel: null, alias: "#create", ask: false, target: null };
-    // ?brief is the by-hand side with the description and photo box open
-    if (r.view === "create" && !r.panel && new URLSearchParams(location.search).has("brief")) r = { ...r, alias: "#by-hand", hand: true };
     show(r);
   }
 
-  // "Create a look" links focus the brief when they arrive
   document.addEventListener("click", (e) => {
     const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a) return;
-    if (a.hasAttribute("data-to-brief")) state.toBrief = true;
     // the nav's Create link: view.js opens the capsule sample if the visitor has done nothing yet
     if (a.dataset.nav === "create") document.documentElement.dataset.openSample = "1";
     // a link to the view already shown (such as Create while in Create) still lands on its heading
@@ -226,8 +218,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (href && href.startsWith("#") && href === location.hash && !a.hasAttribute("data-ux-ask")) {
       e.preventDefault();
       const r = resolveHash(href, findView);
-      if (r.view === "create" && state.toBrief) { const b = document.getElementById("brief"); if (b) b.focus(); state.toBrief = false; }
-      else if (!r.panel) { window.scrollTo({ top: 0, behavior: reducedMotion() ? "instant" : "smooth" }); focusHeading(document.querySelector(`[data-view="${r.view}"]`)); }
+      if (!r.panel) { window.scrollTo({ top: 0, behavior: reducedMotion() ? "instant" : "smooth" }); focusHeading(document.querySelector(`[data-view="${r.view}"]`)); }
     }
   }, true);
 

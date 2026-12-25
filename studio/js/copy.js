@@ -15,8 +15,8 @@ export const SAMPLE_NOTES = Object.freeze({
   afterCreate: "Tee + mini: a Pearl crew top over an Ink mini. Sleeves zip on at the shoulder; a length zips on under the mini's hem.",
   firstReverse: "Same piece, second face.",
   oneFace: "This piece has one face.",
-  remove: "Find it under Can attach.",
-  save: "Saved. Reopen it from Your looks.",
+  remove: "Say “put it back” and it zips on again.",
+  save: "Saved. Open it again from History.",
   joins: "Every join is a zip: sleeves at the shoulder, lengths under the mini's hem, legs under the shorts'.",
   waistTabs: "Grows with you: each side takes in or lets out 5 cm.",
   lacing: "Laced at each side: each side takes in or lets out 5 cm.",
@@ -83,16 +83,16 @@ export const ASSEMBLE_INPUT = Object.freeze({
   field: (k, verb, allowed) => `"${k}" is not part of ${verb}.${allowed.length ? ` It takes ${listAnd(allowed)}.` : " It takes nothing else."}`,
   needPiece: (verb) => `Say which piece to ${verb}: its uid, its name, or its number in the outfit.`,
   noPiece: (p) => `There is no piece "${p}" in this look.`,
-  noShelfPiece: (p) => `There is no piece "${p}" waiting to attach. The pieces that can attach are under Can attach.`,
+  noShelfPiece: (p) => `There is no piece "${p}" waiting to attach. Ask what fits, such as “add long sleeves”.`,
   noneWaiting: "There is nothing waiting to attach.",
   alreadyOn: (name) => `${name} is already on.`,
-  needWith: "Say which piece to swap in: with, a piece under Can attach.",
+  needWith: "Say which piece to swap in: with, a piece that fits, such as “long sleeves”.",
   swapKinds: (a, b) => `${a} and ${b} don't go in the same place, so they can't be swapped.`,
   nothingToUndo: "There is nothing to undo.",
   needName: "Give the look a name.",
-  noSaved: (name) => `There is no saved look "${name}". Your looks: open one by its name.`,
+  noSaved: (name) => `There is no saved look "${name}". The ones you saved are in History.`,
   noSavedAtAll: "There are no saved looks yet.",
-  savedFull: (n) => `Your looks hold at most ${n}; the oldest one was replaced.`,
+  savedFull: (n) => `This browser keeps ${n} saved looks; the oldest one was replaced.`,
   saveFailed: "This browser wouldn't keep the look (storage is full or blocked). It is still on the stage.",
   aPiece: "a piece",
   tooMany: (n) => `An outfit holds at most ${n} pieces here. Remove one first.`,
@@ -120,8 +120,8 @@ export const ASSEMBLY = Object.freeze({
   attachWithBase: (name, base, kind) => `${base} on first, so the ${{ sleeve: "sleeves have", "skirt-length": "length has", "trouser-leg": "legs have" }[kind] || "piece has"} something to zip to. ${name} zipped on.`,
   remove: (name, kind, withNames = []) => {
     void kind;
-    if (!withNames.length) return pluralName(name) ? `${name} are off. Find them under Can attach.` : `${name} is off. ${SAMPLE_NOTES.remove}`;
-    return `${name} ${pluralName(name) ? "are" : "is"} off, and the ${listAnd(withNames.map(inLine))} with ${pluralName(name) ? "them" : "it"}. Find them under Can attach.`;
+    if (!withNames.length) return pluralName(name) ? `${name} are off. Say “put them back” and they zip on again.` : `${name} is off. ${SAMPLE_NOTES.remove}`;
+    return `${name} ${pluralName(name) ? "are" : "is"} off, and the ${listAnd(withNames.map(inLine))} with ${pluralName(name) ? "them" : "it"}. Say “put them back” and they zip on again.`;
   },
   /**
    * A like-for-like swap. Sleeves, lengths and legs go on at the same zip ("Same mini, new length.
@@ -142,7 +142,7 @@ export const ASSEMBLY = Object.freeze({
     const many = offNames.length > 1 || pluralName(offNames[0]);
     const has = pluralName(inName) ? "have" : "has";
     const why = kind === "sleeve" ? `${has} no sleeve zip` : `${has} no zip for ${many ? "them" : "it"}`;
-    return `${listAnd(offNames)} came off and ${many ? "wait" : "waits"} under Can attach: the ${inLine(inName)} ${why}.`;
+    return `${listAnd(offNames)} came off: the ${inLine(inName)} ${why}.`;
   },
   firstReverse: (kind) => { void kind; return SAMPLE_NOTES.firstReverse; },
   reverse: (faceName) => `${faceName} out.`,
@@ -250,7 +250,7 @@ export const STATUS = Object.freeze({
   readyMade: "Ready-made look",
   /** a collection look (one of the six, BUILD-CAPSULE §1.7) opened on the sample figure */
   collection: "Collection look",
-  /** a look the visitor saved, opened again from Your looks */
+  /** a look the visitor saved, opened again from History */
   saved: "Saved look",
   needsProvider: "Live design needs a provider",
   sampleFigure: "Sample figure",

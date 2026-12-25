@@ -9,7 +9,7 @@
 // the shelf, the walkthrough, saved looks and the tests use them.
 //
 // Read by app.js loadSample('capsule') (the Studio's prepared example), the capsule draw path,
-// copy.js (SAMPLE_BRIEF), design-dock.js and the render scripts (CHECK_OUTFITS).
+// copy.js (SAMPLE_BRIEF) and the render scripts (CHECK_OUTFITS).
 
 import { DISPLAY_FIGURE } from './display-figure.js';
 
@@ -210,7 +210,7 @@ export function garmentName(worn) {
   return { label, cell, matched };
 }
 
-// ---------- the shelf rows (pieces-panel.js) ----------
+// ---------- the shelf rows (app.js availableFor) ----------
 
 /**
  * The shelf's rows, in order: each takes the pieces of its kinds. needs: what the folded pieces of

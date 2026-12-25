@@ -35,7 +35,7 @@
 // field, its Save and start, the message box and Send (MARKS).
 //
 // Without an AI key the chat still answers what the sample walkthrough knows (the same matcher
-// the brief box uses, sample-walkthrough.js): a sentence sent from the chat, or a TRY_LINES chip,
+// sample-walkthrough.js): a sentence sent from the chat, or a TRY_LINES chip,
 // runs those steps on the figure through the site's own actions, the step lines appearing one by
 // one as the stage zips each piece off and on, then the walkthrough's reply and NOKEY_NOTE. Any
 // other sentence gets NOKEY_UNKNOWN and the provider settings open below the chat. Nothing is sent
@@ -134,7 +134,7 @@ export class AskPanel {
    * :param opts.readSetup: async () -> {key} | null. Reads the provider setup without the chat
    *   (defaults to runtime/byok.js).
    * :param opts.sample: async () -> {say(text) -> {handled, reply, steps}, readStep}. The sample
-   *   walkthrough the chat runs with no AI key (defaults to the page's, shared with the brief box).
+   *   walkthrough the chat runs with no AI key (defaults to the page's).
    * :param opts.setupNow: () -> {key} | null. Reads the setup saved in this tab at once, at each
    *   send (defaults to runtime/byok.js once the runtime has loaded).
    */
@@ -152,14 +152,14 @@ export class AskPanel {
   }
 
   /**
-   * The Studio page's sample walkthrough (the one the brief box uses) and the dock's step words.
+   * The Studio page's sample walkthrough and its words for a step that only looked.
    * knows(text): its words match a sentence. ready(): when the figure is not wearing the capsule
    * with its shelf (Home before Try the sample, a look of the visitor's own), the sample goes on
    * first, as Try the sample puts it there, and Create is shown so the change is seen; resolves
    * to the line for the step list, or "" when nothing had to change.
    */
   static async pageSample() {
-    const [{ App }, walk, dock] = await Promise.all([import("./app.js"), import("./sample-walkthrough.js"), import("./design-dock.js")]);
+    const [{ App }, walk] = await Promise.all([import("./app.js"), import("./sample-walkthrough.js")]);
     if (!App || !App.page) return null;
     const page = App.page;
     const s = walk.sampleFor ? walk.sampleFor(page) : walk.createSample(page, {});
@@ -171,14 +171,13 @@ export class AskPanel {
     const ready = async () => {
       if (capsuleOn() && page.modules.length) return ""; // the walkthrough's sentences start from a dressed figure
       const view = App.view || (App.viewReady ? await App.viewReady.then(() => App.view, () => null) : null);
-      if (view && view.dock && typeof view.dock.createSample === "function") await view.dock.createSample({fitting:true});
-      else page.loadSample("capsule",{fitting:true});
+      if (view) view.showSample(); else page.loadSample("capsule", { fitting: true });
       if (!capsuleOn()) return "";
       if (!/^#create\b/.test(location.hash)) location.hash = "#create";
       const name = typeof page.garmentLabel === "function" ? page.garmentLabel().label : "";
       return `The sample look is on the figure${name ? `: ${name}` : ""}.`;
     };
-    return { say: (text) => s.say(text), knows: (text) => (s.knows ? s.knows(text) : true), ready, readStep: dock.WORDS && dock.WORDS.readStep };
+    return { say: (text) => s.say(text), knows: (text) => (s.knows ? s.knows(text) : true), ready, readStep: "Checked what you are wearing." };
   }
 
   /** The provider setup this tab would use, read from runtime/byok.js (no chat, no ui.js). */
@@ -212,12 +211,6 @@ export class AskPanel {
     doc.addEventListener("ux:ask", (e) => {
       if (e.detail && e.detail.open) this.ready();
       else this.peek(false);
-    });
-    // a visitor about to send a live brief with a provider already set up: load it now
-    doc.addEventListener("focusin", (e) => {
-      const t = e.target;
-      if (!t || t.id !== "brief" || this.booting) return;
-      this.readSetup().then((setup) => { if (setupHasKey(setup)) this.ready(); }, () => {});
     });
     // a page without the sheet (the long page): load when the section comes within reach
     const section = doc.getElementById("assistant");
@@ -476,6 +469,7 @@ export class AskPanel {
     this.markForCheck();
     this.watchSends(app);
     this.watchChat(app);
+    this.tools?.install(app);
   }
 
   /**
@@ -586,6 +580,7 @@ export class AskPanel {
     app.dataset.askNokey = "on";
     const take = (e) => {
       const input = this.doc.getElementById("ns-input");
+      if (!this.walking) this.tools?.beforeSend();
       const text = input ? String(input.value || "").trim() : "";
       if (text && typedKey(text)) {
         e.preventDefault();

@@ -124,8 +124,6 @@
 #assistant :is(.lc-chip, .ns-llmbadge) { text-transform: none; letter-spacing: normal; }
 
 /* the visitor's own confirmation dialog (site.js) reads in the one family too */
-.assistant-review pre { font-family: var(--font); white-space: pre-wrap; }
-
 /* the AI picker above the message box (ask-panel.js addModelPicker): the saved AI setups */
 #agent-app .ask-ai { display: flex; align-items: center; gap: 8px; padding: 6px 10px 0; font-size: .85rem; }
 #agent-app .ask-ai__l { color: var(--ink-2); font-weight: 600; }

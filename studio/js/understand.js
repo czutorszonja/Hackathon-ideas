@@ -975,7 +975,7 @@ export function talkSoFar(messages = []) {
   for (const m of messages) {
     if (m.role === "user") { said = m.text; talk.turns += 1; continue; }
     if (m.role !== "assistant" || said == null) continue;
-    const steps = understood(said, { ...talk });
+    const steps = wished(said, talk) || understood(said, { ...talk });
     const end = steps.filter((s) => !["answer", "ok", "lost", "unknown", "avoid"].includes(s.do)).at(-1);
     for (const s of steps) {
       // "I hate skirts" holds until one is asked for
@@ -1280,6 +1280,19 @@ function childIn(text) {
 const BIGGER = /^(?:please |can you |could you |now )*(?:make|get|turn) (?:the |my |this |that )?(?:mannequin|figure|model|body|dummy|doll|her|him)(?:'s body)? (?:look )?(a (?:bit|little|lot) |much |slightly |even )?(fat(?:ter)?|bigger|larger|wider|heavier|plumper|curvier|chubbier|rounder|fuller|thinner|thin|slim(?:mer)?|smaller|skinn(?:y|ier)|narrower|leaner)(?: please)?[.!?]*$/i;
 /** "Back to the sample figure", "forget my size": the page's own figure again. */
 const SAMPLE_BACK = /^(?:please |can you |could you )?(?:(?:go |change |switch |put it )?back to|use|show me|show it on|reset to|return to|on) (?:the |your )?(?:sample|default|standard|original|starter) (?:figure|size|body|mannequin|shape)[.!]?$|^(?:please |can you )?(?:forget|clear|reset|remove) (?:my |the )(?:size|shape|body|figure|mannequin)(?: and (?:size|shape))?(?: please)?[.!?]?$/i;
+/** "I'm UK 14, I like colourful hippie clothes, but it is winter": the size, then a look designed for the rest. Or null. */
+function wished(text, talk) {
+  const b = bodyIn(text, { chat: talk.last !== "body" });
+  const said = calm(tidy(text)), wish = !typedKey(text) && !nameIn(said) && !LANGUAGES.test(` ${said} `) && wishAsk(said, Boolean(b || sizeIn(said) || measuresIn(said)));
+  if (wish) {
+    const no = avoidIn(said), all = coloursIn(no ? no.rest : said);
+    // "maybe blue or green": the choice is ours, and a dress is one cloth
+    const colours = wish.one || / or /.test(said) ? all.slice(0, 1) : all, fabric = fabricIn(said), m = measuresIn(said), size = sizeIn(said);
+    const body = b && (b.shape || b.traits.length) && { do: "body", say: sayBody(b), values: b.values, notDrawn: b.notDrawn, ...(b.uk != null ? { uk: b.uk } : {}), alone: false };
+    return [...(body ? [body] : m ? [{ do: "measure", ...m }] : size ? [{ do: "size", ...size, alone: false }] : []), { ...wish, turn: 0, cloths: colours.length || fabric ? { colours, fabric } : null }];
+  }
+  return null;
+}
 /**
  * What a sentence asks for, as steps in order. A figure in it ("I'm a UK 14, pear shaped, small bust but a big
  * bottom, looking for a skirt") is a step of its own, read from the visitor's own words before they are tidied
@@ -1296,15 +1309,8 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const answer = talk.sized && /^(?:(?:no|yes|sorry|actually|oh),? )*(?:(?:i'm|i am|it's|it is)(?: about| around)? )?(?:an? )?(?:uk |size )*(\d{1,2})[.!]?$/i.exec(String(text).replace(/[\u2018\u2019]/g, "'").trim());
   if (answer) return understood(`size ${answer[1]}`, talk, again);
   const b = bodyIn(text, { chat: talk.last !== "body" });
-  // "I'm UK 14, I like colourful hippie clothes, but it is winter": the size, then a look designed for the rest
-  const said = calm(tidy(text)), wish = !typedKey(text) && !nameIn(said) && !LANGUAGES.test(` ${said} `) && wishAsk(said, Boolean(b || sizeIn(said) || measuresIn(said)));
-  if (wish) {
-    const no = avoidIn(said), all = coloursIn(no ? no.rest : said);
-    // "maybe blue or green": the choice is ours, and a dress is one cloth
-    const colours = wish.one || / or /.test(said) ? all.slice(0, 1) : all, fabric = fabricIn(said), m = measuresIn(said), size = sizeIn(said);
-    const body = b && (b.shape || b.traits.length) && { do: "body", say: sayBody(b), values: b.values, notDrawn: b.notDrawn, ...(b.uk != null ? { uk: b.uk } : {}), alone: false };
-    return [...(body ? [body] : m ? [{ do: "measure", ...m }] : size ? [{ do: "size", ...size, alone: false }] : []), { ...wish, turn: 0, cloths: colours.length || fabric ? { colours, fabric } : null }];
-  }
+  const wish = wished(text, talk);
+  if (wish) return wish;
   const whole = understood(b ? sizeNow(text) : text, talk, again);
   if (!b || !(b.shape || b.traits.length || b.low || b.drop || b.notDrawn.length || (b.between && !b.values.bust)) || (whole[0] && whole[0].do === "answer" && ["pasted", "language"].includes(whole[0].about))) return whole;
   const drop = (b.drop || []).map((id) => TRAITS[id].label);

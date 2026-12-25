@@ -1,14 +1,13 @@
-// panels.js — the three context panels of Create (UX-PLAN §2.2, BUILD 2C step 7): Fit to me
-// (#fit), Make this look (#make) and Sleeves, lengths and legs (#compatible). views.js shows and hides
-// them from the address (each has its own hash, so Back closes it); this file does what a panel
-// does around that: focus moves to the panel's heading when it opens and back to the control that
-// opened it when it closes, "Back to the look" goes back in history (or to #create when the panel
-// was the first page), and Esc closes the open panel. One panel is open at a time; the figure stays
-// in view. Non-modal: the rest of the page stays usable.
+// panels.js — the panels of Create that stand in the chat's place: History (#history), Size (#fit) and
+// Sewing patterns (#make). views.js shows and hides them from the address (each has its own hash, so
+// Back closes it); this file does what a panel does around that: focus moves to the panel's heading
+// when it opens and back to the control that opened it when it closes, "Back to the chat" goes back in
+// history (or to #create when the panel was the first page), and Esc closes the open panel. One panel
+// is open at a time; the figure stays in view. Non-modal: the rest of the page stays usable.
 //
 // Browser only; no exports used by node except the pure helper below.
 
-/** Where "Back to the look" goes: history back when the visitor came from Create, else #create. */
+/** Where "Back to the chat" goes: history back when the visitor came from Create, else #create. */
 export function backTarget(cameFromCreate) {
   return cameFromCreate ? "back" : "#create";
 }

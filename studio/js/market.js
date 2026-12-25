@@ -3,7 +3,7 @@ import { basePart, catalogue, choices, compatibility, fabrics, familyOf, forgetM
   kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, replacedBy, royalty, styles,
   suggestion, suggestedCloth, tryPiece, zipOn, zipsOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";
-import { drawSamples, linkFittingColours } from "./colour-picker.js";
+import { drawSamples } from "./colour-picker.js";
 import { asFace, wornCloth } from "./swatches.js";
 import { fabricWhy } from "./stylist.js";
 import { HOURLY, INSIDE, madeToOrder } from "./prices.js";
@@ -29,7 +29,6 @@ async function studio() {
   if (!model) model = import("./app.js").then(async ({App}) => {
     const view = await App.viewReady;
     view.openFirst();
-    linkFittingColours(App.page);
     App.page.onChange(() => { markWorn(App.page); followFigure(App.page); });
     // the 3D stage draws the personalised previews, so it starts here too (it would otherwise wait
     // for the studio to scroll into view)

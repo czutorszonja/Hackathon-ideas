@@ -118,8 +118,8 @@ export function installFitting(bootApp) {
     if (isOpen() && isChat()) goingHome = true;
   });
   document.addEventListener("ux:ask", (e) => {
-    // Ask from the by-hand side is the chat side of the same room
-    if (e.detail.open && html.dataset.studio === "hand") { location.hash = "#create"; return; }
+    // Ask while a panel stands in the chat's place brings the chat back
+    if (e.detail.open && html.dataset.studio === "side") { location.hash = "#create"; return; }
     show(e.detail.open);
     if (e.detail.open || leaving) return;
     if (isChat()) returnToFitting();
@@ -154,7 +154,7 @@ export function installFitting(bootApp) {
           else (isChat() ? goBack : focus).focus({ preventScroll: true });
         });
       });
-    } else if (isOpen() && detail.hand) close();
+    } else if (isOpen() && detail.panel) close();
     else if (isOpen() && detail.previous.view && detail.view !== detail.previous.view) {
       // The pop-up stays over the next page. The studio's chat belongs to the studio, so it closes
       // when the visitor walks out; so does the pop-up on a phone. When the agent leads, it comes along.

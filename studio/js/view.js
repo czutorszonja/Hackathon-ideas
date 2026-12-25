@@ -10,15 +10,18 @@
 // the field to fix, a list it rebuilds keeps focus on the control that had it, and a
 // control the visitor pressed that goes away (a removed card)
 // hands focus to the nearest sensible place.
-import { MODULES, KINDS } from "./garments/index.js";
+import { MODULES } from "./garments/index.js";
 import { isFittingTop } from "./fitting-set.js";
 import { paperWear } from "./fitting.js";
 import * as S from "./standard.js";
-import { moduleName, optionsText, optionLabel, faceSpec, clothOf, presetState, isDesignedPreset, _internals } from "./app.js";
+import { faceSpec, clothOf, _internals } from "./app.js";
 import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
 import { pieceByUid, faceColour } from "./capsule.js";
 import { FABRIC_OPTIONS } from "./fabric-options.js";
 import * as keep from "./keep.js";
+import { linkFittingColours } from "./colour-picker.js";
+import { ChatTools } from "./chat-tools.js";
+import { HistoryPanel } from "./history.js";
 import { StagePick } from "./stage-pick.js";
 import { SmallMakes } from "./small-makes.js";
 import { keepWords } from "./dom.js";
@@ -27,19 +30,8 @@ import { BodyForm } from "./body-form.js";
 import { OptionsStrip } from "./options-strip.js";
 import { LookbookView } from "./lookbook-view.js";
 import {
-  SITE, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STARTER_MEASUREMENTS, PRESETS,
+  SITE, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STARTER_MEASUREMENTS,
 } from "./config.js";
-
-/**
- * True once the workspace has a result (BUILD 2C step 10): the prepared example, a designed look, or
- * an outfit that is no longer the opening ready-made look. Before it, Pieces, the context row and
- * How it was designed stay out of the way (the first-view budget).
- */
-export function hasResult({ sampleActive = false, designed = false, presetId = null, openingId = null, empty = false, saved = 0 } = {}) {
-  if (sampleActive || designed || saved > 0) return true;
-  if (empty) return true;
-  return presetId !== openingId;
-}
 
 const { MEASUREMENT_LABELS } = _internals;
 const FORM_KEYS = ["bust", "waist", "hip", "hipDepth", "height", "upperArm", "thigh", "backLength", "armLength"];
@@ -89,56 +81,6 @@ const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
 const CLOTH_COLOURS = ["black", "pearl", "caramel", "oxblood"];
 const CLOTH_PRINTS = ["plain"];
 const MATTE_REVERSE = "Colour view: Clay shows every piece in one grey, so the second face would not show.";
-// the ready-made outfits' button words (config.js keeps the full labels the assistant reads)
-const PRESET_SHORT = { "cargo-set": "Cargo set", "column": "Column maxi", "wide-legs": "Wide legs" };
-/**
- * The ready-made looks shown as chips: every preset not marked legacy (legacy ones stay accepted by
- * usePreset and the assistant, critique 14). With none marked yet, every preset is shown.
- */
-export function chipPresets(presets) {
-  const shown = presets.filter((p) => !p.legacy);
-  return shown.length ? shown : presets.slice();
-}
-const presetCache = new Map();
-/** The modules a designed preset puts on the page (checked once by the design rules), or null. */
-function presetModules(p) {
-  if (!presetCache.has(p)) {
-    let mods = null;
-    try { const st = presetState(p); mods = st.ok ? st.modules : null; } catch { mods = null; }
-    presetCache.set(p, mods);
-  }
-  return presetCache.get(p);
-}
-/**
- * The ready-made look the outfit is now, piece for piece, or null. A designed preset compares the
- * cut and the fabric behaviour of every piece (so an edited look no longer shows it pressed); a
- * legacy one compares the Standard options of pieces that carry no cut.
- */
-export function presetInUse(modules, presets) {
-  const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
-  const p = presets.find((x) => {
-    if (isDesignedPreset(x)) {
-      const exp = presetModules(x);
-      return !!exp && exp.length === modules.length && exp.every((e, i) => {
-        const mod = modules[i];
-        return mod.kind === e.kind && JSON.stringify(mod.cut || null) === JSON.stringify(e.cut || null) && (mod.drape || "medium") === (e.drape || "medium");
-      });
-    }
-    return x.modules.length === modules.length && x.modules.every((m, i) => {
-      const mod = modules[i];
-      return !mod.cut && mod.kind === m.kind && same(mod.options || {}, { ...MODULES[m.kind].defaults, ...m.options });
-    });
-  });
-  return p ? p.id : null;
-}
-/** A chip's words: a designed look's name in sentence case ("EVENING" -> "Evening"), or a legacy outfit's short label. */
-function chipText(p) {
-  const named = String(p.name || "");
-  const short = named ? (named === named.toUpperCase() ? named.charAt(0) + named.slice(1).toLowerCase() : named) : PRESET_SHORT[p.id];
-  const full = String(p.label || "");
-  return { text: short || full, label: short && full && full.toLowerCase() !== short.toLowerCase() ? `${short}: ${full.toLowerCase()}` : null };
-}
-
 /**
  * Liquid thorn in miniature: one poured tendril with two hooked spikes and an open oval
  * cell, in the line colour with a dark rim, on the ground colour (an inline SVG).
@@ -232,7 +174,15 @@ export class PageView {
     this.page.onChange(() => { this.render(); this.saveSoon(); });
     this.render();
     this.lazyPreview();
-    void asked;
+    linkFittingColours(this.page); // Change colour, over the mannequin
+    // the chats kept in this browser, and pictures and voice in the chat
+    const ask = window.SZUGAR_ASK || null;
+    if (ask) {
+      ask._panel.tools = new ChatTools(this.page);
+      ask._panel.tools.install(document.getElementById("agent-app"));
+    }
+    this.history = new HistoryPanel(this.page, { ask, ctl: () => this.page.previewController || null });
+    this.history.install();
   }
 
   /**
@@ -1016,7 +966,7 @@ export class PageView {
     const asm = st.assembly || {};
     const g = asm.garment || { label: null };
     const c = asm.counter || null;
-    const show = !!this.resultNow && typeof g.label === "string" && g.label !== "" && !!c && !st.preview.outline;
+    const show = !!this.dressed && typeof g.label === "string" && g.label !== "" && !!c && !st.preview.outline;
     box.hidden = !show;
     if (!show) return;
     const name = this.apart ? APART.label(this.page.modules.length) : g.label;
@@ -1084,19 +1034,19 @@ export class PageView {
     for (const b of $$("#stage-tools [data-material]")) b.setAttribute("aria-pressed", String(b.dataset.material === this.material));
     const ctl = this.page.previewController;
     const can = !!ctl && typeof ctl.setPreview === "function";
-    $("#finish-seg").hidden = !can || !this.resultNow;
-    const joins = can && !!this.resultNow && typeof ctl.showJoins === "function" && !!this.joinsRow();
+    $("#finish-seg").hidden = !can || !this.dressed;
+    const joins = can && !!this.dressed && typeof ctl.showJoins === "function" && !!this.joinsRow();
     const sj = $("#show-joins");
     sj.hidden = !joins;
     if (!joins && sj.getAttribute("aria-pressed") === "true") { sj.setAttribute("aria-pressed", "false"); this.caption(""); }
     // Pieces apart: only on a stage that can take the pieces apart, with pieces on the figure
-    const apartOk = !!ctl && typeof ctl.explodeLook === "function" && !!this.resultNow && this.page.modules.length > 0 && !this.page.preview.outline;
+    const apartOk = !!ctl && typeof ctl.explodeLook === "function" && !!this.dressed && this.page.modules.length > 0 && !this.page.preview.outline;
     const pa = $("#pieces-apart");
     pa.hidden = !apartOk;
     if (!apartOk && this.apart) this.setApart(false, { quiet: true });
     // Grows with you: a capsule outfit with an adjuster (a top's side lacing, a base's waist tabs)
     const mods = this.page.modules;
-    const growsOk = !!ctl && typeof ctl.setView === "function" && !!this.resultNow && !this.page.preview.outline
+    const growsOk = !!ctl && typeof ctl.setView === "function" && !!this.dressed && !this.page.preview.outline
       && typeof this.page.isCapsuleOutfit === "function" && this.page.isCapsuleOutfit()
       && mods.some((m) => ["bodice", "skirt-base", "shorts-base"].includes(m.kind));
     $("#grows").hidden = !growsOk;
@@ -1596,12 +1546,11 @@ export class PageView {
     this.clearStaleOutfitMsgs();
     const o = st.outfit;
     const mods = this.page.modules;
-    const result = this.isResult(st);
-    this.resultNow = result;
-    $("#look-how").hidden = !result;
+    this.dressed = !o.empty;
+    $("#look-how").hidden = !this.dressed;
     $("#to-patterns").hidden = o.empty;
     $("#stage-undo").hidden = !st.assembly.canUndo;
-    this.makes.render(result);
+    this.makes.render(this.dressed);
     const joins = $("#join-list");
     const kept = o.notShownIn3D.filter((i) => o.modules[i].notShownBecause === "kept");
     this.rebuild(joins, JSON.stringify([o.joinChecks, o.missing, o.notes, o.notShownIn3D, o.setAside]), () => [
@@ -1619,20 +1568,6 @@ export class PageView {
     this.renderTools();
     this.renderStageLabel(st);
     this.renderCloth(st);
-  }
-
-  /** True once the workspace has something to show for the visitor's work (see hasResult). */
-  isResult(st) {
-    const cur = typeof this.page.currentLook === "function" ? this.page.currentLook() : null;
-    const look = cur && cur.look && cur.look.id ? this.page.looks.find((l) => l.id === cur.look.id) : null;
-    return hasResult({
-      sampleActive: !!(this.page.sample && this.page.sample.active),
-      designed: !!(look && look.mode !== "preset"),
-      presetId: presetInUse(this.page.modules, this.page.presets),
-      openingId: PRESETS[0] ? PRESETS[0].id : null,
-      empty: st.outfit.empty,
-      saved: st.assembly.saved.length,
-    });
   }
 
   joinSentence(j, st) {

@@ -17,7 +17,7 @@
   --tabs: 46px; --chat: clamp(360px, var(--chat-set, 40vw), calc(100vw - 400px - var(--agents))); --side: calc(var(--chat) + var(--agents)); --ask-width: var(--side);
 }
 @media (min-width: 1200px) { :root[data-agents]:is([data-fitting="studio"], [data-fitting="page"]) { --agents: clamp(310px, 25vw, 400px); } }
-:root[data-studio="chat"] :is(.ws-top, .ws-rest, .footer) { display: none; }
+:root[data-studio="chat"] :is(.ws-rest, .footer) { display: none; }
 /* two or three directions to choose from lie over the mannequin until one is picked or hidden */
 :root[data-studio="chat"] .ws-rest:has(> .options-strip:not([hidden])):not(:has(.os-card.is-current)) { display: contents; }
 :root[data-studio="chat"] .ws-rest > :not(.options-strip) { display: none; }
@@ -34,8 +34,8 @@
   :root[data-studio="chat"] :is(.os-sub, .os-dir, .os-side) { display: none; }
   :root[data-studio="chat"] .os-shots > :nth-child(1) { height: 18svh; }
 }
-/* while talking, only the clothes, a name and the angle: the finish, joins and hotspots are By hand */
-:root[data-studio="chat"] :is(#show-joins, #pieces-apart, #grows, .stage-hotspots, .sl-count) { display: none; }
+/* over the mannequin: a name, three buttons and the angle */
+:root[data-studio="chat"] .sl-count { display: none; }
 /* the figure's bar is its angle and one menu, in both tabs: movement is in that menu, and the clothes keep their colours */
 #stage-tools :is(#finish-seg, #sc-motion) { display: none; }
 .ws-stage .stage { background: #ebe1d2; }
@@ -44,7 +44,6 @@
 @media (min-width: 900px) {
   :root[data-studio] .ws { --col-w: var(--side); }
   .studio-tabs { position: fixed; top: var(--bar); right: var(--agents); z-index: 7; width: var(--chat); border-left: 1px solid var(--line); box-sizing: border-box; }
-  :root[data-studio] .ws-top { padding-top: calc(var(--tabs) + 22px); }
   :root[data-studio] .ws-panel { top: calc(var(--bar) + var(--tabs)); margin-top: var(--tabs); height: calc(100svh - var(--bar) - var(--tabs)); }
   :root[data-studio="chat"] { overflow: hidden; }
 }
@@ -161,7 +160,6 @@
   :root[data-studio="chat"] .studio-tabs { position: static; width: auto; border-left: 0; }
   :root[data-studio="chat"] .ws-stage { order: 1; align-self: stretch; position: relative; top: auto; min-height: 0; height: calc(100svh - var(--bar) - 44px - var(--sheet-height)); }
   :root[data-studio="chat"] .stage-tools { display: none; }
-  :root[data-studio="chat"] .stage-chips { top: 8px; right: 8px; }
   :root[data-studio="chat"] .studio-split {
     display: grid; place-items: center; position: fixed; z-index: 7; left: calc(50% - 60px); width: 120px; bottom: calc(var(--sheet-height) - 14px); height: 28px; cursor: row-resize; touch-action: none;
   }
@@ -175,7 +173,11 @@
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #agent-app { min-height: 0; }
   :root[data-fitting] #assistant #agent-app .ask-try { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 28px; }
 }
-@media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } .dock-more { order: 2; padding-inline: 16px; } }
+@media (max-width: 1023px) {
+  /* a picture or a voice line needs the room: the suggestions wait */
+  #assistant.ux-sheet[data-open] #agent-app:has(:is(.ask-tray, .ask-live):not([hidden])) :is(.ask-try, .ask-ai, #ns-newchat) { display: none !important; }
+}
+@media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } }
 @media (max-width: 1023px) {
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open]:has(.ns-consent-actions button) :is(.ask-try, .ask-ai, #ns-newchat) { display: none !important; }
 }
@@ -219,6 +221,27 @@
   :root[data-fitting="page"] #assistant #agent-app .ns-msgs { padding: 10px; }
   :root[data-fitting="page"] #assistant #agent-app .ns-msg { font-size: .95rem; padding: 10px 12px; max-width: 95%; }
 }
+
+/* pictures and voice: under the message box, with what waits to be sent above it */
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar { flex-wrap: wrap; }
+.ask-tools { flex: 0 0 100%; display: flex; gap: 8px; }
+#assistant #agent-app .ns-inputbar .ask-tool {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong) !important; border-radius: 0;
+  background: var(--surface-2) !important; color: var(--ink) !important; font: 500 .88rem/1 var(--font);
+}
+#assistant #agent-app .ns-inputbar .ask-tool:hover { border-color: var(--ink) !important; }
+#assistant #agent-app .ns-inputbar .ask-tool[aria-pressed="true"] { border-color: var(--wine) !important; color: var(--wine) !important; }
+.ask-tray { flex: 0 0 100%; display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ask-tray[hidden], .ask-live[hidden], .ask-note:empty, .ask-drop[hidden] { display: none; }
+.ask-tray li { position: relative; }
+.ask-tray img, .ask-sent img { display: block; object-fit: cover; border: 1px solid var(--line-strong); }
+#assistant #agent-app .ns-inputbar .ask-tray button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface-2) !important; color: var(--ink) !important; font: 500 1.1rem/1 var(--font); }
+.ask-live { flex: 0 0 100%; max-height: 5.6em; margin: 0; overflow: auto; color: var(--ink); line-height: 1.4; }
+.ask-note { flex: 0 0 100%; margin: 0; color: var(--ink-2); font-size: .85rem; line-height: 1.35; }
+.ask-note.bad { color: var(--warn); }
+.ask-sent { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ask-sent img { width: 72px; height: 72px; }
+.ask-drop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; margin: 0; border: 2px dashed var(--wine); background: color-mix(in srgb, var(--ground) 92%, transparent); color: var(--wine); font: 400 1.4rem/1.2 pattern, Georgia, serif; }
 
 /* the row over the message box: the AI in use left, New chat right; the box itself gets the width */
 #assistant #agent-app .ns-inputbar { position: relative; flex-shrink: 0; }

@@ -22,6 +22,7 @@ import { coloursIn, fabricIn, farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, r
 import { draft, own as wordsFor, recut } from "../js/designer.js";
 import { titleOf } from "../js/design-names.js";
 import { HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
+import { hasPictureNote, PICTURE_BY_WORDS, PICTURE_NO_KEY, PICTURE_ONLY, PICTURE_TELL_ME, withoutPictureNote } from "../js/picture-note.js";
 import { ANSWERS, CARE, MEANS, NEEDS, NOT_MADE, OWN_CLOTH, PRICES, PRICES_ALL, RANGE, WEIGHT } from "./answers.mjs";
 
 export const MODEL = "szugar-no-key-script";
@@ -33,8 +34,8 @@ const HELP = "Without an AI key I can follow simple requests, such as “make th
 const wordsOf = (m) => (typeof m.content === "string" ? m.content : Array.isArray(m.content) ? m.content.map((p) => p.text || "").join(" ") : "");
 /** A button or form in the chat sends its label and "CRUSE interaction: {json}"; the json says what was picked. */
 function spoken(raw) {
-  const [words, json] = String(raw).split(/\n*CRUSE interaction:\s*/);
-  if (!json) return { text: words, pick: null };
+  const [all, json] = String(raw).split(/\n*CRUSE interaction:\s*/), words = withoutPictureNote(all);
+  if (!json) return hasPictureNote(all) ? { text: wordsAbout(words), pick: null, pictured: true } : { text: words, pick: null };
   let sent = null;
   try { sent = JSON.parse(json); } catch { sent = null; }
   const value = sent && (sent.value !== undefined ? sent.value : sent.values);
@@ -60,7 +61,7 @@ export function turnOf(messages = []) {
     if (j >= 0 && messages[j].role === "user") i = j;
   }
   const user = i >= 0 ? messages[i] : null;
-  const { text, pick } = spoken(user ? wordsOf(user) : "");
+  const { text, pick, pictured = false } = spoken(user ? wordsOf(user) : "");
   const before = messages.slice(0, Math.max(0, i)).filter((m) => (m.role === "user" || m.role === "assistant") && wordsOf(m).trim())
     .map((m) => ({ role: m.role, text: m.role === "user" ? spoken(wordsOf(m)).text : plainReply(wordsOf(m)) }));
   const results = [];
@@ -79,7 +80,7 @@ export function turnOf(messages = []) {
       results.push({ name: m.name || calls.get(m.tool_call_id) || "", text: String(m.content || ""), data, status });
     }
   }
-  return { text, pick, results, before };
+  return { text, pick, results, before, pictured };
 }
 
 /** Which agent the request is for: "front", "cutter" or "shop", by the tools it has. */
@@ -192,7 +193,7 @@ const OWN = {
   "n-sleeves": { name: "long sleeves", kind: "sleeve", needs: "crew top" }, "n-elbow": { name: "elbow sleeves", kind: "sleeve", needs: "crew top" }, "n-bell": { name: "bell sleeves", kind: "sleeve", needs: "crew top" }, "fit-mini-sleeves": { name: "mini sleeves", kind: "sleeve", needs: "crew top" },
 };
 const OWN_SAY = { "n-sleeves": "add the long sleeves", "n-elbow": "add the elbow sleeves", "n-bell": "add the bell sleeves", "fit-mini-sleeves": "add the mini sleeves", "n-midi": "make it a midi", "n-knee": "make it knee length", "n-mini": "make it a mini", "n-shorts": "give me shorts", "n-bermuda": "add the knee legs", "n-trouser": "I’d like trousers", "n-wide": "make these wide-leg trousers", "n-waistcoat": "wear the waistcoat", "n-tee": "wear the crew top" };
-const NO_SUM = "The cutting room gave no answer. Ask again, or open Make this look on the Create page for the metres and the price.";
+const NO_SUM = "The cutting room gave no answer. Ask again, or open Sewing patterns on the Create page for the metres and the price.";
 
 // a question to a partner site: the runtime's permission card shows 140 characters, so it fits in them
 const CARD = 140;
@@ -1781,15 +1782,28 @@ function shop(text, results, tools) {
   return reply("Hello from The Remnant Room. Ask us for deadstock cloth by fabric and colour, or send offcut sizes for small makes.");
 }
 
-function frontStep(text, pick, results, before, has) {
+function frontStep(text, pick, results, before, has, pictured = false) {
   const talk = talkSoFar(before);
   // a marketplace button sends its design and cloth: fit:<id>:<fabric/colour>
   const chosen = /^fit:([\w-]{1,60}):([a-z0-9-]+\/[a-z0-9-]+)?$/.exec(pick || "");
   const small = /^make:([a-z-]{2,20})$/.exec(pick || "");
   const steps = chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(text, talk);
+  if (pictured && !text) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
+  if (pictured && steps.every((s) => ["unknown", "lost", "ok"].includes(s.do))) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
   // the same search again ("show me more") keeps to the kind its transformation kept to
   for (const s of steps) if (s.do === "browse" && !s.keep && talk.keeps && s.query === talk.keeps.query) s.keep = talk.keeps.kind;
-  return drive(front(steps, talk, text, has.has("render_cruse")), results, has);
+  const out = drive(front(steps, talk, text, has.has("render_cruse")), results, has);
+  return pictured && out.content ? { ...out, content: `${PICTURE_BY_WORDS}\n\n${out.content}` } : out;
+}
+
+/**
+ * What a message about a picture says without the picture: "I want a skirt similar to this, but dark green" is
+ * "design me a skirt, but dark green". A garment named in it is a new design.
+ */
+function wordsAbout(said) {
+  if (said.trim() === PICTURE_ONLY) return "";
+  const t = said.replace(/[,;]?\s*\b(?:very |a bit |quite |just )?(?:similar to|like|inspired by|based on|as|from|in)\s+(?:this|these|that|those|it|the|my)(?:\s+(?:one|ones|pictures?|photos?|images?|references?))?(?:\s+\d)?\b(?!\s+(?:top|skirt|dress|sleeves?|trousers))/gi, " ").replace(/\s+([,.])/g, "$1").replace(/\s+/g, " ").trim();
+  return kindsIn(tidy(t)).length && !/\b(?:design|create|make|add|change|wear|try)\b/i.test(t) ? `design me ${t.replace(/^(?:hi|hello|hey)?[,. ]*(?:i(?:'d| would)? (?:want|like|love|need)|can i (?:have|get)|please)?\s*/i, "")}` : t;
 }
 
 /**
@@ -1801,10 +1815,10 @@ export function scriptedStep(body = {}) {
   const messages = Array.isArray(body.messages) ? body.messages : [];
   const tools = Array.isArray(body.tools) ? body.tools : [];
   const system = messages.filter((m) => m.role === "system").map((m) => String(m.content || "")).join("\n");
-  const { text, pick, results, before } = turnOf(messages);
+  const { text, pick, results, before, pictured } = turnOf(messages);
   const who = agentOf(tools, system);
   const has = new Set(tools.map((t) => t.function && t.function.name));
-  let out = who === "shop" ? shop(text, results, tools) : who === "cutter" ? cutter(text, results) : frontStep(text, pick, results, before, has);
+  let out = who === "shop" ? shop(text, results, tools) : who === "cutter" ? cutter(text, results) : frontStep(text, pick, results, before, has, pictured);
   // never call a tool the agent was not given
   if (out.toolCalls && !out.toolCalls.every((c) => has.has(c.function.name))) out = reply(HELP);
   if (results.length >= 11 && out.toolCalls) out = reply(`I stopped after ${results.length} steps. ${NOTE}`);
