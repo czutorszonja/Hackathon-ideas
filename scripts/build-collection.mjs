@@ -42,10 +42,10 @@ export const DETAIL = Object.freeze({
 });
 /** Where each piece zips (the flat lay's line under its name). */
 export const ZIP_LINE = Object.freeze({
-  'n-tee': 'Sleeves zip on at the cap', 'n-waistcoat': 'No sleeve zip: worn as it is',
-  'n-sleeves': 'Zip onto the crew top at the cap', 'n-elbow': 'Zip onto the crew top at the cap', 'n-bell': 'Zip onto the crew top at the cap',
-  'n-mini': 'A length zips on 36 cm below the waist', 'n-knee': 'Zips onto the mini', 'n-midi': 'Zips onto the mini',
-  'n-shorts': 'Legs zip on 6 cm below the crotch', 'n-bermuda': 'Zip onto the shorts', 'n-trouser': 'Zip onto the shorts', 'n-wide': 'Zip onto the shorts',
+  'n-tee': 'Sleeves zip onto it', 'n-waistcoat': 'Worn without sleeves',
+  'n-sleeves': 'Zip onto the crew top', 'n-elbow': 'Zip onto the crew top', 'n-bell': 'Zip onto the crew top',
+  'n-mini': 'Longer lengths zip onto it', 'n-knee': 'Zips onto the mini', 'n-midi': 'Zips onto the mini',
+  'n-shorts': 'Trouser legs zip onto them', 'n-bermuda': 'Zip onto the shorts', 'n-trouser': 'Zip onto the shorts', 'n-wide': 'Zip onto the shorts',
 });
 
 async function capsuleData(root) {
@@ -67,7 +67,7 @@ const pieceWords = (C, wear) => wear.map((w) => { const p = C.pieceByUid(w.uid);
  * so there (interactive: false) a cell is a plain picture and its name, not a button.
  */
 export function gridMarkup(C, { prefix = '', interactive = true } = {}) {
-  const thumb = (id) => `<img src="${prefix}media/hero/stills/grid/${id}-160.webp" srcset="${prefix}media/hero/stills/grid/${id}-160.webp 160w, ${prefix}media/hero/stills/grid/${id}-320.webp 320w" sizes="(min-width: 820px) 120px, 12vw" width="160" height="240" loading="lazy" decoding="async" alt="">`;
+  const thumb = (id) => `<img src="${prefix}media/hero/stills/grid/${id}-160.webp" srcset="${prefix}media/hero/stills/grid/${id}-160.webp 160w, ${prefix}media/hero/stills/grid/${id}-320.webp 320w" sizes="(min-width: 820px) 160px, 12vw" width="160" height="240" loading="lazy" decoding="async" alt="">`;
   const cell = (t, l) => {
     const id = `${t == null ? 'x' : t}-${l == null ? 'x' : l}`;
     const name = C.gridName(t, l);
@@ -94,7 +94,7 @@ ${rows}
 export function flatMarkup(C, { prefix = '', h = 157 } = {}) {
   const items = C.CAPSULE_PIECES.map((p) => {
     const f = (s) => COLOUR_WORDS[p.faces[s].colour];
-    return `      <li class="flat-piece" data-uid="${p.uid}"><img src="${prefix}media/hero/stills/flat/${p.uid}-240.webp" srcset="${prefix}media/hero/stills/flat/${p.uid}-240.webp 240w, ${prefix}media/hero/stills/flat/${p.uid}-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="${h}" loading="lazy" decoding="async" alt="${esc(`${p.name}, laid flat, ${f('side1')} face out`)}"><p class="flat-name">${esc(p.name)}</p><p class="flat-meta">${esc(p.chip)} · ${f('side1')} / ${f('side2')}</p><p class="flat-zip">${esc(ZIP_LINE[p.uid])}</p></li>`;
+    return `      <li class="flat-piece" data-uid="${p.uid}"><img src="${prefix}media/hero/stills/flat/${p.uid}-240.webp" srcset="${prefix}media/hero/stills/flat/${p.uid}-240.webp 240w, ${prefix}media/hero/stills/flat/${p.uid}-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="${h}" loading="lazy" decoding="async" alt="${esc(`${p.name}, laid flat, ${f('side1')} face out`)}"><p class="flat-name">${esc(p.name)}</p><p class="flat-meta">${f('side1')} / ${f('side2')}</p><p class="flat-zip">${esc(ZIP_LINE[p.uid])}</p></li>`;
   }).join('\n');
   return `<ul class="flat">
 ${items}
@@ -173,7 +173,7 @@ ${cards}
     </section>
     <section class="ed-in ed-all47" aria-labelledby="all-h">
       <h2 id="all-h">Mix and match</h2>
-      <p class="ed-lede">Tops down the side, lowers across the top. A top with a lower is a dress, playsuit or jumpsuit when every piece shows the same colour.</p>
+      <p class="ed-lede">Tops down the side, skirts and trousers across the top. In one colour they make a dress, a playsuit or a jumpsuit.</p>
       <p class="ed-lede ed-reverse">${esc(C.GRID_REVERSE_LINE)}</p>
     ${gridMarkup(C, { prefix: '../', interactive: false })}
     </section>`,

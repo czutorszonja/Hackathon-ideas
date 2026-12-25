@@ -15,6 +15,7 @@ import { clothsIn, cloth, fabrics, requestedColour } from "./swatches.js";
 import { requestedPalette, paletteFor, NAMED_COLOURS, coloursOf } from "./stylist.js";
 import { bodyIn, measuresIn, sayBody, sizeIn, sizeNow, TRAITS } from "./body-types.js";
 import { typedKey } from "./key-shape.js";
+import { anotherAsk, changeAsk, designAsk } from "./designer.js";
 
 // ---------------------------------------------------------------- words
 
@@ -574,7 +575,7 @@ function clause(t, talk, before) {
   }
   // what the buyer would like the shape to do
   const shape = /\b(tummy|belly|stomach)\b/.test(t) && !kinds.some((k) => k !== "all" && k !== "bodice") && /\b(hides?|covers?|hiding|flatter\w*|disguise|big|skim|suit|for)\b/.test(t) ? "middle" : /\b(taller|longer legs|legs look long\w*|elongat\w*)\b/.test(t) ? "tall" : /\b(tummy|belly|stomach|hips?|bum|bottom|thighs|curves|pear)\b/.test(t) && /\b(hides?|covers?|hiding|flatter\w*|disguise|big|wide|skim|suit|for)\b/.test(t) ? "skim" : /\b(big|large|full|small|flat|fuller)\b.*\b(bust|chest|boobs)\b|\bbusty\b/.test(t) ? "bust" : /\b(slimmer|slimming|thinner|skinnier)\b/.test(t) && !kinds.some((k) => k !== "all") ? "slim" : /\b(flatter\w*|suits? (?:me|my (?:shape|body|figure))|my body (?:type|shape)|hourglass)\b/.test(t) && !kinds.some((k) => k !== "all") ? "any" : null;
-  if (shape && !measures && !size) return { do: "shape", want: shape, kind: kinds.filter((k) => k !== "all")[0] || null };
+  if (shape && !measures && !size) return { do: "shape", want: shape, kind: kinds.filter((k) => k !== "all")[0] || null, ...(shape === "any" && themeWords(t).length ? { theme: themeWords(t).join(" ") } : {}) };
   // "is it machine washable?" is about the clothes on the figure, "which fabrics wash well?" about the shop's
   const worn = /\b(?:it|this|(?:is|are|does|will|can i \w+) that|these|they|them|(?:the|my) (?:fabrics?|cloths?|materials?|outfit|look|clothes))\b/.test(t) && !/\b(?:which|any|some|every|all|what (?:fabrics?|cloths?|materials?|is the|are the)|\w+est|most|make|want|need|show|find|in an?)\b/.test(t);
   if (/^(?:(?:can you |please )?tell me|info\w*|more|details|what|how)(?: more| else)? (?:about|on) (?:the|this|my) (?:fabrics?|cloths?|materials?)$/.test(t)) return { do: "worncloth" };
@@ -952,7 +953,7 @@ const colouredIn = (answer) => {
 };
 
 export function talkSoFar(messages = []) {
-  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, last: null, theme: null, step: null, tried: null, dye: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false };
+  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, last: null, theme: null, step: null, tried: null, dye: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false, created: [], design: null };
   let said = null;
   for (const m of messages) {
     if (m.role === "user") { said = m.text; talk.turns += 1; continue; }
@@ -973,15 +974,22 @@ export function talkSoFar(messages = []) {
     if (tried || /look for that|start again/i.test(m.text)) talk.tried = tried ? tried[1] : null;
     talk.list = /^From the collective|\n1 · |Pick (?:one|a piece)\b.*try/m.test(m.text) || Boolean(talk.list && end && end.do === "listed");
     if (end) {
-      talk.last = end.do;
+      // "what suits me?" answered with a whole look is a look, like any other
+      const dressed = end.do === "shape" && /Change any part, such as/.test(m.text);
+      talk.last = dressed ? "outfit" : end.do;
       talk.step = end;
+      // what is on the figure from designer.js: a piece put on after it takes its place
+      const made = end.do === "create" && !end.change && /^(?:Here (?:is|are) (?:your|another)|\S.*\bHere (?:is|are) (?:your|another))/m.test(m.text);
+      if (made) { talk.created = [...new Set([...(end.kinds.length > 1 ? [] : talk.created), ...(end.kinds.length ? end.kinds : ["bodice", "sleeve", "skirt", "legs"])])]; talk.design = end; }
+      else if (["outfit", "dress", "restart", "open", "preset", "match", "sample"].includes(end.do)) talk.created = [];
+      else if (["fit", "wear", "plain"].includes(end.do)) talk.created = talk.created.filter((k) => k !== (end.kind || (end.piece && kindOfPiece(end.piece))));
       if (end.do === "outfit" && /\bsleeveless\b|\b(?:no|without)(?: any)? sleeves\b/.test(tidy(said))) end.bare = true;
       // "change the pink to navy", "everything else black": the answer says which pieces they were
       const byAnswer = end.loose || (end.kinds || [])[0] === "worn";
       const dyed = byAnswer ? colouredIn(m.text) : [];
       if (dyed.length > 1) talk.kind = null;
       const kind = byAnswer ? (dyed.length === 1 ? dyed[0] : "all") : end.do !== "dress" && (end.kind || (end.kinds && end.kinds[0]) || (end.piece && kindOfPiece(end.piece)));
-      if (end.do === "off") talk.kind = null;
+      if (end.do === "off" || (end.do === "create" && (end.kinds.length > 1 || (end.one && talk.whole)))) talk.kind = null; // (said of the whole dress)
       else if (kind && kind !== "all" && kind !== "last") talk.kind = kind;
       else if (["browse", "outfit", "dress", "restart", "palette", "mood", "about"].includes(end.do)) talk.kind = null;
       const put = end.do === "fit" && !end.kind && tried && designIn(tidy(tried[1]));
@@ -997,7 +1005,8 @@ export function talkSoFar(messages = []) {
       if (less) { talk.browse = `${less[2] ? `${themeWords(talk.browse || "").join(" ")} ` : ""}${less[1].toLowerCase()} under £${less[3]} cheapest`; talk.page = 1; talk.last = "browse"; }
       // after a whole look, "in lilac" is said of all of it
       talk.dye = end.was ? end : ["cloth", "price", "pattern", "care", "feel", "wearing"].includes(end.do) ? talk.dye : null;
-      if (["outfit", "dress", "match", "palette", "mood"].includes(end.do)) talk.whole = true;
+      if (end.do === "create") talk.whole = end.change ? talk.whole : end.kinds.length > 1;
+      else if (["outfit", "dress", "match", "palette", "mood"].includes(end.do) || dressed) talk.whole = true;
       else if (end.do === "reverse") talk.whole = end.all || (talk.whole && !end.kind && /^Turned inside out: .+ and /m.test(m.text));
       else if (["fit", "wear", "plain", "colour", "shade", "restart", "open", "preset"].includes(end.do)) talk.whole = (end.kinds || []).includes("all") || (talk.whole && ((end.kinds || []).includes("last") || dyed.length > 1)) || (end.do === "shade" && end.kind === "all" && (talk.whole || colouredIn(m.text).length > 1));
     }
@@ -1299,6 +1308,15 @@ function makeIn(t, talk) {
   if (/^(?:what|why|who|when|where|do you (?:sell|have|stock))\b/.test(t)) return [{ do: "leftovers" }];
   return has.map((make) => ({ do: "make", make }));
 }
+/** "Find the best pieces for me": "me"; "find the best matching pieces", "complete the look": "look"; otherwise null. */
+function pickIn(t) {
+  const ask = "(?:(?:can|could|will|would) you |please |now |and |then |ok |i want you to )*", things = "(?:pieces?|ones?|things?|clothes|garments?|items?|parts?|match(?:es)?|outfit|look)";
+  if (new RegExp(`^${ask}(?:complete|finish|round off) (?:the|my|this) (?:look|outfit|rest)$|^${ask}(?:what|which)(?: ${things})?(?: else)? (?:would |will |could |should )?(?:goes?|works?|match(?:es)?|pairs?)(?: well| best| nicely)? (?:with )?(?:it|this|that|them|these)$|^${ask}(?:find|show|give|pick|get)(?: me)? something (?:that |to )?(?:goes? with|match(?:es)?)(?: with)?(?: (?:it|this|that|them|these))?$`).test(t)) return "look";
+  if (/^(?:what|which(?: \w+)?)(?: (?:do|would|can) you)? recommend(?: for me)?$|^what (?:would|will|looks?|might) (?:look )?(?:good|best|great|nice) on me$/.test(t)) return "me";
+  const m = new RegExp(`^${ask}(?:find|show|get|give|pick|choose|suggest|recommend)(?: me)?(?: (?:the|some|a few|a|an|my))?((?: (?:very |really |most |more )?(?:best|good|perfect|right|matching|suitable|fitting|flattering|coordinating|suited))+)(?: and (?:the )?(?:very |most |best )?(?:matching|suitable|flattering))? ${things}(?: (.+))?$`).exec(t);
+  if (!m) return null;
+  return /\b(?:me|my (?:body|figure|shape|size|type)|us)\b/.test(m[2] || "") || !/match|coordinat/.test(m[1]) ? "me" : "look";
+}
 function understood(text, talk = talkSoFar(), again = false) {
   if (typedKey(text)) return [{ do: "answer", about: "pasted" }];
   const face = String(text).replace(/[\s.!?,]+/g, "");
@@ -1328,7 +1346,17 @@ function understood(text, talk = talkSoFar(), again = false) {
   }
   const small = !bagged && makeIn(t, talk);
   if (small) return small;
+  // a new piece to design, another one, or a change to the one just designed (designer.js)
+  const cloths = () => { const c = { colours: coloursIn(t), fabric: fabricIn(t) }; return c.colours.length || c.fabric ? c : null; };
+  if (talk.created.length && anotherAsk(t)) return [{ ...talk.design, turn: talk.design.turn + 1 }];
+  const fresh = !designIn(t) && designAsk(t);
+  if (fresh) return [{ ...fresh, turn: 0, cloths: cloths() }];
+  const recut = !designIn(t) && changeAsk(t, talk.created);
+  if (recut) return [{ ...recut, cloths: cloths(), other: understood(text, { ...talk, created: [] }, again) }];
   if (/\baccessor(?:y|ies)\b/.test(t) && !designIn(t) && !kindsIn(t).length) return [{ do: "leftovers" }];
+  // "find me the best matching pieces", "complete the look": what goes with what is on, or suits the figure
+  const best = !designIn(t) && !kindsIn(t).some((k) => k !== "all") && pickIn(t);
+  if (best) return [best === "me" ? { do: "shape", want: "any", kind: null, ...(themeWords(t).length ? { theme: themeWords(t).join(" ") } : {}) } : { do: "complete" }];
   for (const [about, re] of SMALL) if (re.test(t)) return [{ do: "answer", about }];
   if (/^(?:(?:oh|just|so|god),? )*(?:f+u+c+k+ (?:off|you|this|it|sake)|fuck|wtf|piss off|sod off|shut up|go away|get lost|screw (?:you|this)|shit|crap|bollocks|bullshit|you(?:'re| are) (?:an? )?(?:idiot|moron|useless|stupid|rubbish))(?: (?:now|then|you|mate))?$/.test(t)) return [{ do: "answer", about: "grumble" }];
   const place = pageIn(t);
@@ -1543,7 +1571,7 @@ function understood(text, talk = talkSoFar(), again = false) {
   }
   // "design me a jacket": a new drawing needs a key; the marketplace may have one like it
   const draw = /^(?:i(?:'d| would)? (?:want|like) you to |let's )?(?:design|draw|invent|sketch|create|come up with) (?:me |us |up )?(?:an? |some |the )?(.+)$/.exec(body);
-  if (draw && (kindsIn(draw[1]).length || notHere(draw[1]) || /\b(?:jacket|something|piece|garment|clothes)\b/.test(draw[1])) && !/\b(?:outfit|look|dress)\b/.test(draw[1])) return [{ do: "browse", query: draw[1], page: 1, garment: true, lead: "Drawing a brand-new design needs your own AI key. These are the closest in the marketplace." }];
+  if (draw && (kindsIn(draw[1]).length || notHere(draw[1]) || /\b(?:jacket|something|piece|garment|clothes)\b/.test(draw[1])) && !/\b(?:outfit|look|dress)\b/.test(draw[1])) return [{ do: "browse", query: draw[1], page: 1, garment: true, lead: "I can design tops, sleeves, skirts and trousers. For that, these are the closest in the marketplace." }];
   // A transformation (see transformation() above). plainly() takes "keep the top but" off the front
   // for the colour and capsule requests, so the sentence as it was said is read as well.
   const change = transformation(body) || (body === t ? null : transformation(flipped(t).replace(/^(?:(?:ok(?:ay)?|so|now|well|right|please|hi|hello|hey|and|then|actually|can you|could you|can i|can we|could i|let's|i want to|i would like to|i'd like to),? )+/, ""), true));

@@ -191,6 +191,22 @@ function fall({ from = 107, to = 46, add = 10, pow = 1.2, folds = 14, depth = 2.
     return [sin(b) * R, y, cos(b) * R - 0.8];
   };
 }
+/**
+ * How a full skirt designed in the Studio hangs, as the marketplace's own full skirts do: it widens from the waist and
+ * opens in folds, the mini as well as the length zipped on under its hem. `add` comes from the cloth in its hem.
+ * {silhouette, length, folds, drape, extraCm, suns} of its length; null for a skirt that hangs without folds.
+ */
+const HEM_CM = { knee: 183, midi: 226, maxi: 290, floor: 300 }, FULL_CM = { knee: 257, midi: 362, maxi: 516, floor: 541 }, HEM_Y = { knee: 50.3, midi: 33.1, maxi: 9, floor: 5 };
+export function fullSkirt({ silhouette, length = "midi", folds = null, drape = "medium", extraCm = 0, suns = 1 }) {
+  const circle = silhouette === "circle", gathered = folds === "gathered"; if (!HEM_Y[length] || !(circle || silhouette === "flared" || (silhouette === "a-line" && gathered))) return null;
+  const y = HEM_Y[length] - (length === "floor" ? 0 : extraCm), round = circle ? FULL_CM[length] * (0.4 + 0.6 * suns) : silhouette === "flared" ? HEM_CM[length] : HEM_CM[length] * 0.8;
+  const spare = round / TAU - 16.5, stiff = { fluid: 0.95, medium: 1.12, crisp: 1.32 }[drape] || 1.1, add = min(length === "knee" ? 20 : 25, 24 * (1 - Math.exp(-spare / 24)) * stiff);
+  return {
+    calm: 0.45, spans: [[70.25, 110.25], [y, 74.21]], join: "lap", deep: 0, grain: { straight: 24 }, ...(gathered ? { gather: { top: 26, k: 0.85 } } : {}),
+    shape: worn([fall({ from: 107, to: y, add, pow: circle ? 1.02 : 1.12, folds: circle ? 15 : 13, depth: (drape === "crisp" ? 2.7 : 3.3) * (circle ? 1.15 : 1), hug: 0.85, dip: 0.5, sag: 1, rise: gathered ? 8 : 14 })]),
+    art: shaded({ deep: 0.5 }), build(k) { hem(k); waistband(k, { w: 3.6 }); },
+  };
+}
 /** Soft folds in a length that already has its fullness: they open from the join and deepen as they fall (cm at the hem). */
 function fluted({ folds = 13, depth = 1.5, hug = 0.7, turn = 0.4, late = 10 } = {}) {
   return (p, kit) => {

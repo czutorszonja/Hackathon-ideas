@@ -32,7 +32,8 @@ const OF_FABRIC = {
 /** The cloth a face is made of: the recipe's own while the visitor keeps the design's fabric (`finish` may tune it), else the fabric they chose. */
 export function clothFor(recipe, face, own = null) {
   const id = face && face.fabric, name = recipe && recipe.cloth && (!id || !own || id === own) ? recipe.cloth : OF_FABRIC[id] || (recipe && recipe.cloth) || "wool";
-  return { name, tone: LIGHT[CLOTHS[name].scan], pile: 0, ...CLOTHS[name], ...(recipe && recipe.finish && name === recipe.cloth ? recipe.finish : null) };
+  const cloth = { name, tone: LIGHT[CLOTHS[name].scan], pile: 0, ...CLOTHS[name], ...(recipe && recipe.finish && name === recipe.cloth ? recipe.finish : null) };
+  return recipe && recipe.calm && cloth.wrinkle > recipe.calm ? { ...cloth, wrinkle: recipe.calm } : cloth; // (calm: new clothes, just pressed)
 }
 
 const noise = (cx, cy, seed) => {

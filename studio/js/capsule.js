@@ -241,7 +241,7 @@ export const GRID_TOPS = freeze(TOP_STATES.map((pieces) => {
 }));
 export const GRID_LOWERS = freeze(LOWER_STATES.map((pieces, i) => ({ name: LOWER_WORDS[garmentKey(pieces)].alone, pieces: [...pieces], face: i % 2 ? 'side2' : 'side1' })));
 /** The line under the grid's heading (Home and Collection): the second colour of every garment. */
-export const GRID_REVERSE_LINE = 'Every piece reverses, so each garment also comes in its second colour: Pearl/Ink tops, Ink/Camel lowers, Camel/Oxblood waistcoat.';
+export const GRID_REVERSE_LINE = 'Each piece turns inside out, so every outfit here has a second colour.';
 /** The pieces and faces of a grid cell (either index may be null: a top or a lower alone). */
 export function gridWear(top, lower) {
   const t = top == null ? null : GRID_TOPS[top]; const l = lower == null ? null : GRID_LOWERS[lower];

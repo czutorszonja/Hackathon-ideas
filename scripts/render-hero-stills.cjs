@@ -89,7 +89,7 @@ const HERO = [
   { name: 'midi-dress', wear: LOOK.midiDress, alt: 'The crew top and sleeves turned to Ink over the Ink mini and midi: a long-sleeve midi dress.' },
   { name: 'apart', wear: LOOK.midiDress, apart: true, alt: 'Pieces apart: the crew top, two sleeves, the mini and the midi length unzipped and lifted clear, a fine tonal zip at each join.' },
   { name: 'long-jumpsuit', wear: LOOK.longJumpsuit, alt: 'The same Ink top and sleeves over Ink shorts with the slim ankle legs zipped on: a long-sleeve jumpsuit.' },
-  { name: 'swap-legs', wear: LOOK.longJumpsuit, swap: ['n-trouser', 'n-wide'], at: 850, alt: 'Mid-swap: the slim legs are off and the wide legs slide up to zip onto the same shorts.' },
+  { name: 'swap-legs', wear: LOOK.longJumpsuit, swap: ['n-trouser', 'n-wide'], at: 850, hideFeet: true, alt: 'Mid-swap: the slim legs are off and the wide legs slide up to zip onto the same shorts.' },
   { name: 'jumpsuit', wear: LOOK.jumpsuit, alt: 'The waistcoat, shorts and wide legs all on their Camel face: the Waistcoat wide-leg jumpsuit.' },
   { name: 'evening', wear: LOOK.evening, alt: 'The waistcoat turned to Oxblood over the Ink mini with the knee length zipped on: waistcoat and pencil skirt.' },
 ];
@@ -99,7 +99,7 @@ const FLAT_FACES = { 'n-sleeves-ink': ['n-sleeves', 'side2'] };
 const HOW = [
   { name: 'how-zip-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 240, framing: UPPER, yawDeg: 20, alt: 'Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit.' },
   { name: 'how-snap', pair: [{ wear: LOOK.teeMini }, { wear: LOOK.inkTeeMini }], alt: 'Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress.' },
-  { name: 'how-new-shape', wear: LOOK.slimTrousers, swap: ['n-trouser', 'n-wide'], at: 850, framing: LOWER, yawDeg: 15, alt: 'The slim ankle legs are off; the wide legs slide up to zip onto the same Ink shorts.' },
+  { name: 'how-new-shape', wear: LOOK.slimTrousers, swap: ['n-trouser', 'n-wide'], at: 850, hideFeet: true, framing: LOWER, yawDeg: 15, alt: 'The slim ankle legs are off; the wide legs slide up to zip onto the same Ink shorts.' },
   { name: 'how-reverse', pair: [{ wear: LOOK.camelWaistcoat }, { wear: LOOK.evening }], alt: 'The same waistcoat on its Camel face, then turned inside out to its Oxblood face, over the Ink pencil skirt.' },
   { name: 'how-tabs', wear: [w('n-tee'), w('n-mini', 'side2')], closeup: 'waist-left', yawDeg: 40, alt: 'Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top.' },
   { name: 'how-lacing', wear: [w('n-tee'), w('n-mini')], closeup: 'side-lacing', lacing: true, yawDeg: 60, preview: { bodyChangeCm: 4 }, alt: 'Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets.' },
@@ -267,7 +267,7 @@ print(json.dumps(out))
       // the stage's own A-pose (method A's framing; arms clear of the body, so no sleeve meets the side seam)
       try {
         return ctl.renderShot(shot, { w: size[0], h: size[1], type: 'image/png', field, supersample: 2, selfLined: true,
-          ...(s.apart ? { apart: true } : {}), ...(s.closeup ? { closeup: s.closeup } : {}), ...(s.lacing ? { lacing: true } : {}), ...extra });
+          ...(s.apart ? { apart: true } : {}), ...(s.closeup ? { closeup: s.closeup } : {}), ...(s.lacing ? { lacing: true } : {}), ...(s.hideFeet ? { hideFeet: true } : {}), ...extra });
       } finally { /* nothing to restore */ }
     }, { s, size, field: FIELD, full: FULL, extra });
     if (!url || !url.startsWith('data:image/png')) throw new Error(`${file}: the stage did not draw`);

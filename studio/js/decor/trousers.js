@@ -47,6 +47,16 @@ const FIT = {
   // (orb: the built leg is cropped; its hem is lifted to mid-calf, the band from 23.6 to 28)
   orb: { length: [72, 0.88], wide: [[72, 20.4], [70, 20.5], [62, 22.2], [52, 24.4], [42, 24.6], [34, 22.4], [29.5, 17.6], [28, 16.2], [23.6, 15.6]], deep: [[72, 0.98], [62, 1.06], [50, 1.18], [42, 1.2], [34, 1.1], [29, 0.86], [23.6, 0.74]],
     inner: [[72, 0], [62, 0], [42, 0.1], [34, 0.3], [29.5, 1.3], [23.6, 1.8]], folds: [{ n: 9, ph: 0.3, uneven: 1.4, d: [[54, 0], [44, 0.5], [34, 1.2], [29.5, 0.6], [28, 0]] }], crumple: [[72, 0], [60, 0.15], [40, 0.25], [30, 0.1], [23.6, 0]] },
+  // ---- what the Studio's own patterns draw (plainTrousers): plain shorts and five legs, all on the same ring ----
+  "own-shorts": { wide: [[106, 13.1], [96, 17.8], [88, 20], [72, 20.4], [64, 20.4]], deep: [[92, 1], [72, 0.98], [64, 0.98]], inner: [[72, 0], [64, 0]], crumple: [[104, 0], [92, 0.1], [82, 0.2], [72, 0.06], [64, 0]] },
+  "own-straight": { wide: [[72, 20.4], [70, 20.4], [60, 19.3], [47, 18.3], [30, 17.2], [9, 16.4]], deep: [[72, 0.98], [66, 0.96], [47, 0.88], [30, 0.8], [9, 0.74]], inner: [[72, 0], [66, 0.1], [47, 0.6], [30, 1], [9, 1.4]], crease: [[72, 0], [67, 0.05], [58, 0.8], [9, 0.95]], crumple: [[72, 0], [60, 0.1], [40, 0.2], [9, 0.05]] },
+  "own-tapered": { wide: [[72, 20.4], [70, 20.4], [58, 19.4], [44, 17.4], [30, 15.6], [9, 13.4]], deep: [[72, 0.98], [58, 0.93], [44, 0.83], [30, 0.72], [9, 0.62]], inner: [[72, 0], [50, 0.4], [9, 1.4]], crease: [[72, 0], [67, 0.05], [58, 0.75], [9, 0.9]], crumple: [[72, 0], [60, 0.08], [30, 0.12], [9, 0]] },
+  "own-wide": { wide: [[72, 20.4], [70, 20.5], [62, 21.4], [47, 24], [27, 27.6], [9, 30], [3, 30.6]], deep: [[72, 0.98], [60, 1], [47, 1.04], [27, 1.12], [3, 1.18]], inner: [[72, 0], [60, 0.1], [30, 0.5], [3, 1]], crease: [[72, 0], [67, 0.05], [56, 0.7], [3, 0.9]],
+    folds: [{ n: 5, ph: 0.5, uneven: 0.7, d: [[72, 0], [64, 0.12], [47, 0.45], [20, 0.85], [3, 1.2]] }] },
+  "own-flared": { wide: [[72, 20.4], [70, 20.3], [62, 18.6], [54, 16.9], [47, 16.4], [36, 18.6], [26, 21.8], [16, 25], [9, 27], [3, 28.2]], deep: [[72, 0.98], [62, 0.93], [47, 0.85], [36, 0.94], [22, 1.1], [3, 1.26]], inner: [[72, 0], [50, 0.5], [36, 0.9], [9, 0.6], [3, 0.5]], crease: [[72, 0], [67, 0.05], [56, 0.7], [3, 0.9]],
+    folds: [{ n: 5, ph: 0.2, d: [[46, 0], [34, 0.4], [20, 1], [3, 1.6]] }], crumple: [[72, 0], [60, 0.15], [50, 0.3], [38, 0.2], [20, 0]] },
+  "own-balloon": { wide: [[72, 20.4], [70, 20.6], [60, 23.6], [50, 26.2], [38, 27.6], [28, 25.6], [21, 21], [17, 16], [14.6, 13.2], [9, 12.8]], deep: [[72, 0.98], [60, 1.06], [40, 1.24], [28, 1.14], [20, 0.86], [15, 0.6], [9, 0.56]], inner: [[72, 0], [40, 0.4], [28, 0.7], [20, 1.8], [15, 3.2], [9, 3.4]],
+    folds: [{ n: 9, ph: 0.4, uneven: 1.5, d: [[50, 0], [34, 0.5], [24, 1.1], [18, 0.6], [14.6, 0]] }], crumple: [[72, 0], [60, 0.2], [40, 0.5], [24, 0.4], [15, 0]] },
 };
 /** The ring all the atelier pieces meet at: [half width, depth, inner seam] at y 72, from a design's table. */
 export const RING = Object.freeze({ y: 72, wide: 20.4, deep: 0.98, inner: 0 });
@@ -147,6 +157,26 @@ export const trousers = {
     build(k) { const f = fit("orb"); quick(k); dim(k, f); lapZip(k, f); cuffBand(k, f, 28); },
   },
 };
+/**
+ * How trousers and shorts designed in the Studio are drawn: the plain garment its patterns give (a waistband, a turned
+ * hem that laps over the zip, side seams, a pressed crease or an ankle band if the cut has one; no pockets, no pleats).
+ * {silhouette, length, crease, cuff} of its legs, or {} for shorts alone; null for a cut these lines do not cover.
+ */
+const LEG_END = { knee: 47.9, cropped: 27.6, ankle: 10.32, floor: 3 };
+export function plainTrousers({ silhouette = null, length = "ankle", crease = false, cuff = "none" } = {}) {
+  const leg = !silhouette ? null : silhouette === "balloon" ? (cuff === "band" && length === "ankle" ? "own-balloon" : cuff === "band" && length === "cropped" ? "orb" : "") : FIT[`own-${silhouette === "column" ? "straight" : silhouette}`] ? `own-${silhouette === "column" ? "straight" : silhouette}` : "";
+  if (leg === "" || (leg && !LEG_END[length]) || (cuff === "band" && silhouette !== "balloon")) return null;
+  const of = (kind) => (kind === "shorts-base" ? "own-shorts" : leg), band = leg === "orb" ? 28 : 14.6;
+  return {
+    calm: 0.3, spans: [[68.1, 110.25], [leg === "orb" ? 23.6 : LEG_END[length], 72.1]], join: "lap",
+    shape(kind) { this.gather = kind === "trouser-leg" && cuff === "band" ? { end: 14, k: 0.85 } : undefined; const [move, over] = lapped(of(kind)); return [(p, kit) => { kit.soft = !crease; return move(p, kit); }, over]; },
+    art: { half: 32, front(g, k) { if (k.part === "shorts-base") draw.seam(g, [[0, 108], [0, 82]], { light: "rgba(255,255,255,.05)" }); else if (crease) pressed(g, fit(leg), 66, LEG_END[length], OWN); }, back(g, k) { if (k.part === "shorts-base") draw.seam(g, [[0, 108], [0, 82]], { light: "rgba(255,255,255,.05)" }); else if (crease) pressed(g, fit(leg), 66, LEG_END[length], OWN); } },
+    build(k) {
+      const f = fit(of(k.part)); quick(k); dim(k, f, 0.85); if (k.part === "shorts-base") { waistband(k, { w: 3.8 }); hemFold(k, f); } else { lapZip(k, f); if (cuff === "band") cuffBand(k, f, band); else hemFold(k, f); }
+      sideSeams(k, f, null, { y1: k.part === "shorts-base" ? k.bottom + 0.9 : cuff === "band" ? band + 0.6 : k.bottom + 0.4 });
+    },
+  };
+}
 // (the shade in the folds comes from the folds' own curves, see `dim`)
 for (const r of Object.values(trousers)) r.deep = 0;
 const OWN = { dark: [0, 0, 0] }, COTTON = { px: 4, pale: [214, 212, 200], deep: [0, 0, 0] }, LOOPS = [-32, 32, -90, 90, 150, -150], SPLIT = (s) => bend([[s * 6.8, 104], [s * 8.2, 92], [s * 8.5, 72], [s * 7.4, 52], [s * 7.7, 34], [s * 8.4, 16]]);
@@ -185,7 +215,7 @@ function cut(id) {
     const m = f.mid(y), z = (p[2] + 0.8) * lerp(1, f.deep(y) * f.over(y, kit.part === "shorts-base"), t); let x = lerp(x0, f.across(x0, y), t); const low = ease((81 - y) / 6);
     const dx = x - m, r = sqrt(dx * dx + z * z) || 1, a = Math.atan2(dx, z), in0 = lerp(ease(x / 5), 1, low), out = lerp(0.12, 1, ease((dx / r + 1) / 1.1)) * in0; let k = 0;
     k += f.fold(a, y, s) * out;
-    const cr = f.crease(y); if (cr) k += cr * in0 * (exp(-abs(a) / 0.3) + exp(-(PI - abs(a)) / 0.3));
+    const cr = kit.soft ? 0 : f.crease(y); if (cr) k += cr * in0 * (exp(-abs(a) / 0.3) + exp(-(PI - abs(a)) / 0.3));
     const w = f.crumple(y); if (w) k += w * out * creased(p[0] + s * 40, y, z);
     // a waist pleat: cloth folded over towards the side, melting away as it falls
     if (z > 0) for (const o of f.pleats) { const fall = clamp((y - o.to) / (100 - o.to)); if (fall <= 0) continue; const e = x - o.x(y); if (e < -4 || e > 5) continue; k += o.d * ease(fall) * ease(z / 4) * exp(-((e / (e < 0 ? lerp(1.5, 0.45, ease(fall * 1.3)) : 1.9)) ** 2)); }

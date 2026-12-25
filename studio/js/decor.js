@@ -4,8 +4,8 @@ import { Kit, printCanvas, artCanvas, laceCanvas, vec } from "./decor-kit.js";
 import { tops } from "./decor/tops.js";
 import { tops2 } from "./decor/tops2.js";
 import { sleeves } from "./decor/sleeves.js";
-import { skirts } from "./decor/skirts.js";
-import { trousers } from "./decor/trousers.js";
+import { skirts, fullSkirt } from "./decor/skirts.js";
+import { trousers, plainTrousers } from "./decor/trousers.js";
 import { pieces } from "./collective-data.js";
 
 const RECIPES = { ...tops, ...tops2, ...sleeves, ...skirts, ...trousers };
@@ -15,6 +15,11 @@ export const decorated = Object.freeze(Object.keys(RECIPES));
 export function recipeFor(uid) {
   const m = /^mk-(.+)-(\d)$/.exec(String(uid || ""));
   return m && Object.hasOwn(RECIPES, m[1]) ? { id: m[1], fabric: FABRIC.get(m[1]) || null, ...RECIPES[m[1]] } : null;
+}
+/** The recipe for a skirt or trousers designed in the Studio: `hang` is the cut of its length or legs (app.js hangOf), or null. */
+export function studioRecipe(hang) {
+  const full = hang && (hang.legs ? plainTrousers(hang.legs) : fullSkirt(hang));
+  return full ? { id: `studio-${hang.look}-${(hang.legs ? ["legs", ...Object.values(hang.legs)] : ["silhouette", "length", "folds", "drape", "extraCm", "suns"].map((k) => hang[k] ?? "")).join("-")}`, fabric: null, ...full } : null;
 }
 const FABRIC = new Map(pieces.map((p) => [p.id, String(p.fabric || "").split("/")[0]]));
 

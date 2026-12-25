@@ -268,7 +268,7 @@ test("every colour, size, shape and design here can be asked for in plain words"
     assert.equal(String(s.ref || s.design).replace(/-zip$/, ""), p.id, t);
   }
   const SHAPES = { "balloon sleeves": "souffle", "trumpet sleeves": "sarabande", "wide sleeves": "aria", "maxi skirt": "opera", "circle skirt": "amarena", "pleated skirt": "riot", "tiered skirt": "curtain", tutu: "curtain", "skater skirt": "amarena",
-    flares: "jukebox", culottes: "folio", "cropped trousers": "orb", "palazzo trousers": "ray", "cargo trousers": "yard", "boat neck top": "leaf", turtleneck: "axis", corset: "vow", "halter top": "noir", "crop top": "daisy", "loose top": "beacon" };
+    flares: "jukebox", culottes: "folio", "cropped trousers": "orb", "palazzo trousers": "ray", "cargo trousers": "yard", "boat neck top": "leaf", turtleneck: "axis", corset: "vow", "halter top": "apex", "crop top": "daisy", "loose top": "beacon" };
   // the shape counts before the colour: every design can be made in every cloth
   for (const [shape, id] of Object.entries(SHAPES)) {
     const s = read(`show me ${shape}`)[0];
@@ -354,7 +354,7 @@ test("questions about the shop, a design or a cloth change nothing on the figure
     assert.equal(chat.wearing(), was, said);
   }
   const { reply } = await new NoKeyChat().say("design me a jacket with big shoulders");
-  assert.match(reply, /needs your own AI key.*closest/);
+  assert.match(reply, /I can design tops, sleeves, skirts and trousers.*closest/);
 });
 
 test("shorthand, trends and occasions find something, and age is never guessed about", async () => {

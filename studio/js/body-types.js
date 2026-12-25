@@ -452,6 +452,27 @@ const TIPS = {
   petite: "Short lengths, or one colour from top to hem, keep a petite figure in proportion.",
   tall: "Full lengths and wide legs have room on a tall figure.",
 };
+/**
+ * How well a design's cut sits with what tends to work on a figure (the TIPS above, read against the cut): higher is
+ * better, below 0 is what the tips steer away from. parts: a design's parts; ids: a shape and traits.
+ */
+export function suitsFigure(parts = [], ids = []) {
+  const has = (...xs) => xs.some((x) => ids.includes(x)), cut = Object.assign({}, ...parts.map((p) => p.cut || {}));
+  const neck = (cut.neck || {}).style, fit = (cut.body || {}).fit, skirt = (cut.skirt || {}).silhouette, leg = (cut.leg || {}).silhouette, sleeve = (cut.sleeve || {}).profile, long = (cut.skirt || cut.leg || {}).length;
+  const full = ["a-line", "flared", "circle"].includes(skirt) || ["wide", "flared"].includes(leg), narrow = ["pencil", "straight"].includes(skirt) || ["tapered", "straight"].includes(leg), volume = sleeve && !["straight", "gauntlet"].includes(sleeve);
+  const open = ["v", "square", "plunge", "sweetheart"].includes(neck);
+  let n = 0;
+  if (has("pear", "full-hips", "full-bottom", "full-thighs")) n += full ? 2 : narrow ? -2 : volume || neck === "boat" || neck === "square" ? 1 : 0;
+  if (has("full-bust")) n += open ? 2 : neck ? -1 : 0;
+  if (has("small-bust")) n += ["boat", "stand", "funnel", "keyhole"].includes(neck) ? 1 : 0;
+  if (has("apple", "round-tummy", "full-waist")) n += fit === "relaxed" ? 2 : fit === "bodycon" ? -2 : skirt === "straight" || leg === "straight" ? 1 : 0;
+  if (has("rectangle")) n += full || volume ? 1 : 0;
+  if (has("inverted-triangle")) n += full || neck === "v" ? 1 : volume ? -1 : 0;
+  if (has("hourglass")) n += fit === "fitted" || skirt === "pencil" || skirt === "flared" ? 1 : 0;
+  if (has("petite")) n += ["mini", "knee"].includes(long) ? 1 : ["maxi", "floor"].includes(long) ? -1 : 0;
+  if (has("tall")) n += ["maxi", "floor"].includes(long) ? 1 : 0;
+  return n;
+}
 /** What tends to work on this figure: options, at most three. */
 export function tipsFor(body) {
   if (!body) return [];

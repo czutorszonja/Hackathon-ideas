@@ -19,7 +19,7 @@ import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 import { pieceByUid } from './capsule.js';
 import { gradeOf } from './grade.js';
-import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
+import { recipeFor, studioRecipe, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
 import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
 
@@ -55,6 +55,7 @@ export const CLOTH_CALIBRATION = Object.freeze({
 });
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
+const FLOOR_HEM_CM = 5.5; // (a hem this low hides the figure's feet)
 const NEUTRAL_HEX = '#3A3F47'; // graphite: the options strip shows every option in it, on a #E6DAC8 ground, so cut and volume read at phone size
 
 /**
@@ -1934,17 +1935,19 @@ export function createPreview(container, opts = {}) {
     // on another figure than the sample, a design's finish is graded with it (grade.js)
     const grading = gradeOf(bodyProfile); const grades = new Map();
     const uidOf = (mod, mi) => (all && all[draftIdx(mod)]) || own[mi];
-    const gradeFor = (id) => { if (!grading) return null; if (!grades.has(id)) grades.set(id, grading(id, res.modules.map((m, i) => [(recipeFor(uidOf(m, i).uid) || {}).id === id ? +uidOf(m, i).uid.split('-').pop() : -1, m]).filter(([n]) => n >= 0))); return grades.get(id); };
+    // (a skirt or trousers designed in the Studio are drawn as the marketplace's are: the base is part 0, its length or legs part 1)
+    const styles = res.modules.map((m, i) => { const { uid } = uidOf(m, i); const r = recipeFor(uid); if (r) return { recipe: r, n: +uid.split('-').pop() }; const d = drafts[draftIdx(m)]; const s = d && d.hang ? studioRecipe(d.hang) : null; return s ? { recipe: s, n: /-base$/.test(m.kind) ? 0 : 1 } : null; });
+    const gradeFor = (own) => { const { id } = own; if (!grading) return null; if (!grades.has(id)) grades.set(id, grading(id, res.modules.map((m, i) => [styles[i] && styles[i].recipe.id === id ? styles[i].n : -1, m]).filter(([n]) => n >= 0), own.spans || null)); return grades.get(id); };
     const made = [];
     for (let [mi, mod] of res.modules.entries()) {
       const { uid, explicit } = uidOf(mod, mi);
       mod.uid = uid; // (4A) the page asks the stage how a piece is drawn, by uid
-      const recipe = recipeFor(uid); const grade = recipe ? gradeFor(recipe.id) : null;
-      const key = geometryKey(mod.mesh) + (grade ? `@${grade.key}` : '');
+      const { recipe, n } = styles[mi] || { recipe: null }; const grade = recipe ? gradeFor(recipe) : null;
+      const key = geometryKey(mod.mesh) + (grade ? `@${grade.key}` : '') + (recipe && recipe.spans ? `~${recipe.id}` : '');
       // a marketplace design's fullness (decor.js); a zip-on length widens from the same line as its base
       if (recipe) {
         const worn = reuse.find((om) => om.uid === uid && om.cut === key && om.module.again && om.module.above === (tops.get(recipe.id) || null));
-        mod = worn ? worn.module.again(mod) : shaped(mod, recipe, THREE, tops.get(recipe.id) || null, grade && grade.part(+uid.split('-').pop())); if (mod.topAt) tops.set(recipe.id, mod.topAt);
+        mod = worn ? worn.module.again(mod) : shaped(mod, recipe, THREE, tops.get(recipe.id) || null, grade && grade.part(n)); if (mod.topAt) tops.set(recipe.id, mod.topAt);
       }
       made.push({ mod, uid, explicit, key: mod.made ? `${key}#${mod.made}` : key, cut: key, recipe });
     }
@@ -2085,6 +2088,14 @@ export function createPreview(container, opts = {}) {
     return lastReport;
   }
 
+  /** No toes through a hem that comes down to the floor, as on a dress stand: the feet are drawn again when it comes off. */
+  function standIn(geo, list) {
+    const low = list.some((om) => { if (!om || !om.module || !/^(skirt-length|trouser-leg)$/.test(om.module.kind)) return false; const P = om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array; let y = Infinity; for (let i = 1; i < P.length; i += 3) if (P[i] < y) y = P[i]; return y < FLOOR_HEM_CM; });
+    const all = geo.userData.whole || (geo.userData.whole = geo.index);
+    if (low && !geo.userData.footless) geo.userData.footless = bodyWithout(geo, ['footR', 'footL'], (n, x, y) => y < 9).index;
+    const want = low ? geo.userData.footless : all; if (geo.index !== want) geo.setIndex(want);
+  }
+
   /**
    * (C2B) The figure's contact shade next to the worn pieces' open edges (ringShadeInto). Each
    * module's open-edge vertices are found once (om.openEdges); the positions are read as built.
@@ -2096,6 +2107,7 @@ export function createPreview(container, opts = {}) {
     // (the shoes come off with the last piece; the figure itself is the same clay figure whatever is worn)
     if (list === outfitMeshes) extrasGroup.visible = !!(outfit && outfit.modules && outfit.modules.length) || skirt.visible;
     ensureFigureAttributes(geo);
+    standIn(geo, list);
     const attr = geo.attributes.ringShade;
     if (!attr) return;
     const edges = [];
@@ -3313,6 +3325,8 @@ export function createPreview(container, opts = {}) {
       // o.noTeeth: a close detail keeps the fine zip line (no chrome teeth)
       // o.hideShoes: the figure's pumps hidden (the bare display foot)
       if (o.hideShoes && !o.hideFigure) { saved.shoes = extrasGroup.visible; extrasGroup.visible = false; }
+      // o.hideFeet: no toes through a hem that comes down past them, as on a dress stand
+      if (o.hideFeet && !o.hideFigure) { saved.body = mannequin.geometry; mannequin.geometry = bodyWithout(saved.body, ['footR', 'footL'], (n, x, y) => y < 9); }
       // o.hideFigure: the garments alone, without the form or its floor shadow (the capsule's pieces strip)
       if (o.hideFigure) { saved.figureVisible = [mannequin.visible, extrasGroup.visible, floor.visible]; mannequin.visible = false; extrasGroup.visible = false; floor.visible = false; }
       // o.noFloor: nothing on the ground (no cast shadow, no pool under the feet), for a cut-out
@@ -3354,6 +3368,7 @@ export function createPreview(container, opts = {}) {
       if (saved.shade) updateFigureShade();
       if (saved.joins) { joinLineMat.color.setHex(saved.joins[1]); joinsUid = saved.joins[0]; refreshJoinLines(); }
       if (saved.shoes !== undefined) extrasGroup.visible = saved.shoes;
+      if (saved.body) { mannequin.geometry.dispose(); mannequin.geometry = saved.body; }
       if (saved.ground) [floor.visible, contact.visible] = saved.ground; // (first: hideFigure below may have hidden the floor before it)
       if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; floor.visible = saved.figureVisible[2]; }
       if (saved.field) { backdrop.setColours(...saved.field); backdrop.setFlat(false); }

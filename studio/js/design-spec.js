@@ -1250,6 +1250,11 @@ export function validateLook(pieces, ctx = {}) {
       warnings.push(`A ${KIND_LABEL[baseKind]} was added, because ${A_KIND[ext]} zips onto it.`);
     }
   }
+  // a new base with a length or legs on it is a garment of its own too: its hem laps over the zip, unless the design says no (a saved look, read back with level false, stays as it was)
+  if (ctx.lapHem) for (const [ext, baseKind] of [['skirt-length', 'skirt-base'], ['trouser-leg', 'shorts-base']]) {
+    const b = list.find((p) => p.kind === baseKind);
+    if (b && list.some((p) => p.kind === ext) && (!isObj(b.cut) || b.cut.hemLip === undefined)) b.cut = { ...(isObj(b.cut) ? b.cut : {}), hemLip: true };
+  }
   // a create or options look with a bodice and nothing below it is designed over a shorts
   // base, so the figure never shows a top over bare legs (unless a lower piece is kept)
   const LOWER = LOWER_KINDS;
@@ -1733,7 +1738,7 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     if (!Array.isArray(d.looks)) return refuse('design.looks', 'Options mode needs design.looks with 2 or 3 looks.');
     d.looks.forEach((L, i) => checkBorrowed(L.brief, c.refsCount, `design.looks[${i}].brief`, warnings));
     const looks0 = c.level === false || d.asymmetric === true ? d.looks : d.looks.map((L, i) => (isObj(L) && Array.isArray(L.pieces) && L.asymmetric !== true ? { ...L, pieces: levelPieces(L.pieces, `design.looks[${i}].pieces`, warnings) } : L));
-    const v = validateOptions(looks0, { ...lookCtx, addLower: true, path: 'design.looks' });
+    const v = validateOptions(looks0, { ...lookCtx, addLower: true, lapHem: c.level !== false, path: 'design.looks' });
     if (!v.ok) return warnings.some((w) => w.startsWith('levelled:')) ? { ...v, reason: `${v.reason} (The looks were levelled first. ${SYMMETRY_RULE})` } : v;
     v.looks.forEach((L, i) => { photoWarnings(L.brief, c, `design.looks[${i}].brief`, warnings); shoulderWarning(L, L.pieces, warnings, `design.looks[${i}]`); unsupportedWarning(L, L.pieces, warnings, `design.looks[${i}]`); });
     const looks = v.looks.map((L) => ({ ...L, signature: signature(L.pieces), terms: fashionpediaTerms(L), describe: L.pieces.map((p) => describeCut(p.kind, p.cut)) }));
@@ -1758,7 +1763,7 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     }
     const keptKinds = Array.isArray(c.currentModules) ? keep.map((k) => (c.currentModules.find((x) => x.index === k) || {}).kind).filter(Boolean) : [];
     const pieces0 = c.level === false || d.asymmetric === true ? d.pieces : levelPieces(d.pieces, 'design.pieces', warnings);
-    const v = validateLook(pieces0, { ...lookCtx, addLower: true, keptKinds, path: 'design.pieces' });
+    const v = validateLook(pieces0, { ...lookCtx, addLower: true, lapHem: c.level !== false, keptKinds, path: 'design.pieces' });
     if (!v.ok) return v;
     const sig = signature(v.pieces);
     const prev = [c.previousSignature, c.current ? signature(c.current) : null, ...(Array.isArray(c.presetSignatures) ? c.presetSignatures : [])].filter(Boolean);

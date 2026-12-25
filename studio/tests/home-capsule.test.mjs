@@ -123,7 +123,7 @@ test('the 47 show the palette: lone tops Pearl (waistcoat Camel), lone lowers In
   assert.deepEqual(names, ['Waistcoat mini dress', 'Waistcoat pencil dress', 'Waistcoat midi dress', 'Waistcoat playsuit', 'Waistcoat bermuda playsuit', 'Waistcoat jumpsuit', 'Waistcoat wide-leg jumpsuit']);
   assert.ok(!/Sleeveless/.test(HTML), 'no "Sleeveless …" name on Home');
   assert.ok(COLLECTION.includes(`<p class="ed-lede ed-reverse">${C.GRID_REVERSE_LINE}</p>`), 'the second-colour line over the 47 on the collection page');
-  assert.equal(C.GRID_REVERSE_LINE, 'Every piece reverses, so each garment also comes in its second colour: Pearl/Ink tops, Ink/Camel lowers, Camel/Oxblood waistcoat.');
+  assert.equal(C.GRID_REVERSE_LINE, 'Each piece turns inside out, so every outfit here has a second colour.');
 });
 
 test('the flat lay on How it works: the twelve basics at one scale, each with its name, faces and zip edge', () => {
@@ -135,7 +135,7 @@ test('the flat lay on How it works: the twelve basics at one scale, each with it
   for (const [, uid, img, name, meta, zip] of items) {
     const p = C.pieceByUid(uid);
     assert.equal(name, esc(p.name));
-    assert.equal(meta, esc(`${p.chip} · ${COLOUR_WORDS[p.faces.side1.colour]} / ${COLOUR_WORDS[p.faces.side2.colour]}`), `${uid}: both faces`);
+    assert.equal(meta, esc(`${COLOUR_WORDS[p.faces.side1.colour]} / ${COLOUR_WORDS[p.faces.side2.colour]}`), `${uid}: both faces`);
     assert.ok(zip.length > 8, `${uid}: where it zips`);
     assert.match(img, new RegExp(`src="media/hero/stills/flat/${uid}-240\\.webp"`));
     assert.match(img, /alt="[^"]+, laid flat, (Pearl|Ink|Camel|Oxblood) face out"/);

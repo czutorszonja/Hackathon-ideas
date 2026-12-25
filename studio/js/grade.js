@@ -121,8 +121,8 @@ export function gradeOf(profile) {
   const p0 = sampleOf(profile.params && profile.params.heelCm), a = profile.params || {}, b = p0.params;
   if (!profile.fromScan && SAME.every((k) => abs((+a[k] || 0) - (+b[k] || 0)) < 0.05)) return null;
   const figure = SAME.map((k) => (+a[k] || 0).toFixed(1)).join(",");
-  return (id, parts) => {
-    const spans = SPANS[id]; if (!spans) return null;
+  return (id, parts, own = null) => {
+    const spans = own || SPANS[id]; if (!spans) return null;
     const body = parts.filter(([n, m]) => m.kind !== "sleeve" && m.kind !== "bodice" && spans[n]), ends = [];
     for (const [n, m] of body) { const [lo, hi] = spanOf(m); ends.push([lo, spans[n][0]]); if (!/-base$/.test(m.kind) && !body.some(([, q]) => /-base$/.test(q.kind))) ends.push([hi, spans[n][1]]); }
     let whole = null; const arms = new Map(); for (const [n, m] of parts) if (m.kind === "sleeve" && spans[n]) arms.set(n, m);
