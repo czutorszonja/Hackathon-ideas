@@ -6,6 +6,18 @@ const grid = (c, s) => ({ nu: s.nu, nv: s.nv, w: s.w, h: s.h, P: c.points(s) });
 /** A ring of cloth along v: its last row is its first. */
 const ring = (c, s) => ({ nu: s.nu, nv: s.nv - 1, w: s.w, h: s.h, loop: "v", P: c.points(s).slice(0, 3 * s.nu * (s.nv - 1)) });
 
+/**
+ * A hanging end: W wide, L long, gathered at the top into `folds` folds `top` cm wide, falling at `lean` (cm sideways per cm down) in
+ * front of z = 0. It opens out as it falls and keeps some of its folds.
+ */
+function fall(W, L, { top, folds, lean = 0, nu, nv, z0 = 0.9, thick = 0.4, seconds = 1.6, bend = 0.12, deep = 1, turn = 0, seed = 1 }) {
+  const c = new Cloth(); c.thick = thick; const k = top / W, amp = sqrt(1 - k * k) * (W / folds / 2) * 0.96 * deep, tri = (t) => 2 * abs(2 * (t - Math.floor(t + 0.5))) - 1, a = Math.atan(lean), rnd = dice(seed), off = rnd();
+  const s = c.sheet(nu, nv, W, L, (u, v) => { const t = u / W - 0.5, open = 1 + 0.5 * (v / L), x = t * top * open, z = z0 + amp * (1 + tri(t * folds + off)) / 2 * (1 - 0.12 * (v / L)), tw = turn * (v / L), X = x * cos(tw) - (z - z0) * sin(tw) * 0.5; return [X * cos(a) + v * sin(a), -v * cos(a) + X * sin(a), max(0.2, z + x * sin(tw))]; }, { bend });
+  c.freeze(); for (let j = 0; j < 2; j++) for (let i = 0; i < nu; i++) c.pin(s.id[j * nu + i]);
+  c.run(seconds, { gravity: 300, damp: 3.5, steps: 240, iters: 4, push: (p) => { if (p[2] < 0.2) { p[2] = 0.2; return 0.15; } return -1; } });
+  return grid(c, s);
+}
+
 export const RECIPES = {
   /** Hair bow: the pressed tube (6.6 cm wide, 34 round), its ends met at the back, pulled in at the middle. */
   bow() {
@@ -71,22 +83,24 @@ export const RECIPES = {
   },
   /** Drawstring bag, 27 wide and 33 high, full of apples, the cord drawn up. */
   "fruit-bag"() {
-    const C = 56, H = 33, n = 80, nv = 48, c = new Cloth(); c.thick = 0.5; const du = C / n, base = 9.5;
+    const C = 56, H = 33, n = 80, nv = 48, c = new Cloth(); c.thick = 0.5;
     // all the way round, then the bottom fold closed flat across
     const s = c.sheet(n + 1, nv, C, H + 1.5, (u, v) => { const a = (u / C) * TAU, k = clamp(v / 6), sq = (x, p) => Math.sign(x) * abs(x) ** p; const fx = 13.4 * mix(1, 0.75, clamp((v - 4) / 20)), fz = mix(0.4, 6.4, ease(k)); return [-fx * sq(cos(a), 0.8), 0.3 + v * 0.93, fz * sq(sin(a), 0.9)]; }, { join: (i, j, id) => (i === n ? id[j * (n + 1)] : -1), bend: 0.08 });
     for (let i = 1; i < n / 2; i++) c.link(s.id[i], s.id[n - i], 0.02, 1);
     c.freeze(); const T = Cloth.tris(s), apples = [[-7, 4.3, 0.6, 4.1], [0.4, 4.4, 3.2, 4.2], [7.4, 4.2, 0.2, 4], [0.2, 4.2, -4.4, 4], [-4.1, 10.9, 0.2, 4.1], [4.2, 10.7, 0.3, 4], [0.2, 15.8, 0.2, 3.9]], grow = (t) => ease(t / 0.35);
     let now = 0; const top = nv - 1, rows = 4;
-    const push = (p, i) => { let f = -1; for (const [x, y, z, r0] of apples) { const r = (r0 + 0.2) * now, dx = p[0] - x, dy = p[1] - y, dz = p[2] - z, d = hypot(dx, dy, dz); if (d < r) { const g = r / (d || 1e-6); p[0] = x + dx * g; p[1] = y + dy * g; p[2] = z + dz * g; f = 0.3; } } if (p[1] < 0.12) { p[1] = 0.12; f = max(f, 0.6); } return f; };
+    const push = (p, i) => { let f = -1; for (const [x, y, z, r0] of apples) { const r = (r0 + 0.2) * now, dx = p[0] - x, dy = p[1] - y, dz = p[2] - z, d = hypot(dx, dy, dz); if (d < r) { const g = r / (d || 1e-6); p[0] = x + dx * g; p[1] = y + dy * g; p[2] = z + dz * g; f = 0.3; } } if (p[1] < 0.12) { p[1] = 0.12; f = max(f, 0.12); } return f; };
     const neck = []; for (let j = nv - 1 - rows; j <= top; j++) for (let i = 0; i < n; i++) neck.push([s.id[j * (n + 1) + i], j - (nv - 1 - rows)]);
     const each = (cl, t) => { now = grow(t); const R = mix(11, 1.75, ease((t - 0.12) / 0.6)), Y = mix(31, 24, ease((t - 0.1) / 0.6)); for (const [k, q] of neck) { const x = cl.p[3 * k] - 0.6, z = cl.p[3 * k + 2], d = hypot(x, z), Rq = R * (q === 1 || q === 2 ? 1 : 1.16); if (d > Rq) { cl.p[3 * k] = 0.6 + (x / d) * mix(d, Rq, 0.5); cl.p[3 * k + 2] = (z / d) * mix(d, Rq, 0.5); } cl.p[3 * k + 1] += (Y + q * 0.72 - cl.p[3 * k + 1]) * 0.12; } };
     c.run(3.4, { gravity: 260, push, each, air: { tris: T, p: 22 }, damp: 4, steps: 240, iters: 3 });
     const P = c.points(s), Q = new Float64Array(3 * n * nv); for (let j = 0; j < nv; j++) for (let i = 0; i < n; i++) for (let o = 0; o < 3; o++) Q[3 * (j * n + i) + o] = P[3 * (j * (n + 1) + i) + o];
-    void du; void base; return { "fruit-bag": { nu: n, nv, w: C, h: s.h, loop: "u", P: Q } };
+    // the base, creased by its own seam, is eased along the seam
+    for (let k = 0; k < 14; k++) for (let j = 0; j < 7; j++) { const row = Q.slice(3 * j * n, 3 * (j + 1) * n), g = 0.5 * (1 - j / 7); for (let i = 0; i < n; i++) { if (i === 0 || i === n / 2) continue; for (let o = 0; o < 3; o++) Q[3 * (j * n + i) + o] = mix(row[3 * i + o], (row[3 * ((i + 1) % n) + o] + row[3 * ((i + n - 1) % n) + o]) / 2, g); } }
+    return { "fruit-bag": { nu: n, nv, w: C, h: s.h, loop: "u", P: Q } };
   },
   /** Knotted headband: two pressed tubes, each folded in half round the other, drawn tight on a head 55 cm round. */
   headband() {
-    const W = 5, L = 44, nu = 11, nv = 97, c = new Cloth(); c.thick = 0.5;
+    const W = 5, L = 44, nu = 11, nv = 89, c = new Cloth(); c.thick = 0.54;
     const ax = 7.4, bz = 9.9, N = 720, arc = [0]; for (let i = 1; i <= N; i++) { const a = (i / N) * PI, b = ((i - 1) / N) * PI; arc.push(arc[i - 1] + hypot(ax * (sin(a) - sin(b)), bz * (cos(a) - cos(b)))); } const half = arc[N];
     /** On the head: x cm round from the front (to the wearer's left is +), y up, z off the head. */
     const on = (x, y, z) => { const s = min(abs(x), half); let i = arc.findIndex((q) => q >= s); if (i < 1) i = 1; const a = ((i - 1 + (s - arc[i - 1]) / (arc[i] - arc[i - 1])) / N) * PI, nx = sin(a) / ax, nz = cos(a) / bz, l = hypot(nx, nz); return [Math.sign(x || 1) * (ax * sin(a) + (z * nx) / l), y, bz * cos(a) + (z * nz) / l]; };
@@ -100,11 +114,29 @@ export const RECIPES = {
       const turn = v < straight ? 0 : v > straight + PI * r ? PI : (v - straight) / r, nx = sin(turn) * zig, nq = cos(turn) * zig, y = q + nq;
       return on(m * (X + nx), y * cos(t) * mix(1, 0.47, far) * mix(1, 0.6, back) - m * w * sin(f) * mix(1, 0.94, back), mix(4.7, 0.62, far) + m * y * sin(t) + m * Math.sign(q) * 0.3 * far + w * cos(f));
     }, { bend: 0.05 }));
+    // drawn in where it goes round the other band, so its folds run into the knot
+    for (const b of bands) for (let j = 0; j < nv; j++) { const d = abs(j * b.dv - L / 2); if (d < 3.4) { const w = mix(2, 3.4, d / 3.4); c.link(b.id[j * nu], b.id[j * nu + nu - 1], w, 0.6); c.link(b.id[j * nu + 2], b.id[j * nu + nu - 3], w * 0.6, 0.4); } }
     c.freeze(); const ends = []; for (const [b, m] of [[bands[0], 1], [bands[1], -1]]) for (const j of [0, 1, nv - 2, nv - 1]) for (let i = 0; i < nu; i++) { const k = b.id[j * nu + i], v = j < 2 ? j * b.dv : (nv - 1 - j) * b.dv; ends.push([k, m, i / (nu - 1) - 0.5, j < 2 ? 1 : -1, v]); c.pin(k); }
     const loose = { "headband-loose-a": grid(c, bands[0]), "headband-loose-b": grid(c, bands[1]) };
-    const start = c.p.slice(), end = ([, m, t, up, v], e) => on(-m * (mix(X0, 20, e) - v), up * mix(0.9, 0.8, e) - m * t * mix(4.7, 3.4, e), 0.6 + m * up * 0.3 + 0.25 * e * cos(t * TAU * 2));
+    const start = c.p.slice(), end = ([, m, t, up, v], e) => on(-m * (mix(X0, 19.35, e) - v), up * mix(0.9, 0.25, e) - m * t * mix(4.7, 2.1, e), mix(0.6, 0.85, e) + m * up * 0.26 + 0.2 * e * cos(t * TAU * 2.5));
     const push = (p) => { const k = hypot(p[0] / ax, p[2] / bz), g = 1 + 0.3 / 8.5; if (k < g) { p[0] *= g / k; p[2] *= g / k; return 0.12; } return -1; };
-    c.run(7, { push, damp: 5, steps: 260, iters: 3, parts: 3, vmax: 25, hold: 0.15, each: (cl, t) => { const e = ease(t / 0.7); for (const q of ends) { const g = end(q, e), i = 3 * q[0], b = ease(t / 0.15); for (let o = 0; o < 3; o++) cl.p[i + o] = mix(start[i + o], g[o], b); } } });
+    // the two strands of a side lie edge over edge right up to the knot, so no gap is left beside it
+    const pairs = []; bands.forEach((b, k) => { for (let j = 0; j < nv; j++) { const d = L / 2 - j * b.dv; if (d > 2.2 && d < 17) pairs.push([b.id[j * nu + (k ? 1 : nu - 2)], b.id[(nv - 1 - j) * nu + (k ? nu - 2 : 1)]]); } });
+    const together = (cl, t) => { const g = 0.16 * ease((t - 0.3) / 0.3); for (const [a, b] of pairs) { const i = 3 * a, k = 3 * b, d = hypot(cl.p[i] - cl.p[k], cl.p[i + 1] - cl.p[k + 1], cl.p[i + 2] - cl.p[k + 2]); if (d > 0.62) for (let o = 0; o < 3; o++) { const q = g * (1 - 0.62 / d) * (cl.p[k + o] - cl.p[i + o]); cl.p[i + o] += q; cl.p[k + o] -= q; } } };
+    c.run(7, { push, damp: 5, steps: 260, iters: 3, parts: 3, vmax: 25, hold: 0.15, each: (cl, t) => { together(cl, t); const e = ease(t / 0.7); for (const q of ends) { const g = end(q, e), i = 3 * q[0], b = ease(t / 0.15); for (let o = 0; o < 3; o++) cl.p[i + o] = mix(start[i + o], g[o], b); } } });
     return { ...loose, "headband-a": grid(c, bands[0]), "headband-b": grid(c, bands[1]) };
+  },
+  /** The two ends of the neck scarf below its knot. */
+  scarf() { return { "scarf-front": fall(10, 27, { top: 2.5, folds: 3, lean: 0.16, nu: 20, nv: 52, thick: 0.42, z0: 1.3, seed: 3 }), "scarf-back": fall(10, 24, { top: 2.4, folds: 3, lean: -0.24, nu: 20, nv: 46, thick: 0.42, z0: 0.5, seed: 8 }) }; },
+  /** The two ends of the tie belt below its knot: as long as the longest any figure leaves; accessories.js cuts them to length. */
+  sash() { return { "sash-front": fall(4, 42, { top: 2, folds: 2, lean: 0.1, nu: 9, nv: 85, thick: 0.4, z0: 1, turn: 0.5, seed: 3 }), "sash-back": fall(4, 42, { top: 2, folds: 2, lean: -0.16, nu: 9, nv: 85, thick: 0.4, z0: 0.5, turn: -0.4, seed: 5 }) }; },
+  /** The pocket square held a third of the way in, its corners falling in folds. */
+  square() {
+    const W = 30, n = 47, c = new Cloth(); c.thick = 0.4; const hold = [13.5, 9];
+    // held at one place, the cloth falls round it like a cone: what was above the hand folds over and hangs too
+    const s = c.sheet(n, n, W, W, (u, v) => { const dx = u - hold[0], dy = v - hold[1], r = hypot(dx, dy), a = Math.atan2(dx, dy), f = 5, b = a * 0.24, w = 1.15 + 0.9 * cos(a * f + 0.6); return [r * 0.94 * sin(b) * 1.1, -r * 0.93, 0.35 + min(1, r / 5) * w * 0.8 + 0.5 * (abs(a) / PI)]; }, { bend: 0.06 });
+    c.freeze(); for (const i of s.id) if (hypot(c.p[3 * i], c.p[3 * i + 1]) < 1.1) c.pin(i);
+    c.run(2.2, { gravity: 300, damp: 3.5, steps: 240, iters: 4, push: (p) => { if (p[2] < 0.2) { p[2] = 0.2; return 0.2; } return -1; } });
+    return { "square-hung": grid(c, s) };
   },
 };

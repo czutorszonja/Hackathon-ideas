@@ -22,7 +22,8 @@ import { gradeOf } from './grade.js';
 import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
 import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
-import { WORN, buildAccessory, clothOfFaces, notionsFor, wearAccessories } from './accessories.js';
+import { WORN, buildAccessory, clothOfFaces, notionsFor } from './accessories.js';
+import { wearAccessories } from './accessory-wear.js';
 import { photograph as photographAccessory } from './accessory-photo.js';
 
 const TOILE = '#EFEAE0'; // what a design is shown with but not sold with: undyed calico
@@ -1140,6 +1141,9 @@ export function createPreview(container, opts = {}) {
   const outfitGroup = new THREE.Group();
   outfitGroup.name = 'outfit';
   figure.add(outfitGroup);
+  // the small accessories worn with it (setAccessories), rebuilt whenever the figure or the outfit is
+  let accessoryList = [];
+  const accessoryGroup = new THREE.Group(); accessoryGroup.name = 'accessories'; figure.add(accessoryGroup);
   let outfitDrafts = [];
   let outfit = null;          // last buildOutfit result
   let outfitMeshes = [];      // [{ geo, front, back, prep, module }]
@@ -2065,7 +2069,7 @@ export function createPreview(container, opts = {}) {
     outfit = null;
     if (!outfitDrafts.length || !bodyProfile) {
       for (const om of reuse) disposeModuleMesh(om);
-      updateFigureShade();
+      updateFigureShade(); wearList();
       lastReport = quickReport(); dirty = true; return lastReport;
     }
     // a scan can't be reshaped: it is dressed as it is, and the change is reported on
@@ -2080,7 +2084,7 @@ export function createPreview(container, opts = {}) {
     updateFigureShade();
     // (C2B) a kept piece keeps no stale offset or light from before; Pieces apart stays apart
     for (const om of outfitMeshes) { if (om.offset && om.offset.lengthSq() && !apart) restoreModule(om); if (om.glow && !apart) setGlow(om, 0); }
-    reapplyApart();
+    reapplyApart(); wearList();
     lastReport = res.fits.map((f) => ({ kind: f.kind, status: f.status, setting: f.setting, message: f.message, shown: f.shown !== false }));
     if (amp > 0) poseOutfit(simTime, amp, swayMode);
     frameCamera();
@@ -2620,7 +2624,7 @@ export function createPreview(container, opts = {}) {
    * visible is hidden, and only that is shown again.
    */
   function hideFigureApart(hide) {
-    for (const o of [mannequin, extrasGroup, scanMesh]) {
+    for (const o of [mannequin, extrasGroup, scanMesh, accessoryGroup]) {
       if (!o) continue;
       if (hide && o.visible) { o.visible = false; o.userData.apartHidden = true; }
       else if (!hide && o.userData.apartHidden) { o.visible = true; delete o.userData.apartHidden; }
@@ -3282,9 +3286,10 @@ export function createPreview(container, opts = {}) {
   function capture(shot, o, list) {
     const w = Math.max(16, Math.round(Number(o.w) || 480)); const h = Math.max(16, Math.round(Number(o.h) || 720));
     const prevPR = renderer.getPixelRatio(); const prevSize = renderer.getSize(new THREE.Vector2());
-    const saved = { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov, aspect: camera.aspect,
+    const saved = { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov, aspect: camera.aspect, accessories: accessoryGroup.visible,
     };
     try {
+      if (o.hideFigure || o.onlyUids) accessoryGroup.visible = false;
       // o.supersample (1..3): draw at that multiple and filter down, for print-quality stills
       const ss = Math.max(1, Math.min(3, Math.round(Number(o.supersample) || 1)));
       renderer.setPixelRatio(ss); renderer.setSize(w, h, false);
@@ -3358,6 +3363,7 @@ export function createPreview(container, opts = {}) {
       if (saved.joins) { joinLineMat.color.setHex(saved.joins[1]); joinsUid = saved.joins[0]; refreshJoinLines(); }
       if (saved.shoes !== undefined) extrasGroup.visible = saved.shoes;
       if (saved.ground) [floor.visible, contact.visible] = saved.ground; // (first: hideFigure below may have hidden the floor before it)
+      accessoryGroup.visible = saved.accessories;
       if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; floor.visible = saved.figureVisible[2]; }
       if (saved.field) { backdrop.setColours(...saved.field); backdrop.setFlat(false); }
       lightShot(lightName); // the stage light, its key and room included
@@ -3511,6 +3517,8 @@ export function createPreview(container, opts = {}) {
     if (outline) applyOutline(true, [made.meshes], [made.trims]);
     const wasVisible = outfitGroup.visible;
     outfitGroup.visible = false;
+    // the worn accessories are in the picture too, laid over these clothes (not in the drawings of a cut)
+    accessoryGroup.visible = false; const worn = o.bare || o.hideFigure || o.faces === 'neutral' || outline ? null : dressAccessories(made.meshes); if (worn) figure.add(worn);
     // the options are shot in graphite on a flat parchment ground (#E6DAC8), so the difference in cut reads at
     // phone size (not in the outline view)
     const prevField = backdrop.getColours();
@@ -3519,7 +3527,7 @@ export function createPreview(container, opts = {}) {
       return shots.map((sh) => capture(sh, o, made.meshes));
     } finally {
       backdrop.setColours(...prevField);
-      outfitGroup.visible = wasVisible;
+      outfitGroup.visible = wasVisible; accessoryGroup.visible = true; if (worn) undress(worn);
       for (const om of made.meshes) disposeModuleMesh(om, group);
       for (const m of made.trims) m.geometry.dispose();
       figure.remove(group);
@@ -3547,7 +3555,7 @@ export function createPreview(container, opts = {}) {
       try { return renderPieces(drafts, uids, { size, type, quality, supersample, paper, posed: true }); } finally { bodyBase = saved; applyMannequin(false); updateFigureShade(); render(); }
     }
     const out = document.createElement('canvas'); out.width = out.height = size; const g = out.getContext('2d');
-    const seen = [outfitGroup, floor, contact].map((m) => [m, m.visible]);
+    const seen = [outfitGroup, accessoryGroup, floor, contact].map((m) => [m, m.visible]);
     const one = (away, side, w, x0, frame) => {
       const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: displayMode });
       const group = new THREE.Group(); group.name = 'pieces'; figure.add(group);
@@ -3628,7 +3636,7 @@ export function createPreview(container, opts = {}) {
     const made = makeOutfitMeshes(res, group, { drafts: list });
     const shown = uids.map((u) => made.meshes.find((om) => om.uid === u)).filter(Boolean);
     const cloths = made.meshes.map((om) => [om.front, om.front.geometry]).concat(made.meshes.flatMap((om) => (om.decor ? om.decor.meshes : []).map((m) => [m, m.geometry])));
-    const seen = [mannequin, extrasGroup, floor, contact, outfitGroup].map((m) => [m, m.visible]); const field = backdrop.getColours();
+    const seen = [mannequin, extrasGroup, floor, contact, outfitGroup, accessoryGroup].map((m) => [m, m.visible]); const field = backdrop.getColours();
     let rig = null;
     try {
       if (!shown.length) return null;
@@ -3683,16 +3691,37 @@ export function createPreview(container, opts = {}) {
   }
   function disposeAccessory(group) { for (const m of group.children) { m.geometry.dispose(); if (m.material.userData.faceUniforms) m.material.dispose(); } if (group.parent) group.parent.remove(group); }
 
+  /** The worn accessories on the figure as it is now, over the clothes of `list`, in a group of their own; null without any. */
+  function dressAccessories(list) {
+    if (!accessoryList.length || !bodyProfile || !mannequin.geometry.index || (scanMesh && scanMesh.visible)) return null;
+    const mesh = (geo, more) => ({ pos: geo.attributes.position.array, idx: geo.index.array, ...more });
+    const clothes = list.flatMap((om) => [om.front, ...(om.decor ? om.decor.meshes : [])].filter((m) => m.geometry.index).map((m) => mesh(m.geometry, { kind: om.module.kind })));
+    const got = wearAccessories(accessoryList.map((a) => a.id), { profile: bodyProfile, body: mesh(mannequin.geometry, { parts: mannequin.geometry.userData.parts }), clothes });
+    const group = new THREE.Group(); group.name = 'accessories-worn';
+    for (const a of accessoryList) if (got[a.id]) group.add(accessoryMeshes(got[a.id], a.faces, a.design));
+    return group;
+  }
+  function undress(group) { for (const g of group.children.slice()) disposeAccessory(g); if (group.parent) group.parent.remove(group); }
+  /** Put the worn accessories on the stage's figure again (it, its clothes or the list changed). */
+  function wearList() { for (const g of accessoryGroup.children.slice()) undress(g); const g = dressAccessories(outfitMeshes); if (g) accessoryGroup.add(g); dirty = true; }
+  /** What small accessories the figure wears: [{ id, faces, design }], ids of WORN; [] takes them off. Gives the ids that are worn. */
+  function setAccessories(list) {
+    if (disposed) return [];
+    accessoryList = (Array.isArray(list) ? list : []).filter((a, i, all) => a && WORN.includes(a.id) && all.findIndex((b) => b && b.id === a.id) === i).map((a) => ({ id: a.id, faces: a.faces || {}, design: a.design || null }));
+    wearList(); return getAccessories();
+  }
+  function getAccessories() { return accessoryList.map((a) => a.id); }
+
   /**
    * A photograph of one accessory by itself, on warm paper: step 'cut' (its pieces on the offcut), 'sew' (half made) or 'done'.
    * faces: a module's faces, the cloth it is made of; design: a marketplace design whose printed cloth it is. The stage is
    * never touched. Gives {url}, or null.
    */
-  function renderAccessory(id, faces, { size = 600, step = 'done', type = 'image/webp', quality = 0.9, supersample = 2, paper = PAPER, design = null, joined = false } = {}) {
+  function renderAccessory(id, faces, { size = 600, step = 'done', type = 'image/webp', quality = 0.9, supersample = 2, paper, design = null, joined = false, shots = 0 } = {}) {
     if (disposed) return null;
     const made = buildAccessory(id, step, { joined }); if (!made) return null;
     const group = accessoryMeshes(made.parts, faces, design);
-    try { return photographAccessory(THREE, { renderer, env: envRT.texture, group, view: made.view, size, supersample, paper, type, quality }); } finally { disposeAccessory(group); backdrop.setResolution(...renderer.getDrawingBufferSize(new THREE.Vector2()).toArray()); render(); }
+    try { return photographAccessory(THREE, { renderer, env: envRT.texture, group, view: made.view, size, supersample, paper, type, quality, shots }); } finally { disposeAccessory(group); backdrop.setResolution(...renderer.getDrawingBufferSize(new THREE.Vector2()).toArray()); render(); }
   }
 
   /**
@@ -3828,7 +3857,7 @@ export function createPreview(container, opts = {}) {
     if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); }
     for (const g of [mannequin.geometry, skirt.geometry, floorGeo, contactGeo]) g.dispose();
     for (const m of [mannequinMat, scanMat, fabricMat, floorMat, contactMat]) m.dispose();
-    clearOutfitMeshes();
+    clearOutfitMeshes(); accessoryList = []; wearList();
     for (const m of Object.values(trimMats)) m.dispose();
     for (const m of Object.values(outlineMats)) m.dispose();
     joinLineMat.dispose(); joinBeadMat.dispose(); joinBeadGeo.dispose(); glowMat.dispose();
@@ -3883,7 +3912,7 @@ export function createPreview(container, opts = {}) {
     /** True while the pieces are shown apart. */
     get apart() { return apart; },
     renderLookShots, renderPieces, renderHung,
-    renderAccessory,
+    renderAccessory, setAccessories, getAccessories,
     renderSwatch,
     setPose,
     meshHash,

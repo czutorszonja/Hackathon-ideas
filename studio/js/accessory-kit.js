@@ -102,7 +102,7 @@ export function tube(S, { v0 = 0, v1 = S.h, step = 0.5, across = 28, T = 0.3, fl
 }
 
 /** A run of sewing along pts [[x, y, z]...] with the cloth's outside n at each: stitches of `len` cm, `gap` apart. */
-export function stitches(pts, nrms, { len = 0.3, gap = 0.12, r = 0.04, proud = 0.03, mat = "thread", name = "stitches", from = 0, to = Infinity } = {}) {
+export function stitches(pts, nrms, { len = 0.3, gap = 0.12, r = 0.03, proud = 0.012, mat = "thread", name = "stitches", from = 0, to = Infinity } = {}) {
   const part = blank(mat, name), at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + dist(pts[i - 1], pts[i])); const total = min(to, at[at.length - 1]); let k = 0;
   const where = (s) => { while (k > 0 && at[k] > s) k--; while (k < pts.length - 2 && at[k + 1] < s) k++; const t = clamp((s - at[k]) / ((at[k + 1] - at[k]) || 1)); return [pts[k].map((x, d) => mix(x, pts[k + 1][d], t)), unit(nrms[k].map((x, d) => mix(x, nrms[k + 1][d], t)))]; };
   for (let s = from + gap / 2; s + len <= total; s += len + gap) {
