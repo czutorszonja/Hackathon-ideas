@@ -25,11 +25,20 @@ test("models: a provider's own list, without what cannot run the agents", () => 
   assert.deepEqual(google.map((m) => m.name), ["Gemini 3.8 Flash"]);
   const router = M.readList({ data: [
     { id: "anthropic/claude-opus-5.6", name: "Anthropic: Claude Opus 5.6", supported_parameters: ["tools", "reasoning"], reasoning: { supported_efforts: ["max", "xhigh", "high", "medium", "low"] }, architecture: { input_modalities: ["text", "image"] } },
+    { id: "anthropic/claude-opus-5.6:batch", name: "Anthropic: Claude Opus 5.6 (batch)", supported_parameters: ["tools", "reasoning"] },
     { id: "some/no-tools", name: "No tools", supported_parameters: ["temperature"] },
     { id: "some/plain", name: "Plain", supported_parameters: ["tools"] },
   ] }, "openrouter");
   assert.deepEqual(router.map((m) => [m.id, m.efforts.length]), [["anthropic/claude-opus-5.6", 5], ["some/plain", 0]]);
   assert.deepEqual(M.readList("nonsense"), []);
+});
+
+test("a router's models come by maker, each maker's newest among its own", async () => {
+  const { groupModels } = await import("../js/ai-setup.js");
+  const groups = groupModels(["a/one", "b/two", "~a/one-latest"].map((id) => ({ id, name: id.replace("~", "") })), ["b/two"]);
+  assert.deepEqual(groups.map((g) => [g.label, g.models.map((m) => m.id)]), [["Suggested", ["b/two"]], ["All the others", ["a/one", "~a/one-latest"]]]);
+  const more = groupModels(["a/one", "b/two", "~a/one-latest"].map((id) => ({ id, name: id.replace("~", "") })));
+  assert.deepEqual(more.map((g) => [g.label, g.models.length]), [["a", 2], ["b", 1]]);
 });
 
 test("models: before a key, a short known list with the provider's default first", () => {

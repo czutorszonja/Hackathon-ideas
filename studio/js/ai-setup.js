@@ -70,12 +70,14 @@ export function effortWords(id) {
 export function groupModels(models, suggested = []) {
   const first = suggested.map((id) => models.find((m) => m.id === id)).filter(Boolean);
   const rest = models.filter((m) => !first.includes(m));
-  const makers = new Set(rest.map((m) => (m.id.includes("/") && !m.id.startsWith("models/") ? m.id.split("/")[0] : "")));
+  // ("~anthropic/claude-opus-latest" is OpenRouter's name for a maker's newest model)
+  const makerIn = (m) => (m.id.includes("/") && !m.id.startsWith("models/") ? m.id.split("/")[0].replace(/^~/, "") : "");
+  const makers = new Set(rest.map(makerIn));
   if (!first.length && makers.size < 2) return [{ label: "", models: rest }];
   const groups = first.length ? [{ label: "Suggested", models: first }] : [];
   if (makers.size < 2) return rest.length ? [...groups, { label: "All the others", models: rest }] : groups;
   for (const maker of [...makers].sort()) {
-    const list = rest.filter((m) => (m.id.includes("/") && !m.id.startsWith("models/") ? m.id.split("/")[0] : "") === maker);
+    const list = rest.filter((m) => makerIn(m) === maker);
     groups.push({ label: maker || "Others", models: list.sort((a, b) => a.name.localeCompare(b.name)) });
   }
   return groups;

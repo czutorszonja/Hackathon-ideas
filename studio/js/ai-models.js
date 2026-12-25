@@ -94,6 +94,7 @@ export function readModel(item, maker = "") {
   const id = item && typeof item.id === "string" ? item.id.trim() : "";
   if (!id || id.length > 160 || NOT_CHAT.test(id)) return null;
   if (item.active === false || item.lifecycle === "retired") return null;
+  if (/:batch$/.test(id)) return null; // (OpenRouter lists each model's bulk-job copy as well: not for a chat)
   if (maker === "openai" && !/^(gpt-|o\d)/.test(id)) return null;
   if (maker === "openai" && /(codex|-pro\b|chat-latest)/.test(id)) return null;
   if (maker === "google" && !/^(models\/)?gemini-/.test(id)) return null;
