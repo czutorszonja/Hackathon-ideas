@@ -1,6 +1,6 @@
-// Pictures and voice in the chat (ask-panel.js puts them under the message box).
+// Pictures and voice in the chat: two small buttons in the message box.
 //
-// Pictures: up to three, added with "Add a picture", dropped anywhere on the page or pasted. They
+// Pictures: up to three, added with the picture button, dropped anywhere on the page or pasted. They
 // are the page's reference photos (references.js): shrunk here, kept in this tab, and read by the
 // visitor's own AI when it designs (website_start_design). The message itself carries only a short
 // note that they are there, so the site's no-key script never receives a picture.
@@ -21,7 +21,7 @@ export function heard(results) {
 export const speechLanguage = (nav) => [...((nav && nav.languages) || [])].find((l) => /^en\b/i.test(l)) || (nav && nav.language) || "en-GB";
 
 const VOICE_WHY = {
-  "not-allowed": "The microphone is blocked. Allow it for this site in your browser's address bar, then press Speak again.",
+  "not-allowed": "The microphone is blocked. Allow it for this site in your browser's address bar, then press the microphone again.",
   "service-not-allowed": "This browser does not allow voice typing here. Your keyboard's own microphone key works too.",
   "audio-capture": "No microphone was found.",
   network: "Voice typing needs the internet. Try again in a moment.",
@@ -43,20 +43,20 @@ export class ChatTools {
   refs() { return this.page.references.refs; }
   waiting() { return this.refs().filter((r) => !this.sent.has(r.hash)); }
 
-  /** Put the tools under the message box, once. */
+  /** Put the tools in the message box, once: what waits to be sent on top, the buttons below. */
   install(app) {
     const { doc } = this;
     const bar = app.querySelector(".ns-inputbar"), box = doc.getElementById("ns-input"), log = doc.getElementById("ns-msgs");
     if (!bar || !box || doc.getElementById("ask-tools")) return;
     this.box = box;
     this.file = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true, id: "ask-picture-file", "aria-label": "Reference pictures" });
-    this.add = el("button", { type: "button", id: "ask-picture", class: "ask-tool" }, icon("picture"), "Add a picture");
-    this.speak = el("button", { type: "button", id: "ask-voice", class: "ask-tool", "aria-pressed": "false" }, icon("voice"), el("span", { text: "Speak" }));
+    this.add = el("button", { type: "button", id: "ask-picture", class: "ask-tool", title: "Add a picture" }, icon("picture"), el("span", { text: "Add a picture" }));
+    this.speak = el("button", { type: "button", id: "ask-voice", class: "ask-tool", title: "Speak", "aria-pressed": "false" }, icon("voice"), el("span", { text: "Speak" }));
     this.tray = el("ul", { class: "ask-tray", id: "ask-tray", "aria-label": "Pictures for your next message", hidden: true });
     this.live = el("p", { class: "ask-live", id: "ask-live", hidden: true });
     this.note = el("p", { class: "ask-note", id: "ask-note", role: "status" });
     bar.prepend(this.tray, this.live, this.note);
-    bar.append(el("span", { class: "ask-tools", id: "ask-tools" }, this.add, this.speak, this.file));
+    bar.insertBefore(el("span", { class: "ask-tools", id: "ask-tools" }, this.add, this.speak, this.file), bar.querySelector(".ask-ai") || doc.getElementById("ns-send"));
     this.add.addEventListener("click", () => this.file.click());
     this.file.addEventListener("change", () => { this.addFiles([...this.file.files]); this.file.value = ""; });
     this.speak.addEventListener("click", () => (this.speech ? this.stop() : this.listen()));
@@ -87,7 +87,7 @@ export class ChatTools {
     const { vision, refusedKey } = this.page.references;
     if (vision === this.seen) return;
     this.seen = vision;
-    if (vision === "unsupported" && refusedKey) this.say("The AI model you chose cannot read pictures. Choose another under AI setup, or say what you like in them.", true);
+    if (vision === "unsupported" && refusedKey) this.say("The AI model you chose cannot read pictures. Pick another one under the message box, or say what you like in them.", true);
     if (vision === "error") this.say("Your AI could not read the pictures just now. Try again, or say what you like in them.", true);
   }
 
@@ -193,9 +193,9 @@ export class ChatTools {
       this.live.textContent = words;
       box.scrollLeft = box.scrollWidth;
     };
-    rec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") this.say(VOICE_WHY[e.error] || "Voice typing stopped. Press Speak to try again.", true); };
+    rec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") this.say(VOICE_WHY[e.error] || "Voice typing stopped. Press the microphone to try again.", true); };
     rec.onend = () => { if (this.speech === rec) this.stop(); };
-    try { rec.start(); } catch { this.say("Voice typing could not start. Press Speak to try again.", true); return; }
+    try { rec.start(); } catch { this.say("Voice typing could not start. Press the microphone to try again.", true); return; }
     this.speech = rec;
     this.say("Listening. Your browser turns your voice into words; this site never gets the sound.");
     this.live.textContent = before || "Say what you would like to wear…";

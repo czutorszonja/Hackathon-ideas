@@ -1,0 +1,154 @@
+/* The chat itself, the same in the studio, the pop-up, the full page and on a phone: one quiet row
+   on top, the conversation with nothing around it, and one message box that holds everything a
+   message needs (js/ask-panel.js, chat-tools.js, ai-switch.js). fitting.css lays the chat out;
+   this file is what it looks like. */
+
+#assistant, #assistant :is(.ns-msgs, .ask-models, .ask-live, .workshop, .assistant-more) { scrollbar-width: thin; scrollbar-color: #cdb898 transparent; }
+#assistant.ux-sheet[data-open] #agent-app .ns-chat { position: relative; overflow: visible; border: 0; border-radius: 0; background: transparent; }
+
+/* ---------- the row on top: the agents, New chat, the full page ---------- */
+#assistant.ux-sheet[data-open] .panel-head { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+#assistant .panel-head > div:last-child { flex: 1 1 auto; order: -1; }
+/* (in the studio the page says it all: the title is there for a screen reader, and takes no room) */
+:root[data-fitting="studio"] #assistant .panel-head > div:last-child { flex: 0 0 0; margin-right: -16px; }
+#assistant .panel-head h2 { width: fit-content; }
+#assistant .chat-return { display: none; }
+#assistant .chat-garment { color: var(--ink-2); font-size: .92rem; }
+#assistant .panel-head :is(#agents-open, #ns-newchat) {
+  flex: none; display: inline-flex; align-items: center; gap: .55em; width: auto; min-height: 40px; margin: 0; padding: 0; border: 0 !important; border-radius: 0; background: none !important;
+  color: var(--ink-2) !important; font: 600 .9rem/1.2 var(--font); white-space: nowrap; cursor: pointer;
+}
+#assistant .panel-head :is(#agents-open, #ns-newchat):hover, #assistant .panel-head #agents-open[aria-expanded="true"] { color: var(--wine) !important; text-decoration: underline; text-underline-offset: .25em; }
+#assistant .panel-head :is(#agents-open, #ns-newchat, #focus-chat):focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+#agents-open { order: 0; margin-right: auto !important; }
+#agents-open[hidden], #assistant:not([data-talking]) #ns-newchat { display: none !important; }
+#agents-open > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #a99a8b; }
+#ns-newchat { order: 1; }
+#ns-newchat:disabled { opacity: .5; cursor: default; }
+#focus-chat {
+  order: 2; display: inline-flex; align-items: center; gap: .48rem; min-height: 44px;
+  font-size: .91rem; font-weight: 600; color: var(--ink-2); text-decoration: none;
+}
+#focus-chat:hover { color: var(--wine); }
+
+/* ---------- the conversation ---------- */
+#assistant #agent-app .ns-msgs { flex: 1 1 auto; padding: 4px 6px 16px 0; gap: 16px; }
+#assistant #agent-app .ns-msg.bot:not(.ns-consent, .ns-private-note) { max-width: min(100%, 62ch); padding: 0; background: none; }
+#assistant #agent-app .ns-msg.user { max-width: min(85%, 52ch); padding: 10px 14px; border-radius: 2px; background: #efdfc6; color: var(--ink); }
+/* the greeting: the question first, then what to do about it */
+.ask-hello { display: grid; gap: 8px; white-space: normal !important; }
+.ask-hello > :first-child { color: #61242c; font: 400 1.5rem/1.2 pattern, Georgia, serif; letter-spacing: -.02em; }
+.ask-hello > * { margin: 0; }
+:root[data-fitting="page"] .ask-hello { margin-top: 20px; }
+.ask-hello > :last-child:not(:first-child) { color: var(--ink-2); font-size: .88rem; line-height: 1.45; }
+
+/* things to try: under the greeting, gone with the first message */
+#assistant:not([data-talking]) #agent-app .ns-msgs { flex: 0 1 auto; }
+#assistant #agent-app .ask-try { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 520px; padding: 4px 0 14px; }
+#assistant[data-talking] #agent-app .ask-try { display: none; }
+#assistant #agent-app .ask-try__chip {
+  min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 0; background: var(--surface-2);
+  color: var(--ink); font: 500 .9rem/1.25 var(--font); text-align: left; white-space: normal;
+}
+#assistant #agent-app .ask-try__chip:hover { border-color: var(--wine); color: var(--wine); }
+/* the first questions in the pop-up; a whole look for an empty mannequin; changes once it is dressed */
+:root[data-fitting="pop"] #assistant #agent-app .ask-try__chip:not(.is-help), :root:not([data-fitting="pop"]) #assistant #agent-app .ask-try__chip.is-help { display: none; }
+:root[data-bare] #assistant #agent-app .ask-try__chip:not(.is-start, .is-help), :root:not([data-bare]) #assistant #agent-app .ask-try__chip.is-start { display: none; }
+
+/* ---------- the message box: the words, then picture, voice, the AI and Send ---------- */
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar {
+  position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: auto 0 0; padding: 6px;
+  border: 1px solid var(--line-strong); background: var(--surface-2);
+}
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar:focus-within { border-color: var(--wine); }
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar:has(#ns-input:focus-visible) { box-shadow: 0 0 0 1px var(--wine); }
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar #ns-input {
+  flex: 0 0 100%; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; background: none; box-shadow: none !important; outline: none; font-size: 1rem;
+}
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar #ns-send { flex: none; min-height: 40px; padding: 0 18px; box-shadow: none; }
+.ask-tools { flex: none; display: flex; }
+#assistant #agent-app .ns-inputbar .ask-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 0;
+  background: none; color: var(--ink-2); box-shadow: none; font: 600 .88rem/1 var(--font);
+}
+#assistant #agent-app .ns-inputbar .ask-tool:hover { color: var(--wine); }
+#assistant #agent-app .ns-inputbar .ask-tool > svg { width: 20px; height: 20px; }
+#assistant #agent-app .ns-inputbar .ask-tool:not([aria-pressed="true"]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#assistant #agent-app .ns-inputbar .ask-tool[aria-pressed="true"] { padding-inline: 10px; color: var(--wine); }
+#assistant #agent-app .ns-inputbar :is(.ask-tool, .ask-ai__open, .ask-ai__set, .ask-models button, .ask-models select, .ask-models a):focus-visible { outline: 2px solid var(--wine); outline-offset: -2px; }
+
+/* what waits to be sent stands above the words */
+.ask-tray { flex: 0 0 100%; display: flex; gap: 10px; margin: 0; padding: 8px 8px 4px; list-style: none; }
+.ask-tray[hidden], .ask-live[hidden], .ask-note:empty, .ask-drop[hidden] { display: none; }
+.ask-tray li { position: relative; }
+.ask-tray img, .ask-sent img { display: block; object-fit: cover; border: 1px solid var(--line-strong); }
+#assistant #agent-app .ns-inputbar .ask-tray button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface-2); color: var(--ink); box-shadow: none; font: 600 1rem/1 var(--font); }
+.ask-live { flex: 0 0 100%; max-height: 5.6em; margin: 0; padding: 4px 8px 0; box-sizing: border-box; overflow: auto; color: var(--ink); line-height: 1.4; }
+.ns-inputbar > .ask-note { flex: 0 0 100%; margin: 0; padding: 4px 8px 0; box-sizing: border-box; color: var(--ink-2); font-size: .85rem; line-height: 1.35; }
+.ns-inputbar > .ask-note.bad { color: var(--warn); }
+.ask-sent { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ask-sent img { width: 72px; height: 72px; }
+
+/* which AI answers (js/ai-switch.js): its name in the box, the choice in a small menu over the chat */
+.ask-ai { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; }
+.ask-ai [hidden] { display: none !important; }
+#assistant #agent-app .ns-inputbar .ask-ai__open {
+  min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 0;
+  background: none; color: var(--ink-2); box-shadow: none; font: 600 .86rem/1.2 var(--font);
+}
+#assistant #agent-app .ns-inputbar .ask-ai__open:is(:hover, [aria-expanded="true"]) { color: var(--wine); }
+.ask-ai__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-ai__open::after { content: ""; flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.ask-ai__open[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
+.ask-ai__set { display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px; color: var(--ink-2); font-size: .86rem; font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+.ask-ai__set:hover { color: var(--wine); }
+.ask-models {
+  position: absolute; z-index: 4; right: -1px; bottom: calc(100% + 6px); box-sizing: border-box; width: min(100% + 2px, 340px); overflow: auto; padding: 12px;
+  display: grid; gap: 6px; border: 1px solid var(--line-strong); background: #fffdf6; box-shadow: 0 14px 40px -14px #34190466;
+}
+.ask-models[hidden] { display: none; }
+#assistant #agent-app .ask-models__h { margin: 0; color: var(--ink-2); font: 600 .82rem/1.4 var(--font); }
+#assistant #agent-app .ask-models > .ask-models__h:not(:first-child) { margin-top: 8px; }
+.ask-models__list { display: grid; }
+#assistant #agent-app .ns-inputbar .ask-models__one {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 0;
+  background: none; color: var(--ink); box-shadow: none; font: 500 .94rem/1.25 var(--font); text-align: left; white-space: normal; overflow-wrap: anywhere;
+}
+.ask-models__one > b { font-weight: inherit; }
+.ask-models__one > small { flex: none; max-width: 50%; color: var(--ink-2); font-size: .82rem; }
+#assistant #agent-app .ns-inputbar .ask-models__one:hover { background: var(--ground-2); }
+#assistant #agent-app .ns-inputbar .ask-models__one[aria-pressed="true"] { background: var(--ground-2); font-weight: 600; }
+.ask-models__one[aria-pressed="true"]::after { content: ""; flex: none; width: 6px; height: 11px; margin-right: 4px; border: solid var(--wine); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+#assistant #agent-app .ask-models select { width: 100%; min-height: 42px; padding: 6px 10px; border-radius: 0; font: 500 .92rem/1.2 var(--font); }
+.ask-models__set { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; color: var(--wine); font-size: .88rem; font-weight: 600; text-underline-offset: 3px; }
+
+/* ---------- what it can do and what it sends: one small line, opened over the chat ---------- */
+#assistant.ux-sheet[data-open] .assistant-more { order: 5; }
+#assistant.ux-sheet[data-open] .assistant-more > summary { min-height: 28px; padding: 0; color: var(--ink-2); font-size: .84rem; }
+#assistant .assistant-more > summary > .more__hint { text-decoration: none; color: inherit; }
+#assistant.ux-sheet[data-open]:has(.assistant-more[open]) { padding-bottom: 52px; }
+:root[data-fitting="page"] #assistant.ux-sheet[data-open]:has(.assistant-more[open]) { padding-bottom: 58px; }
+@media (max-width: 660px) { :root[data-fitting="page"] #assistant.ux-sheet[data-open]:has(.assistant-more[open]) { padding-bottom: 48px; } }
+#assistant.ux-sheet[data-open] .assistant-more[open] {
+  position: absolute; z-index: 4; left: 0; right: var(--agents); bottom: 0; box-sizing: border-box; max-height: min(100%, 560px); overflow: auto; margin: 0; padding: 0 30px 20px;
+  border-top: 1px solid var(--line-strong); background: #fffdf6; box-shadow: 0 -14px 40px -20px #34190466;
+}
+#assistant.ux-sheet[data-open] .assistant-more[open] > summary { position: sticky; top: 0; min-height: 48px; background: inherit; color: var(--ink); font-weight: 600; }
+#assistant .assistant-more > p { max-width: 68ch; }
+#assistant .assistant-more h3 { margin: 0 0 6px; color: var(--ink); font: 600 .95rem/1.3 var(--font); letter-spacing: normal; text-transform: none; }
+.can-do { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px 32px; max-width: 68ch; margin: 0 0 18px; }
+.can-do ul { display: grid; gap: 4px; margin: 0; padding: 0 0 0 1.1em; color: var(--ink-2); font-size: .88rem; line-height: 1.45; }
+
+@media (max-width: 599px) {
+  .ask-hello { gap: 5px; }
+  .ask-hello > :first-child { font-size: 1.3rem; }
+  .ask-hello > :last-child:not(:first-child) { font-size: .84rem; line-height: 1.4; }
+  #assistant:not([data-talking]) #agent-app .ns-msgs { padding-bottom: 8px; }
+  #assistant #agent-app .ask-try { gap: 6px; padding-bottom: 8px; }
+  #assistant #agent-app .ask-try__chip { padding: 3px 10px; font-size: .86rem; line-height: 1.2; }
+  #assistant.ux-sheet[data-open] .assistant-more[open] { padding-inline: 16px; }
+}
+@media (max-width: 1023px) {
+  /* a picture, a voice line or a question from the assistant needs the room: the suggestions wait */
+  #assistant.ux-sheet[data-open] #agent-app:has(:is(.ask-tray, .ask-live):not([hidden]), .ns-consent-actions button) .ask-try { display: none; }
+}

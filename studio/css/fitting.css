@@ -74,22 +74,12 @@
 /* the tab above it already says Chat, so the studio keeps the heading for screen readers only */
 :root[data-fitting="studio"] #assistant #assistant-heading, :root[data-fitting="studio"] #focus-chat span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :root[data-fitting="studio"] #focus-chat { width: 40px; min-height: 40px; justify-content: center; }
-:root[data-fitting="studio"] #assistant .assistant-more { order: 5; }
-:root[data-fitting="studio"] #assistant .assistant-more > summary { min-height: 32px; font-size: .88rem; }
 @media (min-width: 1024px) {
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { top: var(--bar); width: var(--side); padding: calc(var(--tabs) + 12px) calc(var(--agents) + 24px) 14px 30px; gap: 10px; }
-  :root[data-fitting="studio"] #assistant #agent-app .ns-chat { border: 0; background: transparent; }
-  :root[data-fitting="studio"] #assistant #agent-app .ns-msg { max-width: min(88%, 60ch); font-size: 1rem; line-height: 1.52; }
+  :root[data-fitting="studio"] #assistant #agent-app .ns-msg { font-size: 1rem; line-height: 1.52; }
 }
 
 /* your agents at work: a panel to the right of the chat, or over the chat on a smaller screen */
-#agents-open {
-  display: inline-flex; align-items: center; gap: .55em; min-height: 40px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink);
-  font: 600 .92rem/1.2 var(--font); white-space: nowrap; cursor: pointer;
-}
-#agents-open:hover, #agents-open[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
-#agents-open:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
-#agents-open > i { width: 8px; height: 8px; border-radius: 50%; background: #a99a8b; }
 #agents-open[data-busy] > i, .workshop__who li[data-busy]::before { background: #3d8b4f; animation: agents-beat 1s ease-in-out infinite alternate; }
 @keyframes agents-beat { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #agents-open[data-busy] > i, .workshop__who li[data-busy]::before { animation: none; } }
@@ -123,19 +113,8 @@
 .workshop__log li { padding-left: 20px; background: 0 .3em/12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238e735a' stroke-width='1.6'%3E%3Cpath d='m1.5 6.5 3 3 6-7'/%3E%3C/svg%3E"); }
 .workshop__key { font-size: .85rem; color: var(--ink-2); }
 
-/* ---------- the chat's own furniture, in every layout ---------- */
-#assistant.ux-sheet[data-open] .panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
-#assistant .panel-head > div:last-child { flex: 1 1 auto; order: -1; }
-#agents-open { order: 0; margin-left: auto; }
-#focus-chat {
-  order: 1; display: inline-flex; align-items: center; gap: .48rem; min-height: 44px;
-  font-size: .91rem; font-weight: 600; color: var(--wine); text-decoration: underline; text-underline-offset: .23em;
-}
-#assistant .panel-head { position: relative; }
-#assistant .panel-head h2 { width: fit-content; }
-#assistant .chat-return { display: none; }
-#assistant .chat-garment { color: var(--ink-2); font-size: .92rem; }
-#focus-chat:focus-visible, #return-fitting:focus-visible, #see-create:focus-visible, .studio-tabs a:focus-visible { outline: 2px solid #782621; outline-offset: -3px; }
+/* ---------- in every layout (what the chat looks like: css/chat.css) ---------- */
+#return-fitting:focus-visible, #see-create:focus-visible, .studio-tabs a:focus-visible { outline: 2px solid #782621; outline-offset: -3px; }
 /* the AI model settings have their own page (ai.html). They show here only when a key is asked for */
 #assistant #agent-app details.ns-settings:not([open]) { display: none; }
 
@@ -145,6 +124,7 @@
     inset: auto 22px 22px auto; width: 408px; height: min(640px, calc(100svh - var(--bar) - 44px)); max-height: none; padding: 16px 18px;
     display: flex; flex-direction: column; border: 1px solid #b69877; border-radius: 0; box-shadow: 0 18px 50px -14px #34190466; background: var(--ground);
   }
+  :root[data-fitting="pop"] #assistant.ux-sheet[data-open]::before { margin-inline: -18px; } /* (its padding: no sideways scroll) */
 }
 :root[data-fitting="pop"] #assistant #workshop { display: none; }
 :root[data-fitting="pop"] #assistant.ux-sheet[data-open] .panel-head { padding-right: 84px; }
@@ -169,18 +149,9 @@
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { height: var(--sheet-height); padding: 14px 14px 10px; border-left: 0; border-top: 1px solid var(--line); border-radius: 0; gap: 6px; }
   :root[data-fitting="studio"] #assistant .assistant-more { display: none; }
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] .panel-head { min-height: 0; flex-wrap: nowrap; }
-  #agents-open { min-height: 36px; padding: 0 10px; font-size: .88rem; }
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #agent-app { min-height: 0; }
-  :root[data-fitting] #assistant #agent-app .ask-try { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 28px; }
-}
-@media (max-width: 1023px) {
-  /* a picture or a voice line needs the room: the suggestions wait */
-  #assistant.ux-sheet[data-open] #agent-app:has(:is(.ask-tray, .ask-live):not([hidden])) :is(.ask-try, .ask-ai, #ns-newchat) { display: none !important; }
 }
 @media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } }
-@media (max-width: 1023px) {
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open]:has(.ns-consent-actions button) :is(.ask-try, .ask-ai, #ns-newchat) { display: none !important; }
-}
 @media (max-width: 1023px) and (max-height: 700px) { :root[data-studio="chat"] { --sheet-height: 58svh; } }
 @media (max-height: 450px) and (max-width: 1023px) {
   :root[data-studio="chat"] { --sheet-height: calc(100dvh - var(--bar) - 44px); }
@@ -208,53 +179,15 @@
 }
 #return-fitting, #assistant .chat-return a { font: inherit; color: var(--wine); text-underline-offset: .2em; }
 #return-fitting { background: none; padding: 0; border: 0; min-height: 44px; cursor: pointer; }
-:root[data-fitting="page"] #assistant .assistant-more > summary { min-height: 32px; padding: 0; }
-:root[data-fitting="page"] #assistant #agent-app .ns-msg { max-width: min(86%, 63ch); padding: 14px 18px; font-size: 1rem; line-height: 1.52; }
-:root[data-fitting="page"] #agent-app .ns-msgs { padding: 20px; gap: 16px; }
-:root[data-fitting="page"] #assistant .ns-inputbar { padding: 12px; }
-:root[data-fitting="page"] #assistant #agent-app #ns-input { padding-inline: 14px; min-height: 48px; font-size: 1rem; }
+:root[data-fitting="page"] #assistant #agent-app .ns-msg { font-size: 1rem; line-height: 1.52; }
 @media (max-width: 660px) {
   :root[data-current-view="chat"] .masthead-inner { padding-inline: 16px; }
   :root[data-fitting="page"] #assistant.ux-sheet[data-open] { padding: 12px 14px max(env(safe-area-inset-bottom), 8px); gap: 6px; }
   :root[data-fitting="page"] #assistant .chat-return { right: 16px; gap: 14px; font-size: .87rem; }
   :root[data-fitting="page"] #assistant .chat-return a { display: none; }
-  :root[data-fitting="page"] #assistant #agent-app .ns-msgs { padding: 10px; }
-  :root[data-fitting="page"] #assistant #agent-app .ns-msg { font-size: .95rem; padding: 10px 12px; max-width: 95%; }
 }
 
-/* pictures and voice: under the message box, with what waits to be sent above it */
-#assistant.ux-sheet[data-open] #agent-app .ns-inputbar { flex-wrap: wrap; }
-.ask-tools { flex: 0 0 100%; display: flex; gap: 8px; }
-#assistant #agent-app .ns-inputbar .ask-tool {
-  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong) !important; border-radius: 0;
-  background: var(--surface-2) !important; color: var(--ink) !important; font: 500 .88rem/1 var(--font);
-}
-#assistant #agent-app .ns-inputbar .ask-tool:hover { border-color: var(--ink) !important; }
-#assistant #agent-app .ns-inputbar .ask-tool[aria-pressed="true"] { border-color: var(--wine) !important; color: var(--wine) !important; }
-.ask-tray { flex: 0 0 100%; display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.ask-tray[hidden], .ask-live[hidden], .ask-note:empty, .ask-drop[hidden] { display: none; }
-.ask-tray li { position: relative; }
-.ask-tray img, .ask-sent img { display: block; object-fit: cover; border: 1px solid var(--line-strong); }
-#assistant #agent-app .ns-inputbar .ask-tray button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; min-height: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface-2) !important; color: var(--ink) !important; font: 500 1.1rem/1 var(--font); }
-.ask-live { flex: 0 0 100%; max-height: 5.6em; margin: 0; overflow: auto; color: var(--ink); line-height: 1.4; }
-.ask-note { flex: 0 0 100%; margin: 0; color: var(--ink-2); font-size: .85rem; line-height: 1.35; }
-.ask-note.bad { color: var(--warn); }
-.ask-sent { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.ask-sent img { width: 72px; height: 72px; }
 .ask-drop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; margin: 0; border: 2px dashed var(--wine); background: color-mix(in srgb, var(--ground) 92%, transparent); color: var(--wine); font: 400 1.4rem/1.2 pattern, Georgia, serif; }
-
-/* the row over the message box: the AI in use left, New chat right; the box itself gets the width */
-#assistant #agent-app .ns-inputbar { position: relative; flex-shrink: 0; }
-#assistant.ux-sheet[data-open] #agent-app .ask-ai { min-height: 40px; padding: 0 96px 0 10px; align-items: center; }
-#assistant.ux-sheet[data-open] #agent-app .ask-try { flex-wrap: nowrap; overflow-x: auto; }
-#assistant.ux-sheet #agent-app #ns-newchat {
-  position: absolute; right: 8px; top: auto; bottom: 100%; width: auto; min-height: 40px; height: 40px; margin: 0; padding: 0 4px; border: 0 !important; background: none !important;
-  color: var(--ink) !important; font: 600 .85rem/1 var(--font); text-decoration: underline; text-underline-offset: 3px;
-}
-#assistant #agent-app .ask-try__chip { flex: none; border-radius: 0; }
-/* the first questions in the pop-up; a whole look for an empty mannequin; changes once it is dressed */
-:root[data-fitting="pop"] #assistant .ask-try__chip:not(.is-help), :root:not([data-fitting="pop"]) #assistant .ask-try__chip.is-help { display: none; }
-:root[data-bare] #assistant .ask-try__chip:not(.is-start, .is-help), :root:not([data-bare]) #assistant .ask-try__chip.is-start { display: none; }
 
 /* designs found, as cards with their pictures */
 #agent-app .ns-w-choice[data-pictured] { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-content: center; text-align: left; padding: 8px 12px 8px 8px; }

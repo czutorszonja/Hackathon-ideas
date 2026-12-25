@@ -28,6 +28,8 @@ import { ANSWERS, CARE, MEANS, NEEDS, NOT_MADE, OWN_CLOTH, PRICES, PRICES_ALL, R
 export const MODEL = "szugar-no-key-script";
 
 export const NOTE = "(No AI key, so a small script on this site chose these steps.)";
+/** A long answer reads in short paragraphs: what was done, what to know about it, what to do next. */
+const airy = (text) => (text.length < 220 ? text : text.split("\n\n").map((p) => (/^- /m.test(p) ? p : p.replace(/(?<=[.”?]) (?=(?:The pattern is drafted|To change (?:it|them), try|Change any part|Now ask for|Drawn on the figure only|Every piece uses the same zips)\b)/g, "\n\n"))).join("\n\n"));
 
 const HELP = "Without an AI key I can follow simple requests, such as “make the top emerald”, “I’d like trousers”, “something for a wedding”, “I’m a size 14” or “how much cloth do I need?”. Say “help” for more.";
 
@@ -1360,7 +1362,7 @@ function* front(steps, talk, text, buttons = false) {
     * market(s) {
       const r = take(yield ["website_set_preview", { page: "marketplace" }]);
       if (failed(r)) return said(r);
-      return s.query ? yield* search({ query: s.query, page: 1, garment: true, lead: `This is the marketplace, with the closest matches first.${/\b(?:dress(?:es)?|gowns?)\b/.test(s.query) ? " A dress here is a top and a skirt that zip together." : ""}` }) : ANSWERS["page-marketplace"];
+      return yield* search({ query: s.query || "designs", page: 1, garment: true, lead: s.query ? `This is the marketplace, with the closest matches first.${/\b(?:dress(?:es)?|gowns?)\b/.test(s.query) ? " A dress here is a top and a skirt that zip together." : ""}` : `This is the marketplace: ${pieces.length} designs to zip onto what you wear. Here are three to start with.` });
     },
 
     * view(s) {
@@ -1679,7 +1681,7 @@ function* front(steps, talk, text, buttons = false) {
   const out = lines.join(lines.some((l) => l.includes("\n")) ? "\n\n" : " ").replace(/ · base\b/g, "").replace(/ · extension\b/g, " zip-on part");
   const quiet = steps.every((s) => ["answer", "ok", "which"].includes(s.do)) || talk.noted || /no AI key used\.$/.test(out);
   if (!out.trim()) return "That step gave no answer. Please ask again.";
-  return quiet ? out : `${out} ${NOTE}`;
+  return quiet ? airy(out) : `${airy(out)}\n\n${NOTE}`;
 }
 
 const m0 = (id) => String(id).replace(/-zip$/, "");

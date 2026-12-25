@@ -44,7 +44,7 @@
 //
 // A message with a key or a password in it is kept back before any send (keepKeyBack).
 import { KEY_REPLY, typedKey, withoutKeys } from "./key-shape.js";
-import { EFFORTS } from "./ai-models.js";
+import { AiSwitch } from "./ai-switch.js";
 import { EFFORT_REFUSED, activeEffort, effortOf, installEffort, useEffort } from "./provider-bridge.js";
 
 /** The line above the provider settings when someone sends without a provider (4B owns the words). */
@@ -58,8 +58,8 @@ export const NOKEY_IN_USE = "In use: this site's no-key script (not an AI model)
 /** The disclosure that holds the agent cards and the developer items. */
 export const CONNECTED_SITES = "Connected sites";
 /**
- * Three things to try, shown above the message box: each puts its sentence in the box (it never
- * sends), so a visitor sees what the assistant does with the puzzle before typing.
+ * Things to try, under the greeting until the first message: each puts its sentence in the box
+ * (with no key it sends it), so a visitor sees what the assistant does before typing.
  */
 /** The same row while the mannequin is empty (fitting.js sets html[data-bare]): a whole look to start from. */
 export const START_LINES = Object.freeze(["Something for a summer wedding", "Design me a party dress", "I’m a UK 16 with bigger hips", "Surprise me"]);
@@ -302,7 +302,7 @@ export class AskPanel {
   async loadSetupReader() {
     if (this.setupNow) return;
     try {
-      const byok = await import("../runtime/byok.js");
+      const byok = this.byok = await import("../runtime/byok.js");
       this.setupNow = () => byok.loadTabByokSetup(byok.getSelectedByokProfile());
       this.selectedId = () => (byok.getSelectedByokProfile() || {}).id || "";
     } catch {
@@ -320,7 +320,7 @@ export class AskPanel {
     if (typeof win.fetch !== "function" || this.effortOn) return;
     this.effortOn = true;
     installEffort({ win, setup: () => (this.setupNow ? this.setupNow() : null), effort: () => activeEffort({ selectedId: this.selectedId ? this.selectedId() : "" }) });
-    doc.addEventListener(EFFORT_REFUSED, () => this.bubble("bot ask-note", "This model did not take the effort you chose, so it answers at its own setting. You can change both in Your AI setups."));
+    doc.addEventListener(EFFORT_REFUSED, () => this.bubble("bot ask-note", "This model did not take the effort you chose, so it answers at its own setting. You can change both beside Send."));
   }
 
   /** Open the Ask sheet (through ux.js, which owns focus and Esc). */
@@ -466,6 +466,7 @@ export class AskPanel {
     if (old && !old.querySelector("[data-ns-slot]")) old.hidden = true;
     this.addTryLines(app);
     this.addModelPicker(app);
+    this.tidyHead();
     this.markForCheck();
     this.watchSends(app);
     this.watchChat(app);
@@ -503,39 +504,36 @@ export class AskPanel {
   }
 
   /**
-   * The AI picker above the chat's input: the saved AI setups (ai.html keeps them), the one in
-   * use chosen. Choosing another applies it as the runtime's own Saved setup and Save and start
-   * do (the page reloads with it; the outfit stays in this tab). With none saved, a link to set
-   * one up. Idempotent; refreshed at each arrange.
+   * The model button in the message box (ai-switch.js): another model answers from the next
+   * message on, another saved setup is applied by useProfile. With no setup, a link to make one.
    */
   addModelPicker(app) {
-    const { doc } = this;
     const bar = app.querySelector(".ns-inputbar");
-    if (!bar || !bar.parentNode) return;
-    let row = app.querySelector(".ask-ai");
-    if (!row) {
-      row = doc.createElement("div");
-      row.className = "ask-ai";
-      row.innerHTML = `<label class="ask-ai__l" for="ask-ai-pick">AI</label><select id="ask-ai-pick" class="ask-ai__pick"></select><a class="ask-ai__set" href="ai.html">Your AI setups</a>`;
-      bar.parentNode.insertBefore(row, bar);
-      row.querySelector("select").addEventListener("change", (e) => this.useProfile(e.target.value));
-    }
-    const pick = row.querySelector("select");
-    const rt = doc.getElementById("ns-profile");
-    const opts = rt ? [...rt.options].filter((o) => o.value) : [];
-    pick.innerHTML = "";
-    for (const o of opts) {
-      const opt = doc.createElement("option");
-      opt.value = o.value;
-      const effort = EFFORTS.find((e) => e.id && e.id === effortOf(o.value));
-      opt.textContent = effort ? o.textContent.replace(/\)$/, `, ${effort.name.split(":")[0].toLowerCase()} effort)`) : o.textContent;
-      pick.append(opt);
-    }
-    const none = !opts.length;
-    pick.hidden = none;
-    row.querySelector(".ask-ai__l").hidden = none;
-    row.querySelector(".ask-ai__set").textContent = none ? "Set up your AI" : "Your AI setups";
-    if (!none) pick.value = rt.value && opts.some((o) => o.value === rt.value) ? rt.value : opts[0].value;
+    if (this.aiSwitch || !bar || !this.byok || !this.engine) return;
+    this.aiSwitch = new AiSwitch({ engine: this.engine, byok: this.byok, win: this.win, useSetup: (id) => this.useProfile(id), say: (text) => this.tools?.say(text) });
+    this.aiSwitch.install(bar);
+  }
+
+  /**
+   * The head of the chat keeps three quiet things in one row: the agents, New chat (once there is
+   * something to clear) and the full page. New chat is the runtime's own button, moved here.
+   * The "What it can do" sheet closes on a press outside it and on Esc.
+   */
+  tidyHead() {
+    const { doc } = this;
+    const fresh = doc.getElementById("ns-newchat"), full = doc.getElementById("focus-chat");
+    if (fresh && full && fresh.parentNode !== full.parentNode) full.before(fresh);
+    const more = doc.querySelector("#assistant .assistant-more");
+    if (!more || more.dataset.tidy) return;
+    more.dataset.tidy = "on";
+    doc.addEventListener("pointerdown", (e) => { if (more.open && !more.contains(e.target)) more.open = false; });
+    this.win.addEventListener("keydown", (e) => { // before js/ux.js, which closes the whole chat
+      if (e.key !== "Escape" || !more.open || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      more.open = false;
+      more.querySelector("summary").focus();
+    }, true);
   }
 
   /** Use a saved AI setup: the runtime's Saved setup takes it, then its Save and start. */

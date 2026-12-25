@@ -97,7 +97,7 @@ test("the visitor's own AI cannot read pictures: said once in the chat; without 
   const now = (vision, refusedKey = null) => { page.references = { vision, refusedKey }; tools.sayVision(); };
   now("unsupported"); assert.deepEqual(tools.said, []);
   now("ok"); now("unsupported", "k"); now("unsupported", "k");
-  assert.deepEqual(tools.said, ["The AI model you chose cannot read pictures. Choose another under AI setup, or say what you like in them."]);
+  assert.deepEqual(tools.said, ["The AI model you chose cannot read pictures. Pick another one under the message box, or say what you like in them."]);
   now("error"); assert.match(tools.said[1], /^Your AI could not read the pictures just now\./);
 });
 

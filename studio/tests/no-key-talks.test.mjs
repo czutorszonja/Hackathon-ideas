@@ -340,7 +340,7 @@ const FROM_EMPTY = {
     // the founder's own first message (25 Dec 2026): the size AND the wish are answered, and the talk goes on from the design
     ["I'm UK 14, I like collourful, hippie clothes that makes me feel like a sun goddes, but it is winter, so i want it to be warm or layered. potentially something i can also wear during the summer, if i detach the length", /./, /skirt|trousers|dress/i],
     ["I'm UK 14, I like collourful, hippie clothes, but it is winter, so i want it to be warm >> make it shorter", /./, /skirt|Mini|Shorts/i],
-    ["I'm a UK 16 with bigger hips >> design me a dress", /falls clear of the hips.*drafted to your figure/, /skirt|trousers/],
+    ["I'm a UK 16 with bigger hips >> design me a dress", /falls clear of the hips.*drafted to your figure/s, /skirt|trousers/],
   ],
   "the best matching pieces keep what the visitor chose": [
     ["the Vow bodice >> find me the best matching pieces", /^To go with your Vow bodice: /, /Vow bodice=.*\+ .*\+ /],
@@ -418,10 +418,13 @@ test("no key: \"I'm looking for…\" asks create or marketplace, and each answer
     assert.match(chat.wearing(), /skirt · base=/i, answer);
   }
   // "I want to see what's available in the marketplace" goes there; a size and a style are built at once, as before
-  for (const [words, options] of [["I want to see what's available in the marketplace", null], ["what skirts are in the marketplace?", /skirt/i]]) {
-    const out = await new NoKeyChat({ bare: true }).say(words);
+  for (const [words, options] of [["I want to see what's available in the marketplace", /.+ \| .+ \| /], ["what skirts are in the marketplace?", /skirt/i]]) {
+    const chat = new NoKeyChat({ bare: true }), out = await chat.say(words), shown = out.options.join(" | ");
     assert.deepEqual(pages(out), ["marketplace"], words);
-    if (options) assert.match(out.options.join(" | "), options, words);
+    assert.match(shown, options, words);
+    // "next" goes on from what was shown
+    const next = (await chat.say("next")).options.join(" | ");
+    assert.match(next, options, `${words} >> next`); assert.notEqual(next, shown, words);
   }
   const sized = new NoKeyChat({ bare: true }), out = await sized.say("I'm UK 14, looking for a hippie skirt");
   assert.doesNotMatch(out.reply, /create your own, or/); assert.match(sized.wearing(), /skirt · base=/i);

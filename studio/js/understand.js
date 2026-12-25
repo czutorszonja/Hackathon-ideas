@@ -883,6 +883,7 @@ const ABOUT = [
   ["broken", /^(?!(?:(?:hi|hello|hey|so|ok|and)[, ]+)?(?:how|did|does)\b).*\b(?:that|this|it|nothing|chat|page|button|figure|site) ?(?:didn't|doesn't|does not|did not|isn't|is not|has|is|'s)? ?(?:do anything|work(?:ing)?|chang(?:e|ed)|load(?:ing)?|happen(?:ed|ing)?|show(?:ing)?(?: up)?|broken|stuck|frozen|blank|crashed|wrong)$|\b(?:not working|error|bug|glitch)\b|\bi can't see (?:it|anything|the \w+)$/],
   ["grumble", /^(?:you(?:'re| are)|this is|that's|it's|that is|it is) (?:a |an |so |really |very |just |totally )*(?:stupid|useless|rubbish|crap|bad|awful|terrible|dumb|annoying|horrible|slow|confusing|garbage|trash|nonsense|waste of time)\b/],
   ["chat", /\b(?:tell me a (?:joke|story)|sing|i love you|marry me|how are you|how old are you|what(?:'s| is) your name|do you have a name|are you (?:ok|happy|single)|what's up|how's it going)\b/],
+  ["limits", /^(?:so |and |ok )?what (?:(?:can't|cannot|won't|don't|can|are|do) )(?:you|it|the (?:ai|agents?|assistant))(?: (?:not|unable|not able|not allowed|allowed|n't))?(?: to)?(?: do| help with| make| answer)?$(?<!^(?:so |and |ok )?what (?:can|do) (?:you|it|the \w+)(?: do| help with| make| answer)?)|\b(?:your|its|the ai's) (?:limits?|limitations|restrictions|rules)\b/],
   ["audience", /\bwho (?:is|are) (?:this|it|these|they|the clothes) for\b|\bwho (?:wears|would wear|can wear)\b/],
   ["returns", /\b(?:return|refund|exchange|send back) (?:it|this|them|these|that|something|an? \w+|for)\b|\b(?:returns?|refunds?|exchanges?)\b.*\?*$|\bsend (?:it|them|this) back\b/],
   ["ai", /\b(?:where|do you|is|are|will)\b.*\bmy (?:api |ai )?key\b/],
@@ -922,7 +923,20 @@ const ABOUT = [
   ["how", /\bhow (?:does|do|to|can)\b(?!.*\b(?:turn|rotate|zoom)\b).*\b(?:this|it|you|i|site|website|work|use|start|begin)\b|\b(?:what (?:do i do|now|next)|now what)\b|\bget started\b|\bwhere do i start\b|^does (?:this|it|the site) work$/],
   ["help", /\bhelp\b|\bwhat (?:can|could|do) (?:you|i) (?:do|ask|say|type)\b|\bcommands?\b|\bexamples?\b|\bwhat else (?:can|do) (?:you|i) do\b|\boptions\b$/],
 ];
+/** Something this site has nothing to do with: homework, the weather, code, a statue. Never when a garment or a style is named ("a cake dress"). */
+const NOT_CLOTHES = [
+  /\b(?:make|made|create|design|draw|build|model|sculpt|generate|render|paint|print|bake|cook|write|compose|code|program|edit)\b.*\b(?:cakes?|statues?|sculptures?|figurines?|logos?|websites?|web ?pages?|apps?|games?|cars?|houses?|buildings?|rooms?|chairs?|tables?|sofas?|furniture|robots?|spaceships?|posters?|paintings?|portraits?|animals?|videos?|films?|songs?|music|poems?|sonnets?|stor(?:y|ies)|essays?|homework|letters?|e-?mails?|cvs?|resumes?|cover letters?|recipes?|dinner|lunch|code|programs?|scripts?|spreadsheets?|presentations?|slides|reports?|articles?|blogs?|speech(?:es)?|business plans?)\b/,
+  /\b(?:in|with|using) (?:blender|photoshop|excel|word|powerpoint|canva|unity|autocad|minecraft)\b/,
+  /\b(?:python|javascript|java|html|css|sql|c\+\+|homework|essay|algebra|equations?|bitcoin|crypto|stock market|shares|lottery|horoscope|football|cricket|premier league|recipes?|prime minister|president|politics|elections?|the news|population of|capital (?:city )?of)\b/,
+  /^(?:what(?:'s| is| will| was)?|how(?:'s| is)?|will|is) (?:it |the )?(?:be )?(?:the )?(?:weather|temperature|rain|raining|snow|snowing|sunny|time is it|time)\b(?!.*\b(?:wear|clothes|outfit|look)\b)/,
+  /^(?:what(?:'s| is) |calculate |solve |how much is )?\d+(?:\.\d+)? ?(?:[-+*/x×÷]|plus|minus|times|divided by) ?\d+(?:\.\d+)?$/,
+  /^(?:please |can you |could you )?(?:translate|summari[sz]e|solve|calculate|proofread)\b/,
+];
+const CLOTHES = /\b(?:clothes|clothing|outfits?|looks?|garments?|dress(?:es)?|gowns?|costumes?|wear|worn|fabrics?|cloths?|patterns?|sew(?:ing|n)?|fashion|wardrobe|mannequin|figure|zips?|made (?:of|from))\b/;
+const IN_STYLE = /\b(?:something|anything|it|them|one)\b.* (?:for|with|like|inspired)\b/; // "make something for a dinner"
+export const offTopic = (t) => !kindsIn(t).length && !CLOTHES.test(t) && !IN_STYLE.test(t) && NOT_CLOTHES.some((re) => re.test(t));
 function answerFor(t, { kinds, colours, design }) {
+  if (offTopic(t) && !/\b(?:api )?key\b/.test(t)) return { do: "answer", about: "offtopic" };
   if (colours.length || design) return null;
   const hit = ABOUT.find(([, re]) => re.test(t));
   if (!hit) return null;
@@ -1042,6 +1056,7 @@ export function talkSoFar(messages = []) {
       const put = end.do === "fit" && !end.kind && tried && designIn(tidy(tried[1]));
       if (put) talk.kind = kindOfDesign(put) || talk.kind;
       // the kind a transformation keeps to goes with its search, also on "show me more"
+      if (end.do === "market") { talk.keeps = null; talk.browse = end.query || "designs"; talk.page = 1; talk.last = "browse"; }
       if (end.do === "browse") { talk.keeps = end.keep ? { query: end.query, kind: end.keep } : talk.keeps && talk.keeps.query === end.query ? talk.keeps : null; talk.browse = end.query; talk.page = end.page; }
       // lists that came with an answer can be paged and narrowed like any other
       const shown = talk.list && ({ plain: KIND_WORD[end.kind], pair: KIND_WORD[end.kind], shape: end.do === "shape" && shapeQuery(end), maker: end.name && `designs by ${end.name}` })[end.do];

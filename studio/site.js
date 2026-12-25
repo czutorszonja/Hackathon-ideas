@@ -21,9 +21,9 @@ import { installWorkshop } from "./js/workshop.js";
  */
 export class AssistantMount {
   /**
-   * The first chat message: what the assistant can do here.
+   * The first chat message: what the assistant can do here, a line for each thing.
    */
-  static GREETING = "Hello. What would you like to wear? Tell me what to put on the mannequin, or ask what this website is for and how to start. If you allow it, I ask another shop, The Remnant Room, for cloth; its bag is confirmed by you in that site's own window.";
+  static GREETING = "Hello. What would you like to wear?\nTell me in your own words, or ask what this website is for and how to start.\nIf you allow it, I ask another shop, The Remnant Room, for cloth; its bag is confirmed by you in that site's own window.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -91,7 +91,12 @@ export class AssistantMount {
   static greet() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) {
-      first.textContent = AssistantMount.GREETING;
+      first.classList.add("ask-hello");
+      first.replaceChildren(...AssistantMount.GREETING.split("\n").flatMap((line) => {
+        const p = document.createElement("p");
+        p.textContent = line;
+        return [p, "\n"];
+      }));
     }
   }
 

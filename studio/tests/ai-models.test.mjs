@@ -34,7 +34,7 @@ test("models: a provider's own list, without what cannot run the agents", () => 
 });
 
 test("a router's models come by maker, each maker's newest among its own", async () => {
-  const { groupModels } = await import("../js/ai-setup.js");
+  const { groupModels } = await import("../js/ai-models.js");
   const groups = groupModels(["a/one", "b/two", "~a/one-latest"].map((id) => ({ id, name: id.replace("~", "") })), ["b/two"]);
   assert.deepEqual(groups.map((g) => [g.label, g.models.map((m) => m.id)]), [["Suggested", ["b/two"]], ["All the others", ["a/one", "~a/one-latest"]]]);
   const more = groupModels(["a/one", "b/two", "~a/one-latest"].map((id) => ({ id, name: id.replace("~", "") })));
@@ -197,4 +197,16 @@ test("photos: Claude and OpenAI are asked without a temperature, and Claude gets
   assert.deepEqual(body.messages[0].content[1], { type: "image", source: { type: "base64", media_type: "image/jpeg", data: "QUJD" } });
   const whole = await B.translate(CLAUDE(), B.fromClaude(), true);
   assert.equal((await whole.json()).choices[0].message.content, "One moment.");
+});
+
+test("the model button: short names, the usual models first, and the ones used in this chat one press away", async () => {
+  const { effortName, menuModels, shortName } = await import("../js/ai-switch.js");
+  assert.deepEqual(["claude-opus-5-6", "alibaba/qwen3.8-flash", "openai/gpt-oss-120b:free", "models/gemini-3.8-flash", ""].map(shortName), ["Claude Opus 5.6", "qwen3.8-flash", "GPT-OSS 120B", "Gemini 3.8 Flash", ""]);
+  assert.deepEqual(["", "xhigh", "low"].map(effortName), ["", "extra high", "low"]);
+  const m = (id) => ({ id, name: id, efforts: [] });
+  const live = ["a", "b", "c", "d", "e", "f"].map(m);
+  const ids = ({ first, more }) => [first, more].map((l) => l.map((x) => x.id).join(""));
+  assert.deepEqual(ids(menuModels(live, ["a", "b", "x", "c", "d", "e"].map(m), ["a"])), ["abcd", "ef"], "only what the key can use");
+  assert.deepEqual(ids(menuModels(live, [m("a")], ["a", "f"])), ["af", "bcde"]);
+  assert.deepEqual(ids(menuModels(live, [m("a")], ["", "z"])), ["az", "bcdef"], "the model in use shows even when the list leaves it out");
 });

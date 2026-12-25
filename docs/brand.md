@@ -71,7 +71,7 @@ use the same words, in sentence case:
 | Where | Labels |
 |---|---|
 | Studio entry | Try the sample · See all 47 · How it works · View collection · Create a look · Try a sample brief |
-| Create | Chat · History · New chat · Add a picture · Speak · Size · Sewing patterns · Change colour · Undo · Pause motion |
+| Create | Chat · History · New chat · Add a picture · Speak · Keys and providers · Size · Sewing patterns · Change colour · Undo · Pause motion |
 | Faces and sides | Ink face · Pearl face · Camel face · Oxblood face (named by what is seen) · wearer's left · wearer's right (never "your left") |
 | The stage | Front · Side · Back · Clay · Colour · Show joins · Pieces apart · Grows with you |
 | After a move | Same piece, second face. · Same mini, new length. · Same shorts, new legs. · Same top, new sleeves. |
@@ -309,8 +309,14 @@ them, so the cloth carries the colour.
   (`.hotspot`) are white pills with an Ink ring dot.
 - **Look name and status** (`.look-card`): the look name at heading size, then one status line in
   small text (`.lc-status`, e.g. "Sample look · no AI key needed").
-- **The chat's tools** (`.ask-tools`, `css/ask.css`): "Add a picture" and "Speak" under the message box. Pictures
-  wait above it (`.ask-tray`) until the message goes, then show in the visitor's own bubble.
+- **The chat** (`css/chat.css`): one quiet row on top (the agents, New chat once there is a talk, the full
+  page), the conversation with no frame around it (the assistant's words on the page, the visitor's on a
+  sand ground), and one message box. In the box: the words, then two icon buttons ("Add a picture",
+  "Speak"; "Stop" is written out while listening), the AI's name and Send. Suggestions stand under the
+  greeting and go with the first message. "What it can do and what it sends" opens over the chat.
+- **Which AI answers** (`.ask-ai`, `js/ai-switch.js`): the model's name in the message box opens a small
+  menu: models, effort, the visitor's other setups, "Keys and providers". Pictures that wait to be sent
+  stand above the words (`.ask-tray`), then show in the visitor's own bubble.
 - **History** (`.hist-list`): one row per chat: a small picture, the visitor's first words, the look and
   when; under it "Sewing patterns" and "Delete" (with Undo).
 - **Filter chips** (`.chip[aria-pressed]` in `css/base.css`; The Remnant Room's `.chip`,

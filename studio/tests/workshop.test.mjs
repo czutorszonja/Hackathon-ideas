@@ -238,13 +238,17 @@ test("browser: the agents' panel opens from the chat, follows the trace, and the
     assert.equal(await page.getAttribute("#agents-open", "aria-expanded"), "true");
     const input = await page.locator("#ns-input").boundingBox();
     assert.ok(input && input.y + input.height <= 900, "the message box stays in view");
-    // the AI menu: the saved setups, the one in use chosen
-    await page.waitForSelector("#ask-ai-pick option", { state: "attached" });
-    assert.equal(await page.$eval("#ask-ai-pick", (s) => s.selectedIndex), 0, "the setup in use is chosen")
-    const names = await page.$$eval("#ask-ai-pick option", (os) => os.map((o) => o.textContent));
-    assert.equal(names.length, 2);
-    assert.match(names[0], /^Otari \(/);
-    assert.match(names[1], /^Claude for design \(claude-opus-5-6, extra high effort\)$/);
+    // the AI in the message box: the model in use on the button, the other saved setup in its menu
+    await page.waitForSelector("#ask-ai-open:visible");
+    const inUse = await page.evaluate(() => window.SZUGAR_ASK._panel.engine.modelOverride);
+    assert.ok(inUse && (await page.textContent("#ask-ai-open")).toLowerCase().includes(inUse.split("/").pop().split("-")[0]), "the model in use is named");
+    await page.click("#ask-ai-open");
+    assert.equal(await page.locator('#ask-models [aria-pressed="true"]').count(), 1, "the model in use is chosen");
+    const names = await page.$$eval("#ask-models [data-setup]", (os) => os.map((o) => [...o.children].map((n) => n.textContent)));
+    assert.deepEqual(names, [["Claude for design", "Claude Opus 5.6"]]);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#ask-models"), false, "Esc closes the menu");
+    assert.equal(await page.isVisible("#ns-input"), true, "and not the chat");
     // a turn on the runtime's own trace
     await page.evaluate(() => {
       const t = window.__nsweb.trace;
@@ -262,9 +266,152 @@ test("browser: the agents' panel opens from the chat, follows the trace, and the
     assert.equal(await page.isVisible("#workshop"), false);
     assert.equal(await page.evaluate(() => document.activeElement.id), "agents-open");
     assert.equal(await page.isVisible("#ns-input"), true);
+    // the other setup, from the menu: the page comes back with it, its effort too
+    await page.click("#ask-ai-open");
+    await page.click('#ask-models [data-setup]:has-text("Claude for design")');
+    await page.waitForFunction(() => /^Claude Opus 5\.6, extra high$/.test(document.querySelector("#ask-ai-open")?.textContent || ""), null, { timeout: 30000 });
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
+  }
+});
+
+/** A stand-in for Claude's API: its list of models, and answers that name the model asked. */
+async function standInClaude(page, seen) {
+  const models = [["claude-opus-5-6", "Claude Opus 5.6"], ["claude-sonnet-5-6", "Claude Sonnet 5.6"], ["claude-haiku-5-5", "Claude Haiku 5.5"], ["claude-fable-5-2", "Claude Fable 5.2"], ["claude-opus-5-5", "Claude Opus 5.5"], ["claude-sonnet-4-6", "Claude Sonnet 4.6"]];
+  await page.route("https://api.anthropic.com/**", async (route) => {
+    const req = route.request(), headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+    if (req.method() === "OPTIONS") { await route.fulfill({ status: 204, headers }); return; }
+    if (/\/models/.test(req.url())) { await route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify({ data: models.map(([id, display_name]) => ({ type: "model", id, display_name })) }) }); return; }
+    if (!req.postData()) { await route.fulfill({ status: 404, headers }); return; } // (the runtime looks for an agent site there first)
+    const body = JSON.parse(req.postData());
+    seen.push(body);
+    const text = `Answered by ${body.model}.`;
+    const claude = [{ type: "message_start", message: { model: body.model, usage: {} } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: {} }];
+    const chunk = (delta, finish_reason) => ({ object: "chat.completion.chunk", model: body.model, choices: [{ index: 0, delta, finish_reason }] });
+    const events = /\/messages$/.test(req.url()) ? claude : [chunk({ role: "assistant", content: text }, null), chunk({}, "stop")];
+    await route.fulfill({ status: 200, headers, contentType: "text/event-stream", body: `${events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("")}data: [DONE]\n\n` });
+  });
+}
+
+test("browser: another model answers from the next message on; the talk and the outfit stay, and the key goes only to its provider", { skip, timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const errors = [], seen = [], elsewhere = [];
+  const KEY = "sk-ant-api03-stand-in-key";
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => { if (!r.url().startsWith("https://api.anthropic.com/") && (JSON.stringify(r.headers()) + r.url() + (r.postData() || "")).includes(KEY)) elsewhere.push(r.url()); });
+  // at a real web address, not this computer's: on localhost the kit also keeps the setups in a cookie, which it never does on a site
+  const SITE = "https://szugar-studio.pages.dev/";
+  await context.route(`${SITE}**`, async (route) => {
+    const req = route.request(), res = await fetch(BASE + req.url().slice(SITE.length), { method: req.method(), headers: { "content-type": req.headers()["content-type"] || "text/plain" }, body: req.postDataBuffer() || undefined });
+    await route.fulfill({ status: res.status, headers: { "content-type": res.headers.get("content-type") || "" }, body: Buffer.from(await res.arrayBuffer()) });
+  });
+  await standInClaude(page, seen);
+  const said = () => page.waitForFunction(() => document.querySelector(".ns-inputbar").dataset.turnActive !== "true" && /^Answered by/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 30000 });
+  const last = () => page.textContent("#ns-msgs .ns-msg.bot:last-child");
+  const ask = async (text) => { const n = seen.length; await page.fill("#ns-input", text); await page.click("#ns-send"); while (seen.length === n) await page.waitForTimeout(50); await said(); };
+  try {
+    await page.goto(SITE + "ai.html");
+    await page.fill("#ai-key", KEY);
+    await page.waitForFunction(() => /just now/.test(document.querySelector("#ai-model-help").textContent));
+    await page.selectOption("#ai-model", "claude-opus-5-6");
+    await page.selectOption("#ai-effort", "xhigh");
+    await page.click("#ai-save");
+    await page.goto(SITE + "#create");
+    await page.waitForSelector("#ask-ai-open:visible", { timeout: 30000 });
+    assert.equal(await page.textContent("#ask-ai-open"), "Claude Opus 5.6, extra high");
+    await ask("What suits a summer party?");
+    assert.match(await last(), /claude-opus-5-6/);
+    await page.evaluate(() => { window.__same = true; });
+    const outfit = () => page.evaluate(async () => (await import("./js/app.js")).App.page.modules.map((m) => m.uid));
+    const before = await outfit();
+    // Haiku from here on
+    await page.click("#ask-ai-open");
+    await page.waitForFunction(() => /More models \(2\)/.test(document.querySelector("#ask-models").textContent));
+    assert.deepEqual(await page.$$eval("#ask-models .ask-models__one b", (bs) => bs.map((b) => b.textContent)), ["Claude Opus 5.6", "Claude Sonnet 5.6", "Claude Haiku 5.5", "Claude Fable 5.2"]);
+    await page.click('#ask-models .ask-models__one:has-text("Haiku")');
+    assert.equal(await page.isVisible("#ask-models"), false);
+    assert.equal(await page.textContent("#ask-note"), "Claude Haiku 5.5 answers from your next message on.");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "ns-input", "ready to write on");
+    await ask("And with sleeves?");
+    assert.match(await last(), /claude-haiku-5-5/);
+    assert.equal(seen.at(-1).output_config.effort, "xhigh", "the effort goes along when the model takes it");
+    assert.match(JSON.stringify(seen.at(-1).messages), /What suits a summer party\?.*And with sleeves\?/, "it knows what was said before");
+    assert.equal(await page.locator("#ns-msgs .ns-msg.user").count(), 2, "the talk is still there");
+    assert.equal(await page.evaluate(() => window.__same), true, "the page did not reload");
+    assert.deepEqual(await outfit(), before);
+    // a model from the long list that takes no "extra high": its own setting, and the button says so
+    await page.click("#ask-ai-open");
+    await page.selectOption('#ask-models select[aria-label="More models"]', "claude-sonnet-4-6");
+    assert.equal(await page.textContent("#ask-ai-open"), "Claude Sonnet 4.6");
+    await page.click("#ask-ai-open");
+    await page.selectOption("#ask-effort", "low");
+    assert.equal(await page.textContent("#ask-ai-open"), "Claude Sonnet 4.6, low");
+    await page.keyboard.press("Escape");
+    await ask("Thank you");
+    assert.equal(seen.at(-1).model, "claude-sonnet-4-6");
+    assert.equal(seen.at(-1).output_config.effort, "low");
+    // the browser closed and opened again: the same setup, key and model (a new tab has no session of its own)
+    await page.close();
+    const again = await context.newPage();
+    await again.goto(SITE + "#create");
+    await again.waitForSelector("#ask-ai-open:visible", { timeout: 30000 });
+    assert.equal(await again.textContent("#ask-ai-open"), "Claude Sonnet 4.6, low");
+    assert.equal(await again.evaluate(() => window.SZUGAR_ASK._panel.engine.byokKey.length), KEY.length);
+    assert.deepEqual(elsewhere, [], "the key went to its provider only");
+    assert.deepEqual(await context.cookies(), [], "no cookies: a cookie would go to the site's own server");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test("browser: the chat is calm at every size: nothing cut off or scrolling sideways, one message box, and the talk has the room", { skip, timeout: 180000 }, async () => {
+  for (const [width, height, hash] of [[1440, 900, "#create"], [1024, 700, "#create"], [390, 844, "#create"], [1280, 720, "#chat"], [390, 844, "#chat"], [1280, 720, "#home"], [360, 640, "#home"]]) {
+    const at = `${hash} at ${width} by ${height}`;
+    const page = await browser.newPage({ viewport: { width, height } });
+    try {
+      await page.goto(BASE + hash);
+      await page.waitForFunction(() => window.SZUGAR_ASK?._panel.engine && document.querySelector("#ask-tools"), null, { timeout: 40000 });
+      if (hash === "#home") await page.click("#ask-open");
+      await page.waitForSelector("#assistant[data-open] #ns-input:visible");
+      const look = () => page.evaluate(() => {
+        const sheet = document.querySelector("#assistant"), room = sheet.getBoundingClientRect();
+        const seen = (n) => n.offsetParent !== null || getComputedStyle(n).position === "fixed";
+        const box = (s) => { const n = document.querySelector(s); return n && seen(n) ? n.getBoundingClientRect().toJSON() : null; };
+        const parts = [...sheet.querySelectorAll("#agents-open, #ns-newchat, #focus-chat, .ask-try__chip, #ns-input, #ask-picture, #ask-voice, .ask-ai a, .ask-ai button, #ns-send")].filter(seen);
+        return {
+          out: parts.filter((n) => { const r = n.getBoundingClientRect(); return r.left < room.left - 1 || r.right > room.right + 1 || r.bottom > innerHeight + 1 || n.scrollWidth > n.clientWidth + 1 && n.id !== "ns-input"; }).map((n) => n.id || n.textContent),
+          sideways: [sheet, ...sheet.querySelectorAll(".ns-msgs, .ask-try, .ns-inputbar")].filter((n) => seen(n) && n.scrollWidth > n.clientWidth + 1).map((n) => n.className || n.id),
+          chips: parts.filter((n) => n.matches(".ask-try__chip")).length, fresh: box("#ns-newchat"), bar: box(".ns-inputbar"), msgs: box("#ns-msgs"), sheet: room.toJSON(),
+          inBar: ["#ask-picture", "#ask-voice", ".ask-ai", "#ns-send"].every((s) => document.querySelector(".ns-inputbar").contains(document.querySelector(s))),
+        };
+      });
+      const start = await look();
+      assert.deepEqual([start.out, start.sideways], [[], []], at);
+      assert.equal(start.chips, 4, `${at}: four things to try`);
+      assert.equal(start.fresh, null, `${at}: no New chat before there is a chat`);
+      assert.ok(start.inBar, at);
+      if (hash === "#home") continue;
+      if (await page.isVisible(".assistant-more")) {
+        await page.click(".assistant-more > summary");
+        const open = await look();
+        assert.ok(Math.abs(open.bar.y - start.bar.y) <= 2, `${at}: what it sends opens over the chat, which stays where it is (${start.bar.y} to ${open.bar.y})`);
+        await page.keyboard.press("Escape");
+        assert.equal(await page.evaluate(() => document.querySelector(".assistant-more").open), false);
+      }
+      await page.fill("#ns-input", "Make it a midi");
+      await page.click("#ns-send");
+      await page.waitForFunction(() => document.querySelector(".ns-inputbar").dataset.turnActive !== "true" && document.querySelectorAll("#ns-msgs .ns-msg.bot").length > 1, null, { timeout: 40000 });
+      const talk = await look();
+      assert.deepEqual([talk.out, talk.sideways], [[], []], `${at}, talking`);
+      assert.equal(talk.chips, 0, `${at}: the suggestions make room`);
+      assert.ok(talk.fresh, `${at}: New chat is there now`);
+      assert.ok(talk.msgs.height >= 0.5 * Math.min(talk.sheet.height, height), `${at}: the talk has ${Math.round(talk.msgs.height)} of ${Math.round(talk.sheet.height)} px`);
+    } finally {
+      await page.close();
+    }
   }
 });
 

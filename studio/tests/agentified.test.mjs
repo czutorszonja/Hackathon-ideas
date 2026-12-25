@@ -115,6 +115,9 @@ const BASELINE = {
  * words, and its description says to size the mannequin first (+97, against its size at ee804b5). The
  * instructions are unchanged. Call 15,692, margin 308.
  *
+ * 25 December 2026, clothes and this site only: that line and the create-or-marketplace question are paid for by
+ * shorter lines around them (other instruction words within their row's tolerance). Call 15,695, margin 305.
+ *
  * 25 December 2026: reference pictures are dropped into the chat, so the grounding line says who reads
  * them (+60 -> +52); nothing else in the call changed.
  */

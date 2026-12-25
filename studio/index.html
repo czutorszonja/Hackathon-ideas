@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="css/paper-doll.css">
   <link rel="stylesheet" href="css/home-pages.css">
   <link rel="stylesheet" href="css/fitting.css">
+  <link rel="stylesheet" href="css/chat.css">
   <link rel="stylesheet" href="css/market.css">
   <link rel="stylesheet" href="css/look.css">
   <!-- the home view paints from the markup and the router alone; js/views.js imports js/app.js (the Studio) when it is needed -->
@@ -756,7 +757,29 @@
       </header>
       <details class="more assistant-more">
         <summary class="more__sum"><span class="more__line">What it can do and what it sends</span><span class="more__hint" aria-hidden="true"></span></summary>
-        <p class="assistant-intro">Ask in plain words, like “reverse just the top”, “swap my skirt for trousers” or “what happens if I gain 6 cm?”. It can ask The Remnant Room for deadstock cloth for the pieces you make.</p>
+        <div class="can-do">
+          <div>
+            <h3>It can</h3>
+            <ul>
+              <li>design tops, sleeves, skirts and trousers from your words</li>
+              <li>dress the mannequin and set it to your size</li>
+              <li>find designs in the marketplace that go together</li>
+              <li>work out the pattern, the cloth and what the leftovers make</li>
+              <li>ask The Remnant Room for cloth, once you allow it</li>
+            </ul>
+          </div>
+          <div>
+            <h3>It can’t</h3>
+            <ul>
+              <li>help with anything that isn’t clothes or this site</li>
+              <li>sew, post or take a payment</li>
+              <li>promise a fit: sew a test version first</li>
+              <li>open other programs or websites</li>
+              <li>change this site for anyone else</li>
+            </ul>
+          </div>
+        </div>
+        <h3>What it sends</h3>
         <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in <a href="ai.html">AI setup</a>. With no AI key they go to a small script on this site instead, which keeps nothing. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks The Remnant Room only after you allow it on a card; a bag there is confirmed in the shop's own window.</p>
       </details>
       <p id="assistant-status" class="form-msg" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>

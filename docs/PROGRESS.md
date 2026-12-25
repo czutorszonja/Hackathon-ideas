@@ -35,6 +35,46 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D20. Clothes and this site only
+
+Founder's note of 25 December, fifth round: "guide rules what the AI can do and can't do"; "it can't just ask
+to create a cake looking statue in Blender, it needs to be clothes".
+
+- **With a visitor's own AI**: one line of the front agent's instructions, "Clothes and this site only: decline
+  the rest", paid for by shorter lines (still under the 4,950 cap, first call 305 under the 16,000 limit). What
+  it can touch was already bounded by its tools: the site's own actions, the cutting room and The Remnant Room
+  behind the visitor's yes. There is no tool for anything else, and nothing a visitor types changes the site for
+  others. The line is an instruction, so a visitor who tries hard with their own key can still talk an AI off
+  the subject; that costs them, not the site. Not tried with a real key.
+- **No key**: `offTopic` in `js/understand.js` (homework, code, weather, sums, statues, cakes...) gets one
+  friendly line and changes nothing; it never fires when a garment, a cloth or a style is named ("a dress that
+  looks like a cake" is made). "What can't you do?" lists the limits.
+- **On the page**: "What it can do and what it sends" is now three short parts: It can, It can't, What it sends.
+- Long no-key answers read in short paragraphs. "Show me designs from the marketplace" opens the page and shows
+  the first three, so "next" goes on from there (the full run found that it had stopped doing so).
+- Checked while here: the starter kit copies saved setups to a cookie on localhost only. On the live address
+  there is no cookie, and the key goes to its provider alone; `workshop.test.mjs` now tests at that address.
+
+### D19. A calmer chat, and another model in the middle of a talk
+
+Founder's notes of 25 December, fourth round: "too many things at the same time"; "I want to be able to
+switch between models if I want to".
+
+- **One message box.** The AI row, New chat's row and the row with the picture and voice buttons are gone:
+  the box holds the words and, under them, two icon buttons, the AI's name and Send. The frame round the
+  conversation and the assistant's bubbles are gone too. Suggestions stand two by two under the greeting
+  until the first message; New chat appears when there is a chat to clear. "What it can do and what it
+  sends" opens over the chat instead of pushing it. Thin scrollbars. All of it in `css/chat.css`; the old
+  rules in `ask.css`, `fitting.css` and `paper-doll.css` were taken out.
+- **Another model, same talk** (`js/ai-switch.js`). The AI's name in the box opens a menu: the provider's
+  usual models, the rest in "More models" (the provider's own list, asked with the visitor's key from the
+  visitor's browser), effort, and the other saved setups. The engine reads its model at the start of every
+  turn, so the next message goes to the new one; nothing reloads, and the whole talk goes along. The
+  choice is kept with the saved setup. An effort the new model does not take is let go. Another *setup*
+  has another key and address, so the page loads again with it; the chat and the outfit come back.
+- Tested in a browser against a stand-in for Claude's API (the requests it received, model by model), not
+  with a real key.
+
 ### D18. "Create your own, or the marketplace?"; the Home film changes cleanly
 
 Founder's notes of 25 December, third round, from trying the live site without a key.

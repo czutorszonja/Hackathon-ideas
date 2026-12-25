@@ -348,13 +348,26 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     await page.fill("#ns-input", "Is it machine washable? Tell me about the fabric.");
     await page.click("#ns-send");
     await page.waitForFunction(() => /For the outfit on the figure:[^]*Machine wash/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
-    // any other sentence: the script says what it can do
+    // something that is not clothes: one line says so
     await page.fill("#ns-input", "Compose a sonnet about Saturn.");
+    await page.click("#ns-send");
+    await page.waitForFunction(() => /only does clothes/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
+    // any other sentence: the script says what it can do
+    await page.fill("#ns-input", "The moon is upside down.");
     await page.click("#ns-send");
     await page.waitForFunction(() => /Without an AI key I can follow/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
     assert.equal(await page.inputValue("#ns-input"), "", "the sentence moved into the chat");
     assert.deepEqual(await sheetStyleFaults(page), []);
     assert.deepEqual(await sheetOverlaps(page), [], "nothing in the sheet is drawn over anything else");
+    // the suggestions stand at the start of a chat only: New chat starts over with an empty mannequin (this chat
+    // and its outfit are in History), and the sample from Home brings the suggestions for a dressed one
+    assert.equal(await page.locator("#agent-app .ask-try__chip:visible").count(), 0, "no suggestions while talking");
+    await page.click("#ns-newchat");
+    await page.waitForFunction(async () => !(await import("./js/app.js")).App.page.modules.length && document.querySelectorAll("#ns-msgs .ns-msg.user").length === 0);
+    assert.equal(await page.locator("#agent-app .ask-try__chip:visible").count(), 4);
+    await page.evaluate(() => { location.hash = "#home"; });
+    await page.locator("text=Try the sample").first().click();
+    await page.waitForFunction(async () => document.documentElement.dataset.fitting === "studio" && (await import("./js/app.js")).App.page.modules.length > 0, null, { timeout: 20000 });
     // a sample chip with no key sends at once: the wide legs go on
     await page.click(`#agent-app .ask-try__chip:text-is("${TRY_LINES[2]}")`);
     await page.waitForFunction(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-wide"), null, { timeout: 20000 });
@@ -367,6 +380,7 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     assert.equal(await page.locator("#ns-input").isVisible(), true, "the studio keeps its chat");
     await page.evaluate(() => { location.hash = "#home"; });
     await page.waitForFunction(() => document.documentElement.dataset.currentView === "home");
+    await opener.evaluate((el) => el.setAttribute("data-test-opener", "")); // (the sample is its own page load)
     if (!(await page.locator("#assistant").isVisible())) await opener.click();
     await page.waitForSelector("#assistant[data-open]");
     await page.focus("#ns-input");

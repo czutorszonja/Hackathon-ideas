@@ -451,7 +451,7 @@ test("the other side of a piece can be coloured on its own", async () => {
 });
 
 test("words that cannot be placed are said back, never guessed at", async () => {
-  for (const said of ["Compose a sonnet about Saturn.", "what's the weather?", "i think it is what it is"]) {
+  for (const said of ["the moon is upside down", "why does it do that again?", "i think it is what it is"]) {
     const chat = new NoKeyChat();
     const was = chat.wearing();
     const { reply, options } = await chat.say(said);
@@ -459,6 +459,19 @@ test("words that cannot be placed are said back, never guessed at", async () => 
     assert.equal(options.length, 0, said);
     assert.equal(chat.wearing(), was, said);
   }
+});
+
+// The founder, 25 Dec 2026: the chat is for clothes and this site. Anything else gets one friendly line, and nothing changes.
+test("anything that is not clothes is declined in one line, and a wish that only sounds like it is not", async () => {
+  for (const said of ["Compose a sonnet about Saturn.", "what's the weather?", "make me a cake statue in Blender", "write my homework about Rome", "can you write python code", "design me a chair", "what is 17 * 23", "translate this to French", "who is the president of France?", "build me a website"]) {
+    const chat = new NoKeyChat(), was = chat.wearing(), { reply, options } = await chat.say(said);
+    assert.match(reply, /only does clothes/, said);
+    assert.equal(options.length, 0, said);
+    assert.equal(chat.wearing(), was, said);
+  }
+  for (const said of ["make me something for a dinner", "a dress that looks like a cake", "something for rainy weather", "design a costume for a film", "an outfit for my presentation", "make a letter print top", "create a look for a video shoot", "write my size down: UK 14", "make it like a painting"]) assert.doesNotMatch((await new NoKeyChat().say(said)).reply, /only does clothes/, said);
+  for (const said of ["what can't you do?", "what are your limits", "what are you allowed to do"]) assert.match((await new NoKeyChat().say(said)).reply, /^I can’t:[\s\S]*isn’t clothes[\s\S]*take a payment/, said);
+  assert.match((await new NoKeyChat().say("what can you do?")).reply, /^I can:[\s\S]*I only do clothes/);
 });
 
 test("every phrase the chat suggests is one it can follow", () => {

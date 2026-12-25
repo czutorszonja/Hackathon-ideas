@@ -1,7 +1,7 @@
 // Your AI setups (ai.html): the visitor's saved AI providers, keys and models, in one place.
 //
 // It keeps them with the runtime's own store (runtime/byok.js, the "Saved setup" list in the
-// chat's AI model settings), so the chat's AI menu (ask-panel.js addModelPicker) and the
+// chat's AI model settings), so the model button in the chat (ai-switch.js) and the
 // runtime see the same setups. Keys stay in this browser: localStorage for the saved setups,
 // and this tab's sessionStorage for the one in use. The page sends a key to one place only: the
 // provider it belongs to, to ask which models it can use (ai-models.js), so the model and the
@@ -13,7 +13,7 @@ import {
 } from "../runtime/byok.js";
 import { normalizeModelName } from "../runtime/model.js";
 import { API_KEY_PROVIDERS, providerForApiKey } from "../runtime/ui.js";
-import { EFFORTS, askModels, effortsFor, knownModels, listNeedsKey, makerOf, prettyModel } from "./ai-models.js";
+import { EFFORTS, askModels, effortsFor, groupModels, knownModels, listNeedsKey, makerOf, prettyModel } from "./ai-models.js";
 import { effortOf, saveEffort, useEffort } from "./provider-bridge.js";
 
 const OTHER = "other";
@@ -64,23 +64,6 @@ export function useSetup(profile) {
 export function effortWords(id) {
   const e = id && EFFORTS.find((x) => x.id === id);
   return e ? `${e.name.split(":")[0].toLowerCase()} effort` : "";
-}
-
-/** A model list in groups for the drop-down: [{label, models}], the suggested ones first. */
-export function groupModels(models, suggested = []) {
-  const first = suggested.map((id) => models.find((m) => m.id === id)).filter(Boolean);
-  const rest = models.filter((m) => !first.includes(m));
-  // ("~anthropic/claude-opus-latest" is OpenRouter's name for a maker's newest model)
-  const makerIn = (m) => (m.id.includes("/") && !m.id.startsWith("models/") ? m.id.split("/")[0].replace(/^~/, "") : "");
-  const makers = new Set(rest.map(makerIn));
-  if (!first.length && makers.size < 2) return [{ label: "", models: rest }];
-  const groups = first.length ? [{ label: "Suggested", models: first }] : [];
-  if (makers.size < 2) return rest.length ? [...groups, { label: "All the others", models: rest }] : groups;
-  for (const maker of [...makers].sort()) {
-    const list = rest.filter((m) => makerIn(m) === maker);
-    groups.push({ label: maker || "Others", models: list.sort((a, b) => a.name.localeCompare(b.name)) });
-  }
-  return groups;
 }
 
 class AiSetupPage {
