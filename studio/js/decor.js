@@ -49,7 +49,7 @@ function topOf(kit) {
 export function shaped(own, recipe, THREE, above = null, grade = null) {
   const mod = grade ? { ...own, mesh: grade.flat(own.mesh) } : own;
   const moves = (recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape)) || [];
-  const plain = moves.length ? sewn(mod.mesh, mod.kind === "sleeve") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
+  const plain = moves.length ? sewn(mod.mesh, mod.kind === "sleeve", mod.kind === "trouser-leg") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
   if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) { kit.topAt = topOf(kit); if (kit.topAt) kit.topAt.lip = mod.lipCm || 0; } else if (above) kit.topAt = above;
   // (the angle of a point's thread as the piece was built, where the threads stand evenly round the body: laid out on the sample figure they shift a little)
   kit.thread = grade ? (p) => { const q = grade.at(p); return Math.atan2(q[0], q[2]); } : (p) => Math.atan2(p[0], p[2]);
@@ -176,13 +176,13 @@ function foldShade({ positions: P, normals: N, indices: I }, was, deep, sleeve) 
   return out;
 }
 
-/** Panels that meet share their edge exactly: one place and one direction for every point within half a millimetre. */
-function sewn(mesh, arm = false) {
+/** Panels that meet share their edge exactly: one place and one direction for every point within half a millimetre (pair: the two legs of a pair stay two, however close they stand). */
+function sewn(mesh, arm = false, pair = false) {
   const P = Float32Array.from(mesh.positions), N = Float32Array.from(mesh.normals), n = P.length / 3, S = 0.05, cells = new Map(), sets = [];
   for (let i = 0; i < n; i++) {
     // (cubes of twice the reach: the points near enough lie in at most two of them each way)
     const x = P[3 * i] / S / 2, y = P[3 * i + 1] / S / 2, z = P[3 * i + 2] / S / 2, cx = Math.floor(x - 0.5), cy = Math.floor(y - 0.5), cz = Math.floor(z - 0.5); let hit = null;
-    for (let k = 0; k < 8 && !hit; k++) for (const g of cells.get(cube(cx + (k & 1), cy + ((k >> 1) & 1), cz + (k >> 2))) || []) { const j = g[0]; if (Math.hypot(P[3 * i] - P[3 * j], P[3 * i + 1] - P[3 * j + 1], P[3 * i + 2] - P[3 * j + 2]) < S && N[3 * i] * N[3 * j] + N[3 * i + 1] * N[3 * j + 1] + N[3 * i + 2] * N[3 * j + 2] > 0.3) { hit = g; break; } }
+    for (let k = 0; k < 8 && !hit; k++) for (const g of cells.get(cube(cx + (k & 1), cy + ((k >> 1) & 1), cz + (k >> 2))) || []) { const j = g[0]; if (pair && P[3 * i] * P[3 * j] < 0) continue; if (Math.hypot(P[3 * i] - P[3 * j], P[3 * i + 1] - P[3 * j + 1], P[3 * i + 2] - P[3 * j + 2]) < S && N[3 * i] * N[3 * j] + N[3 * i + 1] * N[3 * j + 1] + N[3 * i + 2] * N[3 * j + 2] > 0.3) { hit = g; break; } }
     if (hit) hit.push(i); else { const g = [i], k = cube(Math.floor(x), Math.floor(y), Math.floor(z)); sets.push(g); if (cells.has(k)) cells.get(k).push(g); else cells.set(k, [g]); }
   }
   for (const g of sets) { if (g.length < 2) continue; const q = [0, 0, 0]; for (const i of g) for (let o = 0; o < 3; o++) q[o] += N[3 * i + o]; const u = vec.unit(q); for (const i of g) for (let o = 0; o < 3; o++) { N[3 * i + o] = u[o]; P[3 * i + o] = P[3 * g[0] + o]; } }
@@ -194,7 +194,7 @@ function sewn(mesh, arm = false) {
   const rim = [...near.keys()], p = (k) => sets[k][0], gap = (a, b) => Math.hypot(P[3 * p(a)] - P[3 * p(b)], P[3 * p(a) + 1] - P[3 * p(b) + 1], P[3 * p(a) + 2] - P[3 * p(b) + 2]), facing = (a, b) => N[3 * p(a)] * N[3 * p(b)] + N[3 * p(a) + 1] * N[3 * p(b) + 1] + N[3 * p(a) + 2] * N[3 * p(b) + 2];
   // (points a few steps apart along one edge are neighbours, not two sides of a gap; on a sleeve they are two sides when the way round is far longer than the gap: the tip of the opening over the shoulder)
   const apart = (a, b) => { const seen = new Map([[a, 0]]); let q = [a]; for (let d = 0; d < 4; d++) { const m = []; for (const x of q) for (const y of near.get(x) || []) if (!seen.has(y)) { seen.set(y, seen.get(x) + gap(x, y)); m.push(y); } q = m; } return !seen.has(b) || (arm && seen.get(b) > 3 * gap(a, b)); };
-  const wide = arm ? 0.9 : 0.7, best = new Map(); for (const a of rim) { let w = null, l = wide; for (const b of rim) { if (a === b || Math.abs(P[3 * p(a) + 1] - P[3 * p(b) + 1]) > l) continue; const d = gap(a, b); if (d < l && facing(a, b) > 0.5 && apart(a, b)) { l = d; w = b; } } if (w !== null) best.set(a, w); }
+  const wide = arm ? 0.9 : 0.7, best = new Map(); for (const a of rim) { let w = null, l = wide; for (const b of rim) { if (a === b || Math.abs(P[3 * p(a) + 1] - P[3 * p(b) + 1]) > l || (pair && P[3 * p(a)] * P[3 * p(b)] < 0)) continue; const d = gap(a, b); if (d < l && facing(a, b) > 0.5 && apart(a, b)) { l = d; w = b; } } if (w !== null) best.set(a, w); }
   // (nearest pairs first, and never a chain: a run of points along the edge must not fall into one)
   const kin = new Map(), group = (r) => kin.get(r) || [r];
   for (const [a, b] of [...best].sort((u, v) => gap(...u) - gap(...v))) { const s = root(a), t = root(b); if (s === t || group(s).some((x) => group(t).some((y) => gap(x, y) > wide || (near.get(x) && near.get(x).has(y))))) continue; par[s] = t; kin.set(t, [...group(s), ...group(t)]); }
@@ -217,6 +217,8 @@ function finer(mesh) {
     const o = 3 * (n + i), q = vec.unit([out.normals[o], out.normals[o + 1], out.normals[o + 2]]); out.normals.set(q, o);
     const d = [0, 1, 2].map((c) => P[3 * b + c] - P[3 * a + c]), da = d[0] * N[3 * a] + d[1] * N[3 * a + 1] + d[2] * N[3 * a + 2], db = d[0] * N[3 * b] + d[1] * N[3 * b + 1] + d[2] * N[3 * b + 2];
     for (let c = 0; c < 3; c++) out.positions[o + c] += (db * N[3 * b + c] - da * N[3 * a + c]) / 8;
+    // (rounded out, the inner side of one leg never comes over the middle: it would be shaped as the other leg)
+    const xa = P[3 * a], xb = P[3 * b]; if (xa * xb > 0 && out.positions[o] * xa <= 0) out.positions[o] = Math.abs(xa) < Math.abs(xb) ? xa : xb;
   });
   if (Array.isArray(mesh.groups)) out.groups = mesh.groups.map((g) => ({ ...g, start: g.start * 4, count: g.count * 4 }));
   if (mesh.edgeBand) out.edgeBand = { ...mesh.edgeBand, start: mesh.edgeBand.start * 4, count: mesh.edgeBand.count * 4 };

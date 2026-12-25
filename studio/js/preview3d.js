@@ -12,7 +12,7 @@ import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js'
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
 import { hang, cutOut, photograph, PLATES as HANG_PLATES } from './hanger.js';
-import { CLEAR, EXTENSION, PAPER, bodyWithout, reachOf, takeOff, topEdges, wayOf, zipOf } from './apart.js';
+import { CLEAR, EXTENSION, FADED, PAPER, bodyWithout, reachOf, takeOff, topEdges, wayOf, zipOf } from './apart.js';
 import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts, proofCut } from './garment-mesh.js';
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
@@ -1075,7 +1075,7 @@ export function createPreview(container, opts = {}) {
   // contact shadow: a shadow catcher on the backdrop floor (the key's soft shadow), with a faint
   // ambient-occlusion pool under the feet; `floorMat` tints nothing (the backdrop is the floor)
   const floorMat = new THREE.ShadowMaterial({ color: 0x2a241f, opacity: 0.2, depthWrite: false });
-  const floorGeo = new THREE.CircleGeometry(160, 64);
+  const floorGeo = new THREE.CircleGeometry(330, 96); // (the shadow of a head falls about 1.1 times the figure's height away: at 160 cm the floor ended before it)
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.03;
@@ -2095,6 +2095,7 @@ export function createPreview(container, opts = {}) {
 
   /** No toes through a hem that comes down to the floor, as on a dress stand: the feet are drawn again when it comes off. */
   function standIn(geo, list) {
+    if (geo.userData.cut) return; // (a picture's own cut of the figure: bodyWithout)
     const low = list.some((om) => { if (!om || !om.module || !/^(skirt-length|trouser-leg)$/.test(om.module.kind)) return false; const P = om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array; let y = Infinity; for (let i = 1; i < P.length; i += 3) if (P[i] < y) y = P[i]; return y < FLOOR_HEM_CM; });
     const all = geo.userData.whole || (geo.userData.whole = geo.index);
     if (low && !geo.userData.footless) geo.userData.footless = bodyWithout(geo, ['footR', 'footL'], (n, x, y) => y < 9).index;
@@ -3600,7 +3601,11 @@ export function createPreview(container, opts = {}) {
         for (const [m] of seen) m.visible = false;
         const fr = frame(lower ? [...shown].filter(Boolean) : own, all); const h = size;
         const shot = { yawDeg: fr.yaw, framing: { preset: 'full', yTopCm: fr.top, yBottomCm: fr.bottom, halfWidthCm: fr.half, ...(fr.cx ? { centreThDeg: 90, centreRadiusCm: fr.cx } : {}) }, light: 'studio', motion: 'still', phase: 0 };
-        g.drawImage(capture(shot, { raw: true, field: [paper, paper], flat: true, w, h, supersample }, made.meshes), x0, 0);
+        const o = { raw: true, field: [paper, paper], flat: true, w, h, supersample };
+        g.drawImage(capture(shot, o, made.meshes), x0, 0);
+        // what the design zips onto is not for sale here: it is faded, so the piece in full colour is the one offered
+        const worn = [...shown].filter((om) => om && !own.includes(om));
+        if (worn.length) faded(g, x0, w, h, worn.flatMap(all), [...own.flatMap(all), ...zips.map((z) => z.group)], (extra) => capture(shot, { ...o, ...extra }, made.meshes));
         const cam = new THREE.PerspectiveCamera(); const f = frameShot(shot, w / h, made.meshes); cam.fov = f.fov; cam.aspect = w / h; cam.position.copy(f.pos); cam.lookAt(f.target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
         return own.map((om) => { const b = reachOf(all(om), 0); const y = (b.y0 + b.y1) / 2; const v = new THREE.Vector3(b.x0, y + (figure.position.y || 0), 0).project(cam); const at = (h) => (1 - new THREE.Vector3(0, h + (figure.position.y || 0), 0).project(cam).y) / 2; return { x: (x0 + ((v.x + 1) / 2) * w) / size, y: (1 - v.y) / 2, top: at(b.y1), low: at(b.y0) }; });
       } finally {
@@ -3609,6 +3614,27 @@ export function createPreview(container, opts = {}) {
         for (const z of zips) { group.remove(z.group); z.dispose(); }
         if (body) { mannequin.geometry.dispose(); mannequin.geometry = body; }
       }
+    };
+    /**
+     * Fade some of the clothes in a picture just drawn on g: greyed, and the figure showing through. Two more
+     * pictures from the same place say where (those clothes white, all else black) and what is behind them: the figure,
+     * not the piece that zips on (rest), or its top would show through the hem as a band.
+     */
+    const faded = (g, x0, w, h, meshes, rest, again) => {
+      const read = (canvas) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(canvas, 0, 0, w, h); return q.getImageData(0, 0, w, h).data; };
+      const black = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, toneMapped: false }); const white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
+      const mats = []; scene.traverseVisible((m) => { if (m.isMesh && m !== backdrop.mesh) mats.push([m, m.material]); });
+      let where; let behind;
+      try { for (const [m] of mats) m.material = meshes.includes(m) ? white : black; where = read(again({ field: ['#000000', '#000000'] })); } finally { for (const [m, mat] of mats) m.material = mat; black.dispose(); white.dispose(); }
+      const was = [...meshes, ...rest].map((m) => [m, m.visible]);
+      try { for (const [m] of was) m.visible = false; behind = read(again({})); } finally { for (const [m, v] of was) m.visible = v; }
+      const pic = g.getImageData(x0, 0, w, h); const D = pic.data;
+      for (let i = 0; i < D.length; i += 4) {
+        const s = where[i] / 255; if (!(s > 0.004)) continue;
+        const grey = 0.3 * D[i] + 0.59 * D[i + 1] + 0.11 * D[i + 2];
+        for (let c = 0; c < 3; c++) { const cloth = D[i + c] + (grey * FADED.tint[c] - D[i + c]) * FADED.grey; D[i + c] += s * (behind[i + c] + (cloth - behind[i + c]) * FADED.shows - D[i + c]); }
+      }
+      g.putImageData(pic, x0, 0);
     };
     const lower = kinds.find((k) => k === 'trouser-leg' || k === 'skirt-length');
     // the same window for both halves: from a hand above the waistband to a hand below the hem taken off

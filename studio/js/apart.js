@@ -8,6 +8,8 @@ const PAIR = /^(trouser-leg|sleeve)$/;
 export const CLEAR = 9;
 /** The ground of the marketplace photographs: the card behind them is the same colour (css/market.css). */
 export const PAPER = "#f6ecdc";
+/** What the piece for sale is worn with, faded: how much grey is mixed into its colour (and how warm that grey is), and how much of it shows over the figure. */
+export const FADED = Object.freeze({ grey: 0.75, tint: [0.88, 0.85, 0.81], shows: 0.7 });
 const ZIP_PITCH = 1.05; // cm from tooth to tooth: a little over a real no. 5, so it still reads as a zip in a small picture
 
 const drawn = (geo) => { const n = geo.attributes.position.count, I = geo.index && geo.index.array; if (!I) return Array.from({ length: n }, (_, i) => i); const seen = new Uint8Array(n); for (const v of I) seen[v] = 1; const out = []; for (let i = 0; i < n; i++) if (seen[i]) out.push(i); return out; };
@@ -91,7 +93,7 @@ export function bodyWithout(geo, names, hide = null) {
   const P = geo.attributes.position.array, I = geo.index.array, off = new Uint8Array(P.length / 3), out = [];
   for (const r of geo.userData.parts || []) for (let i = r.start; i < r.start + r.count; i++) if (names.includes(r.name) || (hide && hide(r.name, P[3 * i], P[3 * i + 1], P[3 * i + 2]))) off[i] = 1;
   for (let t = 0; t < I.length; t += 3) if (!off[I[t]] || !off[I[t + 1]] || !off[I[t + 2]]) out.push(I[t], I[t + 1], I[t + 2]);
-  const g = geo.clone(); g.setIndex(out); return g;
+  const g = geo.clone(); g.setIndex(out); g.userData = { ...geo.userData, cut: true }; return g; // (cut: the stage leaves this one as it is)
 }
 
 /** The box (cm) round the drawn cloth of some meshes, as seen from the front turned by yaw degrees. */

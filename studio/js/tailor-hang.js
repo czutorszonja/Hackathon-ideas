@@ -57,6 +57,9 @@ const CURVE_F = 3;        // the front seam turns under over this height above t
 const CURVE_B = 5.5;      // ... the back seam over this (the back rise is the longer curve; CFA 4.5 -> 5.5)
 const DIP_F = 2.2;        // how far the seam point draws back from the front / back plane there
 const DIP_B = 2.0;        // (CFA 3.0 -> 2.0: a cleft showed at the back crotch)
+const TAPERED = 0.7;      // a leg whose hem is less than this share of its top is a slim leg
+const COLUMN_TURN_CM = 21; // the front and back seam's columns turn in to the inseam over this height (12: they swung round the leg's inner corner
+                           // within 4 cm and the triangles cut it: a fold at the inner thigh, open as a tear on fuller figures)
 const LEG_BLEND = 7;      // below the crotch point the legs part: the fork rounds into two tubes (CFA 5 -> 7)
 const K = 48;             // samples across a half section (front and back profiles)
 const HEM_EASE = 0.9;     // the leg tube clears the leg by at least this at the knee and calf
@@ -232,6 +235,17 @@ function partRanges(m) {
   return out;
 }
 
+/** The angle a share r of the way from angle a to angle b, measured along the section (side -1: angles counted the other way round). */
+function slideAlong(poly, cx, cz, a, b, r, side = 1) {
+  const N = 40; const at = []; let len = 0; let px = 0; let pz = 0;
+  for (let i = 0; i <= N; i++) {
+    const t = a + ((b - a) * i) / N; const dx = Math.cos(t); const dz = side * Math.sin(t); const R = Math.max(0, rayHit(poly, cx, cz, dx, dz)); const x = R * dx; const z = R * dz;
+    if (i) len += Math.hypot(x - px, z - pz);
+    at.push(len); px = x; pz = z;
+  }
+  const want = r * len; let i = 1; while (i < N && at[i] < want) i++;
+  return a + ((b - a) * (i - 1 + (want - at[i - 1]) / Math.max(1e-9, at[i] - at[i - 1]))) / N;
+}
 /** Push a point out of the body along (dx, dz) until it clears it by `need`. */
 function clearOut(clearOf, x, y, z, dx, dz, need) {
   if (!clearOf) return [x, z];
@@ -759,8 +773,11 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
   // slim legs: each side is the cloth pulled straight from the fork to the hem over whatever stands out
   // on the way (the thigh in front, the calf behind): no step in at the knee, no dent behind it. The
   // turns are eased over a few centimetres (SLIM_EASE_CM)
-  const slim = !!tl && !parted && !full;
-  const slimLine = slim ? (() => {
+  // (a leg cut to taper, or to the knee, falls in these lines on every body, to its own open hem: on fuller figures its
+  // hem reaches the centre line, and held to the draft's girth from just under the fork, as a wide leg is, it dipped
+  // above the shorts' hem and tore at the inner thigh)
+  const slim = !!tl && !full && (!parted || shortLegs || hemC < joinC * TAPERED);
+  const slimLines = (join = null) => { // (join: {t, zF, zB}, how far the cloth stands out where the leg zips on, see below)
     const N = Math.max(8, Math.round(span)); const out = {};
     const req = {
       xOut: (k, c) => k.cx + k.a + c, zF: (k, c) => k.cz + k.b + c, zB: (k, c) => -(k.cz - k.b - c), xIn: (k, c) => -Math.max(WALL_X, k.cx - k.a - c),
@@ -770,7 +787,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       const pts = [];
       for (let i = 0; i <= N; i++) {
         const t = i / N; const y = yCG - t * span; const k = fit.legAt(y);
-        const q = i === 0 ? g * ext0[key] : t < 0.12 ? -Infinity : Math.max(req[key](k, SLIM_CLEAR_CM), i === N ? g * ext1[key] : -Infinity);
+        const q = i === 0 ? g * ext0[key] : t < 0.12 ? -Infinity : Math.max(req[key](k, SLIM_CLEAR_CM), i === N ? g * ext1[key] : -Infinity, join && key in join && i === Math.round(join.t * N) ? g * join[key] : -Infinity);
         if (Number.isFinite(q)) pts.push([i, q]);
       }
       const hull = []; // (the upper hull: the taut line over the points)
@@ -785,7 +802,8 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       };
     }
     return out;
-  })() : null;
+  };
+  let slimLine = slim ? slimLines() : null;
   // straight lines from the crotch to the hem that still clear the leg everywhere
   for (let y = yCG - 2; y >= yHem; y -= 1) {
     const t = (yCG - y) / span; if (t < 0.12) continue;
@@ -818,7 +836,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
   // parted legs are trued to the drafted girth from just under the fork: over 7 cm, and over more the more there
   // is to take in (partH, set below: on a fuller tummy and seat 7 cm made a ledge round the top of the thighs)
   let partH = 7; let trued = 1;
-  const partAt = (y) => (parted ? smooth01((yCG - 1 - y) / partH) : 0);
+  const partAt = (y) => (parted && !slim ? smooth01((yCG - 1 - y) / partH) : 0);
   // the wide legs' hem just breaks on the shoe: a soft forward fold over the instep
   const BREAK = parted && !shortLegs;
   const breakAt = (y) => (BREAK ? BREAK_CM * Math.exp(-(((y - (yHem + 2.4)) / 1.7) ** 2)) : 0);
@@ -836,6 +854,11 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       const dF = e.zB + (topAt(xd, 1) - ext0.zB) * zs; const dB = e.zB + (topAt(xd, 0) - ext0.zB) * zs;
       tube.fr[k] = smin(tube.fr[k], dF); tube.bk[k] = -smin(-tube.bk[k], -dB);
     }
+    // (the smooth minimum rounds the corners, and took 0.5 cm off the front and the back as well: a dip all round
+    // just under the fork. The section is let out again to the line it falls on)
+    const mid = (e.zF + e.zB) / 2; let f0 = mid + 1; let b0 = mid - 1; for (let k = 0; k <= K; k++) { f0 = Math.max(f0, tube.fr[k]); b0 = Math.min(b0, tube.bk[k]); }
+    const outF = (e.zF - mid) / (f0 - mid); const outB = (e.zB - mid) / (b0 - mid);
+    for (let k = 0; k <= K; k++) { tube.fr[k] = mid + (tube.fr[k] - mid) * outF; tube.bk[k] = mid + (tube.bk[k] - mid) * outB; }
     tube.fr[K] = tube.bk[K] = (tube.fr[K] + tube.bk[K]) / 2;
     // (C2A) parted legs keep the drafted girth (their rings, laid from the join to the hem): the
     // section deepens (or flattens) front to back about its centre until its girth is the ring's
@@ -864,7 +887,16 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     }
     return tube;
   };
-  if (parted && girthAt) { legAtY(yCG - 8); const ledge = ((1 - trued) * (ext0.zF - ext0.zB)) / 2; partH = 7 + 17 * smooth01((ledge - 0.6) / 0.8); }
+  // where the leg zips on the cloth has the draft's girth, to 3% (a straight fall to a small hem took more than that
+  // off fuller figures): what is missing stands out in front and behind, never further than the fork's own depth
+  if (slim && girthAt && yLegTop > yHem && yLegTop < yCG - 0.12 * span) {
+    const tJ = (yCG - yLegTop) / span; const join = { t: tJ };
+    for (let it = 0; it < 3; it++) {
+      const less = 0.97 * girthAt(yLegTop) - polyLength(profilePoly(legAtY(yLegTop))); if (!(less > 0.2)) break;
+      join.zF = Math.min(ext0.zF, slimLine.zF(tJ) + less / 3.4); join.zB = Math.max(ext0.zB, slimLine.zB(tJ) - less / 3.4); slimLine = slimLines(join);
+    }
+  }
+  if (parted && !slim && girthAt) { legAtY(yCG - 8); const ledge = ((1 - trued) * (ext0.zF - ext0.zB)) / 2; partH = 7 + 17 * smooth01((ledge - 0.6) / 0.8); }
   // the folds of a full leg: rounded crests of uneven width, one on the front crease; softer on the
   // inside, so the legs stay parted. foldAt: how deep at a height, for the ring to keep its drafted girth
   const foldOf = (p) => {
@@ -927,9 +959,12 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     if (tCF < 0) tCF += TAU;
     if (tCB > 0) tCB -= TAU;
     if (tCF - tCB > TAU) { const m = (tCF + tCB + TAU) / 2; tCF = m; tCB = m - TAU; }
-    const r = smooth01((yCG - y) / 12);
-    tCF = clamp(lerp(tCF, Math.PI - BETA_LEG, r), Math.PI / 2 + 0.3, 1.5 * Math.PI);
-    tCB = clamp(lerp(tCB, -Math.PI + BETA_LEG, r), -1.5 * Math.PI, -Math.PI / 2 - 0.3);
+    const r = smooth01((yCG - y) / COLUMN_TURN_CM);
+    if (r > 0 && r < 1) { // (moved along the cloth, not by angle: by angle a column crossed the inner corner in a row or two)
+      tCF = slideAlong(s.poly, cx, cz, tCF, Math.PI - BETA_LEG, r); tCB = -slideAlong(s.poly, cx, cz, -tCB, Math.PI - BETA_LEG, r, -1);
+    } else { tCF = lerp(tCF, Math.PI - BETA_LEG, r); tCB = lerp(tCB, -Math.PI + BETA_LEG, r); }
+    tCF = clamp(tCF, Math.PI / 2 + 0.3, 1.5 * Math.PI);
+    tCB = clamp(tCB, -1.5 * Math.PI, -Math.PI / 2 - 0.3);
     const pin = (j, j0, j1, a0, a1) => a0 + ((j - j0) / (j1 - j0)) * (a1 - a0);
     const phi = pts.map((_, j0) => {
       const j = j0 % 65;

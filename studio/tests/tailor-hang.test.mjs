@@ -216,3 +216,24 @@ test("every trouser leg leaves the shorts at the shorts' own width: no rim or ga
     }
   } finally { setProofCut(true); }
 });
+
+test("trousers fall in one line from the hip on every size, slim ones first: no dip above the shorts' hem, in front or behind", () => {
+  // (the drawn outline seen from the side: how far it lies inside a straight line between two points of it 3 to 8 cm above and below;
+  // the step in under the hem that laps the zip is the construction, so the shorts and the leg are each looked at alone)
+  for (const say of ["", "UK 8", "UK 12", "UK 16", "UK 22"]) for (const leg of ["n-trouser", "n-bermuda", "n-wide"]) {
+    const page = new StudioPage({ references: new ReferenceStore({ storage: null }), savedStores: [] }); page.loadSample("capsule", { fitting: true }); if (say) assert.equal(page.describeBody(say).ok, true);
+    for (const m of page.modules.slice()) page.assemble({ do: "remove", piece: m.uid }); for (const piece of ["n-shorts", leg]) assert.equal(page.assemble({ do: "attach", piece }).ok, true);
+    const m = page.measurements; const body = mannequinProfile({ ...m, heightCm: m.height, ...page.figure });
+    const o = buildOutfit(page.previewDrafts(), body, { display: "luxe" }); const join = o.modules.find((q) => q.kind === "trouser-leg").topY;
+    for (const mod of o.modules) {
+      const rings = mainGrids(mod).filter((g) => mod.mesh.positions[3 * (g.start + 32)] > 0)[0]; const line = [];
+      for (let i = 0; i < rings.rows; i++) { const at = rings.start + i * (rings.cols + 1); let f = -Infinity; let b = Infinity; for (let j = 0; j <= rings.cols; j++) { const z = mod.mesh.positions[3 * (at + j) + 2]; f = Math.max(f, z); b = Math.min(b, z); } line.push([mod.mesh.positions[3 * at + 1], f, b]); }
+      const near = line.filter(([y]) => y < body.crotchY + 2 && y > Math.max(body.kneeY, join - 14) && (mod.kind === "shorts-base" || y < join - 4.5));
+      for (let i = 1; i < near.length - 1; i++) for (const cm of [3, 5, 8]) {
+        const up = near.find(([y]) => Math.abs(y - near[i][0] - cm) < 0.8); const down = near.find(([y]) => Math.abs(near[i][0] - y - cm) < 0.8); if (!up || !down) continue;
+        const t = (near[i][0] - down[0]) / (up[0] - down[0]);
+        for (const [side, k, s] of [["front", 1, 1], ["back", 2, -1]]) { const dip = s * (down[k] + (up[k] - down[k]) * t - near[i][k]); assert.ok(dip <= (leg === "n-wide" ? 0.4 : 0.25), `${say || "the sample figure"}, ${leg}, ${mod.kind}: the ${side} dips ${dip.toFixed(2)} cm, ${(body.crotchY - near[i][0]).toFixed(0)} cm below the crotch`); }
+      }
+    }
+  }
+});
