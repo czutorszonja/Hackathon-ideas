@@ -330,7 +330,8 @@ them, so the cloth carries the colour.
 - **Forms** (`.field`): label above, hint below (`.hint`), 16 px inputs (no zoom on phones), at
   least 44 px tall.
 - **Dashed outlines** mean "not part of this", never decoration: what is not for sale in a marketplace
-  picture (with a grey mesh in it), where pictures land while they are dragged, and the scan drop zone (`.drop`).
+  picture (there in the colour of the piece for sale, dimmed with grey and a little see-through, like
+  what is still locked in a game), where pictures land while they are dragged, and the scan drop zone (`.drop`).
 - **Sheets** (`.sheet` in `css/base.css`; the kit's `.ux-sheet`): a bottom sheet on phones, a
   side panel from 1024 px, white, `--r-card` corners, `--shadow-sheet`. A "Close" button
   (`.ux-sheet-close`) and Esc close them.

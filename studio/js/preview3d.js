@@ -3569,7 +3569,7 @@ export function createPreview(container, opts = {}) {
   /**
    * The marketplace's photograph (apart.js): a design on the mannequin, with what zips off coming off.
    * drafts: the whole look it is drafted in (a leg needs its shorts, a sleeve its top); uids: the design's
-   * own pieces, in order; what it zips onto, when that is not part of it, is only a mesh and a dashed line (apart.js ghost).
+   * own pieces, in order; what it zips onto, when that is not part of it, is dimmed inside a dashed line (apart.js ghost).
    * A design with a length or legs is shown twice, side by side: zipped on, and taken off.
    * Gives {url, marks: [[x, y]], cut}: where each piece's number goes beside it, and the height between two pieces
    * (all 0 to 1), or null.
@@ -3595,7 +3595,8 @@ export function createPreview(container, opts = {}) {
       const zips = []; let body = null;
       try {
         const own = uids.map((u) => made.meshes.find((om) => om.uid === u)).filter(Boolean); if (!own.length) return null;
-        const bare = { print: 'plain', color: TOILE, colors: [TOILE] };
+        // (what it is worn with takes its colour, and is greyed below)
+        const mine = shotFaceSpec((list.find((d) => d.uid === uids[0]) || {}).faces || null, () => ({ color: TOILE }))('side1'); const bare = { print: 'plain', color: mine.color, colors: [mine.color] };
         refreshFaces(made.meshes, shotFaceSpec(list.map((d) => (uids.includes(d.uid) ? (d.faces && (d.faces.side1 || d.faces.side2) ? d.faces : null) : { side1: bare, side2: bare })), (sd) => faceSpec(sd, -1)));
         for (const m of made.trims) m.visible = false;
         const under = (om) => made.meshes.find((b) => b.module.kind === { 'trouser-leg': 'shorts-base', 'skirt-length': 'skirt-base', sleeve: 'bodice' }[om.module.kind]);
@@ -3631,7 +3632,7 @@ export function createPreview(container, opts = {}) {
       }
     };
     /**
-     * What the piece for sale is worn with, drawn as a see-through net over the figure instead of as cloth (apart.js ghost).
+     * What the piece for sale is worn with, dimmed (apart.js ghost).
      * Two more pictures from the same place say where it is (those clothes white, the piece for sale red, all else black) and
      * what is behind it: the figure, not the top of the piece that zips on under its hem.
      */

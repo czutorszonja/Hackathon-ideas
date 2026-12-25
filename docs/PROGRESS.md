@@ -35,6 +35,19 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D21. What is not for sale looks locked, as in a game
+
+Founder's note of 25 December, sixth round, on the grey mesh of D17: "a little bit see-through and sort of gray
+mixed with the color that is the original color of the other item... like something in a video game" that is not
+open yet.
+
+- `apart.js GHOST`: the top, shorts or skirt a design zips onto is drawn as real cloth in the design's own colour,
+  then 54% of it is turned to a warm taupe grey and 13% of the figure shows through (a cooler grey made ivory and
+  white look plain grey). Its dashed line is a darker tone of
+  the same colour. No mesh.
+- The pictures drawn live (another cloth, "Shown on" my own size) use the same code. 24 designs have such a piece:
+  retaken on the studio's figure and on UK 4 to 26 (312 pictures). The other 45 come whole and are unchanged.
+
 ### D20. Clothes and this site only
 
 Founder's note of 25 December, fifth round: "guide rules what the AI can do and can't do"; "it can't just ask

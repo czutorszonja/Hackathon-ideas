@@ -9,23 +9,21 @@ export const CLEAR = 9;
 /** The ground of the marketplace photographs: the card behind them is the same colour (css/market.css). */
 export const PAPER = "#f6ecdc";
 /**
- * What the piece for sale is worn with is not for sale here, and must not look like a cloth or a colour of its own: it is a
- * fine grey mesh over the figure inside a dashed line, the way a pattern marks where something else goes. Only the piece
- * offered looks like cloth. g: the picture's 2D context; x0, w, h: the part of it; where: RGBA of the same view with those
- * clothes white and the piece for sale red; behind: RGBA of the view without either; size: the whole picture's side in px.
+ * What the piece for sale is worn with is not for sale here, and shows it the way a game shows what is still locked: there,
+ * in the colour of the piece for sale so the two belong together, but greyed and a little see-through, inside a dashed line.
+ * g: the picture's 2D context, with those clothes drawn in that colour; x0, w, h: the part of it; where: RGBA of the same view
+ * with them white and the piece for sale red; behind: RGBA of the view without either; size: the whole picture's side in px.
  */
-export const GHOST = Object.freeze({ veil: [206, 198, 188], shows: 0.42, thread: [120, 110, 101], net: 0.34, line: "#5d5249" });
+export const GHOST = Object.freeze({ grey: [130, 113, 95], greyed: 0.54, cover: 0.87, line: 0.5 });
 export function ghost(g, x0, w, h, where, behind, size) {
-  const pic = g.getImageData(x0, 0, w, h), D = pic.data, mesh = size / 80, half = size / 1100;
-  const on = (v) => Math.max(0, Math.min(1, half + 0.5 - Math.abs(v - mesh * Math.round(v / mesh))));
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+  const pic = g.getImageData(x0, 0, w, h), D = pic.data, tone = [0, 0, 0]; let seen = 0;
+  for (let i = 0; i < D.length; i += 4) {
     const s = where[i + 1] / 255; if (!(s > 0.004)) continue;
-    const net = Math.max(on(x), on(y)) * GHOST.net;
-    for (let c = 0; c < 3; c++) { let v = behind[i + c] + (GHOST.veil[c] - behind[i + c]) * GHOST.shows; v += (GHOST.thread[c] - v) * net; D[i + c] += s * (v - D[i + c]); }
+    for (let c = 0; c < 3; c++) { const cloth = D[i + c] + (GHOST.grey[c] - D[i + c]) * GHOST.greyed; D[i + c] += s * (behind[i + c] + (cloth - behind[i + c]) * GHOST.cover - D[i + c]); if (s > 0.99) { tone[c] += D[i + c]; seen += c ? 0 : 1; } }
   }
   g.putImageData(pic, x0, 0);
   g.save(); g.beginPath(); g.rect(x0, 0, w, h); g.clip();
-  g.lineWidth = size / 270; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = GHOST.line; g.setLineDash([size / 62, size / 72]);
+  g.lineWidth = size / 270; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = `rgb(${tone.map((t) => Math.round((t / (seen || 1)) * GHOST.line))})`; g.setLineDash([size / 62, size / 72]);
   for (const run of outlines((x, y) => { const i = 4 * (y * w + x); return where[i + 1] > 127 ? 1 : where[i] > 127 ? 2 : 0; }, w, h, size)) {
     g.beginPath(); run.forEach(([x, y], k) => (k ? g.lineTo(x0 + x, y) : g.moveTo(x0 + x, y))); g.stroke();
   }

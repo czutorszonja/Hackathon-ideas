@@ -12,6 +12,7 @@ import { SiteActions } from "../site-actions.js";
 import { matchBrief, pieces, choices, tryPiece, forgetMatches } from "../js/collective.js";
 import { alone } from "../js/collective-data.js";
 import { recolour, wornCloth } from "../js/swatches.js";
+import { ghost } from "../js/apart.js";
 import { scriptedStep } from "../fallback/script-model.mjs";
 
 function sample(wear) {
@@ -410,6 +411,25 @@ test("the assistant styles a whole fitting, including the next caps and zip-on p
   const tool=SiteActions.tools(page).set_cloth;
   assert.equal(tool.execute({palette:"sunset",index:1}).ok,false);
   assert.equal(tool.execute({palette:"missing"}).ok,false);
+});
+
+test("what is not for sale looks locked: the colour of the piece for sale, greyed, with a little of the figure behind it", () => {
+  // a picture of 80 by 80: linen (the figure), the garment not for sale in the middle, the piece for sale under it
+  const N = 80, linen = [205, 186, 155], spread = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b), far = (a, b) => Math.hypot(...a.map((v, c) => v - b[c]));
+  const part = (y, x) => (x < 20 || x >= 60 || y < 16 ? 0 : y < 48 ? 1 : y < 72 ? 2 : 0);
+  for (const [name, dye] of Object.entries({ plum: [105, 40, 90], mustard: [225, 160, 25], red: [205, 20, 40], ivory: [240, 232, 214], black: [28, 25, 24], ice: [205, 232, 238] })) {
+    const pic = new Uint8ClampedArray(4 * N * N), where = new Uint8ClampedArray(4 * N * N), behind = new Uint8ClampedArray(4 * N * N), lines = [];
+    for (let i = 0; i < N * N; i++) { const at = part(Math.floor(i / N), i % N); pic.set([...(at ? dye : linen), 255], 4 * i); behind.set([...linen, 255], 4 * i); where.set(at === 1 ? [255, 255, 255, 255] : at === 2 ? [255, 0, 0, 255] : [0, 0, 0, 255], 4 * i); }
+    const g = new Proxy({ getImageData: () => ({ data: pic }), putImageData() {}, stroke() { lines.push(this.strokeStyle); } }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+    ghost(g, 0, N, N, where, behind, N);
+    const px = (x, y) => [...pic.slice(4 * (y * N + x), 4 * (y * N + x) + 3)], locked = px(40, 30);
+    assert.deepEqual(px(40, 60), dye, `${name}: the piece for sale keeps its colour`);
+    assert.deepEqual(px(5, 30), linen, `${name}: the figure keeps its own`);
+    assert.ok(far(locked, dye) > 40, `${name}: never taken for the piece for sale (${locked})`);
+    assert.ok(far(locked, linen) > 25, `${name}: seen against the figure (${locked})`);
+    if (spread(dye) > 60) assert.ok(spread(locked) > 25 && spread(locked) < 0.7 * spread(dye) && locked.indexOf(Math.max(...locked)) === dye.indexOf(Math.max(...dye)), `${name}: still that colour, but greyed (${locked})`);
+    assert.ok(lines.length && lines.every((c) => c.match(/\d+/g).every((v, k) => +v < locked[k])), `${name}: a darker line of the same colour (${lines[0]})`);
+  }
 });
 
 test("Pieces apart works on the marketplace's designs too: each piece knows its way out and where its label sits", () => {

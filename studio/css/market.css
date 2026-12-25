@@ -46,7 +46,7 @@
 #mk-key { display:flex; flex-wrap:wrap; gap:.2rem 1.2rem; margin:0 0 1rem; font-size:.94rem; color:var(--ink-2); }
 #mk-key span { display:inline-flex; align-items:center; gap:.5rem; }
 #mk-key i { flex:none; width:16px; height:16px; background:#7c2336; }
-#mk-key .mk-key-rest { box-sizing:border-box; border:1.5px dashed #5d5249; background:repeating-linear-gradient(0deg,#786e6555 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#786e6555 0 1px,transparent 1px 4px),#e4dacb; }
+#mk-key .mk-key-rest { box-sizing:border-box; border:1.5px dashed #453133; background:#8a5b53; } /* the wine beside it as apart.js GHOST dims it */
 #mk-body { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .8rem; padding:.7rem .9rem; margin:0 0 1.35rem; background:#fffaf1; border:1px solid #d9c3a8; }
 #mk-body label { font-weight:600; color:var(--wine); font-size:.94rem; }
 #mk-body input { flex:1 1 15rem; min-width:0; min-height:44px; font-size:.94rem; background:#fff; border:1px solid #b69c81; padding:.3rem .7rem; }
