@@ -9,6 +9,7 @@ import * as THREE from "../vendor/three/three.module.js";
 import { dressing, tucked } from "../js/decor.js";
 import { figure, finished, pokes, reach, strays } from "./figure-kit.mjs";
 import { gradeOf } from "../js/grade.js";
+import { pieces } from "../js/collective-data.js";
 
 /** Longest side (cm) any triangle of the finished cloth may have: a little over what the design has on the sample figure. */
 const DESIGNS = { atlas: 3.5, folio: 3.5, ray: 10, meridian: 3.5, hibiscus: 3.5, daisy: 3.5, axis: 5, slipstream: 5, fold: 4.5, opera: 9 };
@@ -44,17 +45,22 @@ test("a skirt hangs from the hip: on a fuller figure it is nowhere narrower belo
 });
 
 const top = (fig, id) => finished(fig, id).find((p) => p.kind === "bodice");
-for (const say of ["UK 14, pear", "UK 22", "UK 26, apple"]) {
-  test(`${say}: a top's own cap sleeves lie over the arm, not in it`, () => {
-    const fig = figure(say), F = fig.profile.shoulderField, X = fig.profile.armAt(0).c[0], wrong = [];
-    for (const id of ["noir", "vow", "fold", "icebreak"]) {
-      const t = top(fig, id); let least = Infinity, seen = 0;
-      for (const p of dressing(t.mod, { ...t.recipe, art: null }, THREE).pieces) for (let i = 0; i < p.pos.length; i += 3) { const q = [p.pos[i], p.pos[i + 1], p.pos[i + 2]]; if (Math.abs(q[0]) < X + 1 || q[1] < fig.profile.armpitY) continue; seen++; least = Math.min(least, F.arm(q)); }
-      if (!(seen > 200 && least > 0.1)) wrong.push(`${id}: ${seen} points over the arm, the nearest ${least.toFixed(2)} cm off it`);
+test("a top is a sleeveless garment of its own: nothing drawn on it lies over the arm, on any size", () => {
+  // (the founder, 24 Dec 2026: "remnant bodice has a sleeve already"; a sleeve is a piece you zip on)
+  const wrong = [];
+  for (const say of ["", "UK 14, pear", "UK 26, apple"]) {
+    const fig = figure(say), X = fig.profile.armAt(0).c[0];
+    for (const item of pieces.filter((q) => q.parts.some((p) => p.kind === "bodice"))) {
+      const t = top(fig, item.id); if (!t.recipe) continue;
+      let far = 0, below = 0;
+      for (const p of dressing(t.mod, { ...t.recipe, art: null }, THREE).pieces) for (let i = 0; i < p.pos.length; i += 3) {
+        if (Math.abs(p.pos[i]) > X + 2.5 && p.pos[i + 1] > fig.profile.armpitY) { below++; far = Math.max(far, Math.abs(p.pos[i]) - X); }
+      }
+      if (below) wrong.push(`${say || "sample"} ${item.id}: ${below} points, up to ${far.toFixed(1)} cm out over the arm`);
     }
-    assert.deepEqual(wrong, []);
-  });
-}
+  }
+  assert.deepEqual(wrong, []);
+});
 
 test("a fuller arm does not bite the front of the armhole in towards the neck", () => {
   const edge = (say) => {

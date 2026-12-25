@@ -12,7 +12,7 @@
     "concept": "Fixture for the shorts base.",
     "silhouette": "A test outline for the design spec contract."
    },
-   "note": "Fixture design. The shorts base has no cut fields.",
+   "note": "Fixture design. The shorts base has one cut field, its lap hem.",
    "pieces": [
     {
      "kind": "shorts-base",
@@ -32,7 +32,9 @@
   "expect": {
    "pieceIndex": 0,
    "cut": {},
-   "resolved": {},
+   "resolved": {
+    "hemLip": false
+   },
    "shape3dDesign": {
     "v": 2,
     "kind": "shorts-base",

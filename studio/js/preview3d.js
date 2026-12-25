@@ -12,6 +12,7 @@ import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js'
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
 import { hang, cutOut, photograph, PLATES as HANG_PLATES } from './hanger.js';
+import { CLEAR, EXTENSION, PAPER, bodyWithout, reachOf, takeOff, topEdges, wayOf, zipOf } from './apart.js';
 import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts, proofCut } from './garment-mesh.js';
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
@@ -22,6 +23,7 @@ import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMate
 import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
 
+const TOILE = '#EFEAE0'; // what a design is shown with but not sold with: undyed calico
 const MANNEQUIN_COLOR = '#AC9D87'; // a dressmaker's form: natural linen canvas over the whole figure, whatever is worn
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
 // The capsule: swatch hex -> stage albedo, measured so the rendered cloth reads as
@@ -789,7 +791,7 @@ function fitOnlyController(opts = {}) {
     renderShot: () => null,
     explodeLook: () => Promise.resolve([]),
     setPose: () => false,
-    renderLookShots: () => [], renderHung: () => null,
+    renderLookShots: () => [], renderPieces: () => null, renderHung: () => null,
     renderSwatch: () => null,
     meshHash: () => '',
     whenReady: () => Promise.resolve(),
@@ -1884,8 +1886,8 @@ export function createPreview(container, opts = {}) {
    * its mesh and buffers (BUILD C1: setOutfit diffs by uid + geometry key).
    */
   /** A marketplace design's artwork and trims (decor.js), as children of its cloth. */
-  function dress(om, recipe, { under = null, sleeved = false } = {}) {
-    let d; try { d = dressing(om.module, recipe, THREE, { sleeved }); } catch (e) { console.warn(`Decoration skipped on ${recipe.id}:`, e); return; }
+  function dress(om, recipe, { under = null } = {}) {
+    let d; try { d = dressing(om.module, recipe, THREE); } catch (e) { console.warn(`Decoration skipped on ${recipe.id}:`, e); return; }
     // (a design may finish its cloth by hand: the cloth swings from there)
     if (om.prep) om.prep = prepareMotion(om.mesh);
     const decor = om.decor = { recipe, art: d.art, meshes: [], clothMat: null, tex: null, on: true };
@@ -1949,9 +1951,7 @@ export function createPreview(container, opts = {}) {
     // a decorated top goes over the skirt or trousers (a plain top's hem already lies on the waist)
     const over = made.find((m) => m.mod.kind === 'bodice');
     if (over && over.recipe) for (const m of made) if (/-base$/.test(m.mod.kind)) { const P = tucked(m.mod.mesh.positions, over.mod.mesh); m.under = over.mod.mesh; if (P) m.mod = { ...m.mod, mesh: { ...m.mod.mesh, positions: P } }; m.key += `|${over.uid}|${over.key}`; }
-    // (a design's own cap sleeves come off when a pair of sleeves goes on)
-    if (over && over.recipe && made.some((m) => m.mod.kind === 'sleeve')) { over.sleeved = true; over.key += '|sleeves'; }
-    for (const { mod, uid, explicit, key, cut, recipe, under, sleeved } of made) {
+    for (const { mod, uid, explicit, key, cut, recipe, under } of made) {
       for (const [k, t] of Object.entries(mod.trims || {})) { if (t && t.positions) (trimSinks[k] = trimSinks[k] || []).push({ t, uid }); }
       const old = [...free].find((om) => om.uid === uid && om.key === key);
       if (old) {
@@ -2015,7 +2015,7 @@ export function createPreview(container, opts = {}) {
       group.add(front);
       const prep = prepareMotion(mesh);
       const om = { geo, front, prep, module: mod, mesh, uid, explicitUid: explicit, key, cut };
-      if (recipe) dress(om, recipe, { under, sleeved });
+      if (recipe) dress(om, recipe, { under });
       meshes.push(om);
     }
     for (const om of free) disposeModuleMesh(om, group);
@@ -3320,7 +3320,7 @@ export function createPreview(container, opts = {}) {
       // o.field: [wall, floor] of the studio backdrop behind the look (lookbook-plan.js editorialStyle)
       if (Array.isArray(o.field) && o.field.length >= 2 && !outline) {
         saved.field = backdrop.getColours();
-        backdrop.setColours(o.field[0], o.field[1]);
+        backdrop.setColours(o.field[0], o.field[1]); if (o.flat) backdrop.setFlat(true);
       }
       // a close detail shot shows the chrome zip teeth; every other view a darker line
       const teeth = !outline && !o.noTeeth && shot.framing && shot.framing.preset === 'crop';
@@ -3356,7 +3356,7 @@ export function createPreview(container, opts = {}) {
       if (saved.shoes !== undefined) extrasGroup.visible = saved.shoes;
       if (saved.ground) [floor.visible, contact.visible] = saved.ground; // (first: hideFigure below may have hidden the floor before it)
       if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; floor.visible = saved.figureVisible[2]; }
-      if (saved.field) backdrop.setColours(...saved.field);
+      if (saved.field) { backdrop.setColours(...saved.field); backdrop.setFlat(false); }
       lightShot(lightName); // the stage light, its key and room included
       renderer.setPixelRatio(prevPR); renderer.setSize(prevSize.x, prevSize.y, false);
       backdrop.setResolution(prevSize.x * prevPR, prevSize.y * prevPR);
@@ -3526,9 +3526,94 @@ export function createPreview(container, opts = {}) {
   }
 
   /**
-   * The marketplace's photograph (hanger.js): the pieces named in uids, each on a hanger of its own, on a
+   * The marketplace's photograph (apart.js): a design on the mannequin, with what zips off coming off.
+   * drafts: the whole look it is drafted in (a leg needs its shorts, a sleeve its top); uids: the design's
+   * own pieces, in order; what it zips onto, when that is not part of it, is undyed calico, so only the design has a colour.
+   * A design with a length or legs is shown twice, side by side: zipped on, and taken off.
+   * Gives {url, marks: [{part, x, y}]}, each piece's place in the picture (0 to 1), or null.
+   */
+  function renderPieces(drafts, uids, { size = 600, type = 'image/webp', quality = 0.9, supersample = 2, paper = PAPER, posed = false } = {}) {
+    const list = (Array.isArray(drafts) ? drafts : []).filter((d) => d && d.shape3d);
+    if (disposed || !bodyProfile || outline || !list.length) return null;
+    flushBody(true);
+    const kinds = uids.map((u) => (list.find((d) => d.uid === u) || {}).kind);
+    if (kinds.includes('sleeve') && !posed && !isScan()) {
+      // (arms a little lower, so a pair of sleeves fills the picture)
+      const saved = bodyBase; bodyBase = { ...bodyBase, ...poseParams({ armAngleDeg: 20, armFwdDeg: 0 }) }; applyMannequin(false);
+      try { return renderPieces(drafts, uids, { size, type, quality, supersample, paper, posed: true }); } finally { bodyBase = saved; applyMannequin(false); updateFigureShade(); render(); }
+    }
+    const out = document.createElement('canvas'); out.width = out.height = size; const g = out.getContext('2d');
+    const seen = [outfitGroup, floor, contact].map((m) => [m, m.visible]);
+    const marks = [];
+    const one = (away, side, w, x0, frame) => {
+      const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: displayMode });
+      const group = new THREE.Group(); group.name = 'pieces'; figure.add(group);
+      const made = makeOutfitMeshes(res, group, { drafts: list });
+      const all = (om) => [om.front, ...(om.decor ? om.decor.meshes : [])];
+      const cloths = made.meshes.flatMap(all).map((m) => [m, m.geometry]);
+      const zips = []; let body = null;
+      try {
+        const own = uids.map((u) => made.meshes.find((om) => om.uid === u)).filter(Boolean); if (!own.length) return null;
+        const bare = { print: 'plain', color: TOILE, colors: [TOILE] };
+        refreshFaces(made.meshes, shotFaceSpec(list.map((d) => (uids.includes(d.uid) ? (d.faces && (d.faces.side1 || d.faces.side2) ? d.faces : null) : { side1: bare, side2: bare })), (sd) => faceSpec(sd, -1)));
+        for (const m of made.trims) m.visible = false;
+        const under = (om) => made.meshes.find((b) => b.module.kind === { 'trouser-leg': 'shorts-base', 'skirt-length': 'skirt-base', sleeve: 'bodice' }[om.module.kind]);
+        // of the rest, only what the design zips onto is in the picture
+        const shown = new Set([...own, ...own.map(under)]);
+        for (const om of made.meshes) if (!shown.has(om)) for (const m of all(om)) m.visible = false;
+        for (const om of own) if (EXTENSION.test(om.module.kind) && away) {
+          const base = under(om); const edges = topEdges(om.front.geometry, { 'trouser-leg': 'leg', sleeve: 'sleeve' }[om.module.kind]);
+          // (to clear the hem that laps the zip, with whatever the hem carries)
+          const lap = base && om.module.kind !== 'sleeve' ? Math.max(0, Math.min(...edges.map((l) => Math.min(...l.map((q) => q[1])))) - reachOf(all(base), 0).y0) : 0;
+          away = lap + CLEAR; takeOff(all(om), om.module, away, { side, base: base && base.front });
+          const z = zipOf(THREE, om.module, edges, away, { side, from: lap }); group.add(z.group); zips.push(z);
+        }
+        // no arms beside a skirt or trousers; no toes through a hem that comes down past them, and no hand in a sleeve that is off
+        const low = Math.min(...own.map((om) => reachOf(all(om), 0).y0)); const sleeve = own.find((om) => om.module.kind === 'sleeve'); const way = sleeve && wayOf(sleeve.module);
+        const hide = lower && low < 13 ? (n, x, y) => y < Math.max(low + 2, 15) : sleeve && away ? (n, x, y, z) => /^(arm|thumb)R$/.test(n) && way[0] * (x - 15) + way[1] * (y - 137) + way[2] * z > away + 9 : null;
+        if (!kinds.includes('bodice')) { body = mannequin.geometry; mannequin.geometry = bodyWithout(body, sleeve ? [] : ['armR', 'armL', 'thumbR', 'thumbL'], hide); }
+        updateFigureShade([...shown].filter(Boolean));
+        for (const [m] of seen) m.visible = false;
+        const fr = frame(lower ? [...shown].filter(Boolean) : own, all); const h = size;
+        const shot = { yawDeg: fr.yaw, framing: { preset: 'full', yTopCm: fr.top, yBottomCm: fr.bottom, halfWidthCm: fr.half, ...(fr.cx ? { centreThDeg: 90, centreRadiusCm: fr.cx } : {}) }, light: 'studio', motion: 'still', phase: 0 };
+        g.drawImage(capture(shot, { raw: true, field: [paper, paper], flat: true, w, h, supersample }, made.meshes), x0, 0);
+        const cam = new THREE.PerspectiveCamera(); const f = frameShot(shot, w / h, made.meshes); cam.fov = f.fov; cam.aspect = w / h; cam.position.copy(f.pos); cam.lookAt(f.target); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        return own.map((om) => { const b = reachOf(all(om), 0); const y = (b.y0 + b.y1) / 2; const v = new THREE.Vector3(b.x0, y + (figure.position.y || 0), 0).project(cam); return { x: (x0 + ((v.x + 1) / 2) * w) / size, y: (1 - v.y) / 2 }; });
+      } finally {
+        for (const [m, v] of seen) m.visible = v;
+        for (const [m, geo] of cloths) if (m.geometry !== geo) { m.geometry.dispose(); m.geometry = geo; }
+        for (const z of zips) z.dispose();
+        if (body) { mannequin.geometry.dispose(); mannequin.geometry = body; }
+        for (const om of made.meshes) disposeModuleMesh(om, group);
+        for (const m of made.trims) m.geometry.dispose();
+        figure.remove(group); updateFigureShade();
+      }
+    };
+    const lower = kinds.find((k) => k === 'trouser-leg' || k === 'skirt-length');
+    // the same window for both halves: from a hand above the waistband to a hand below the hem taken off
+    const frame = (own, all) => {
+      const yaw = lower ? 16 : kinds[0] === 'sleeve' ? 0 : 20; const b = reachOf(own.flatMap(all), yaw); const asp = lower ? 0.5 : 1;
+      let top = b.y1 + (lower ? 9 : kinds[0] === 'bodice' ? 20 : 9); let bottom = b.y0 - 7;
+      const wide = Math.max(Math.abs(b.x0), Math.abs(b.x1)) + (lower || kinds[0] === 'sleeve' ? 5 : 10); const half = Math.max((top - bottom) / 2, wide / asp); const mid = (top + bottom) / 2; top = mid + half; bottom = mid - half;
+      return { yaw, top, bottom, half: half * asp };
+    };
+    let fixed = null; const held = frame; const same = (own, all) => (fixed = fixed || held(own, all));
+    try {
+      const shoot = (away, side, w, x0) => one(away, side, w, x0, lower ? same : held);
+      let at;
+      // (what is taken off reaches lowest: it sets the window both halves share)
+      if (lower) { const half = Math.round(size / 2); at = shoot(1, 0, size - half, half); shoot(0, 0, half, 0); } else at = shoot(kinds.includes('sleeve'), 1, size, 0);
+      if (!at) return null;
+      at.forEach((m, i) => marks.push({ part: i, x: Math.round(m.x * 1000) / 1000, y: Math.round(m.y * 1000) / 1000 }));
+      const url = out.toDataURL(type, quality);
+      return { url: type === 'image/webp' && !url.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : url, marks };
+    } finally { render(); }
+  }
+
+  /**
+   * The marketplace's other photograph (hanger.js): the pieces named in uids, each on a hanger of its own, on a
    * cream wall. drafts: the whole look they are drafted in (a leg needs its shorts, a sleeve its top); size:
-   * the picture's side in pixels. A data URL, or null.
+   * the picture's side in pixels. Gives {url, marks: [{part, x, y}]}, each piece's place (0 to 1), or null.
    */
   function renderHung(drafts, uids, { size = 600, type = 'image/webp', quality = 0.9, supersample = 2 } = {}) {
     const list = (Array.isArray(drafts) ? drafts : []).filter((d) => d && d.shape3d);
@@ -3556,8 +3641,9 @@ export function createPreview(container, opts = {}) {
       const shots = HANG_PLATES.map((c) => on(c, { w, h, supersample }));
       group.visible = false;
       const plates = HANG_PLATES.map((c) => on(c, { w: Math.round(w / 5), h: Math.round(h / 5) }));
-      const out = photograph(cutOut(shots, plates), perCm, size); const url = out.toDataURL(type, quality);
-      return type === 'image/webp' && !url.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : url;
+      const { canvas: out, place } = photograph(cutOut(shots, plates), perCm, size); const src = out.toDataURL(type, quality);
+      const marks = rig.at.map(([x, y], part) => { const q = place((x + rig.half) * perCm, (rig.top - y) * perCm); return { part, x: Math.round(q[0] * 1000) / 1000, y: Math.round(q[1] * 1000) / 1000 }; });
+      return { url: type === 'image/webp' && !src.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : src, marks };
     } finally {
       selfLined = false;
       for (const [m, v] of seen) m.visible = v;
@@ -3757,7 +3843,7 @@ export function createPreview(container, opts = {}) {
     explodeLook,
     /** True while the pieces are shown apart. */
     get apart() { return apart; },
-    renderLookShots, renderHung,
+    renderLookShots, renderPieces, renderHung,
     renderSwatch,
     setPose,
     meshHash,

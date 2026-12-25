@@ -791,13 +791,16 @@ function buildStations(params) {
     P(17.5, 0.95, 1.5, 0.7),
     P(19.6, 0.8, 0.55, 0.42),
   ] : [
-    F(-5.5, 3.6, 2.8, 3.3),
-    F(-3, 4.6, 3.3, 4.4),
-    F(1, 4.9, 3.5, 4.6),
-    F(6, 3.5, 3.8, 3.2),
-    F(11, 2.1, 4.0, 1.95),
-    F(15, 1.35, 3.3, 1.2),
-    F(17.4, 1.05, 2.0, 0.85),
+    // a bare foot standing flat: the heel close under the ankle, the instep falling to a rounded toe
+    F(-2.3, 2.75, 2.3, 2.7),
+    F(-1.1, 3.45, 2.85, 3.4),
+    F(1.4, 4.35, 3.15, 4.25),
+    F(4, 3.95, 3.2, 3.8),
+    F(7.5, 2.95, 3.6, 2.8),
+    F(11.5, 2.1, 4.15, 1.95),
+    F(14.6, 1.6, 4.25, 1.45),
+    F(17, 1.3, 3.75, 1.15),
+    F(18.7, 1.1, 2.75, 0.9),
   ];
 
   // Neck and head (vertical lofts). A display figure's head is a little
@@ -1354,7 +1357,7 @@ function pumpShell(st, skin) {
  * edge at the ankle. Near the leg (within FOOT_LEG_BLEND cm of its section) the foot's normals turn
  * towards the leg's own outward normal, so the two shade as one surface where they meet.
  */
-/** (MP) the leg's keys in heels: it runs on 3.5 cm down into the foot, narrowing into the heel. */
+/** (MP) the leg's keys: it runs on 3.5 cm down into the foot, narrowing into the heel. */
 function heelLegKeys(st) {
   const k = st.leg[0]; const t = k.t - 3.5 * st.s;
   return [{ ...k, t, cy: t, a: k.a * 0.8, b: k.b * 0.86 }, ...st.leg];
@@ -1987,14 +1990,14 @@ export function makeMannequin(params = {}) {
   }));
   // legs on the trunk's angle map (so their top rings are the trunk's bottom ring); the left
   // leg is the mirror image of the right one, point for point
-  // (MP) in heels the leg runs on down into the foot, narrowing into the heel (its rounded end showed
+  // (MP) the leg runs on down into the foot, narrowing into the heel (its rounded end showed
   // at the front of the ankle, over the instep, as a pale torn edge, and overhung the foot at the sides)
   const legKeys = st.params.figure === 'gallery' ? st.leg.filter((k) => k.t >= 0.058 * st.H - 1e-6)
-    : st.heelCm > 0 ? heelLegKeys(st) : st.leg;
+    : heelLegKeys(st);
   const legIt = makeInterpolator(legKeys);
   const legR = loftPart(legKeys, {
     // (gallery: a flat, bevelled cut at the ankle; in heels a rounded end inside the shoe, so the leg is never an open tube)
-    segments: LIMB_SEGMENTS, step: 2.2, horizontal: true, startCap: st.params.figure === 'gallery' ? 0.3 : st.heelCm > 0 ? 1.2 : 0,
+    segments: LIMB_SEGMENTS, step: 2.2, horizontal: true, startCap: st.params.figure === 'gallery' ? 0.3 : 1.2,
     ringAt: (t) => { const k = legIt.at(t); return LEG_RING_ANGLES.map((ph) => [k.c[0] + k.a * Math.cos(ph), t, k.c[2] + k.b * Math.sin(ph)]); },
   });
   add('legR', legR);
@@ -2035,7 +2038,7 @@ export function makeMannequin(params = {}) {
   // a heel and a bare instep, never a bootie; the foot under it stays the form's own surface
   // (MP) the shell wraps the foot's own loft and the leg's end (in the right foot's local space)
   const heels = st.heelCm > 0 && !gallery;
-  const footLoft = () => loftPart(st.foot, heels ? { segments: 48, step: 0.6, startCap: 0.9 * st.s, endCap: 0.9 } : { segments: LIMB_SEGMENTS, step: 1.5, startCap: 1.4, endCap: 0.9 });
+  const footLoft = () => loftPart(st.foot, heels ? { segments: 48, step: 0.6, startCap: 0.9 * st.s, endCap: 0.9 } : { segments: 48, step: 0.7, startCap: 1.3 * st.s, endCap: 1.1 * st.s });
   let pump = null;
   if (heels) {
     const toR = (X, Z) => { const x = X - st.footX; const z = Z + 1.5 * st.s; const c = Math.cos(st.footToeOut); const sn = Math.sin(st.footToeOut); return [x * c - z * sn, x * sn + z * c]; };
@@ -2144,7 +2147,7 @@ export function makeMannequin(params = {}) {
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
   if (!gallery) blendHipNormals(geo, ranges, st);
   softHandTips(geo, ranges, st.s);
-  if (st.heelCm > 0 && !gallery) footLegNormals(geo, ranges, st);
+  if (!gallery) footLegNormals(geo, ranges, st);
   figureCavityAO(geo, ranges, st);
   figureHeadLift(geo, ranges, st);
   geo.computeBoundingBox();

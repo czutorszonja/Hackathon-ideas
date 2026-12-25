@@ -1,9 +1,9 @@
-// The marketplace's photograph of a design: every piece on a hanger of its own, side by side on a cream wall, the
+// The marketplace's photograph of a design on hangers: every piece on a hanger of its own, side by side on a cream wall, the
 // way it is sold. A pair of shorts and the legs that zip onto it are two purchases, so they are two hangers.
 // preview3d.js renderHung builds the pieces (their own pattern, cloth and finish), hang() puts them on the rail, and
 // photograph() sets the cut-out on the wall. No figure, and nothing else in the picture.
 
-export const WALL = ["#f7f1e7", "#ebe3d6"]; // light side, far corner: the site's own cream
+export const WALL = ["#f8efe1", "#f4e9d8"]; // light side, far corner: the paper of the mannequin photographs (apart.js PAPER)
 const SIDE = /^(trouser-leg|sleeve)$/, EXTENSION = /^(trouser-leg|skirt-length)$/;
 const GAP = 7; // cm between two hangers' pieces
 
@@ -57,7 +57,7 @@ export function hang(THREE, pieces) {
     for (const m of h.meshes) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + dx, P.getY(i) + h.dy + PEG, P.getZ(i)); P.needsUpdate = true; m.geometry.computeBoundingSphere(); m.frustumCulled = false; if (m.userData.rest) { m.userData.rest = P.array.slice(); m.userData.anchors = null; } }
     for (const m of h.rig) { m.position.x += dx; m.position.y += h.dy + PEG; }
   }
-  return { group, top: PEG + 6, bottom: low + PEG - 9, half: mid * 1.08 + 4, dispose() { for (const m of group.children) m.geometry.dispose(); for (const m of [wood, knob, steel, felt]) m.dispose(); } };
+  return { group, top: PEG + 6, bottom: low + PEG - 9, half: mid * 1.08 + 4, at: hung.map((h) => [h.x - mid, h.lo / 2 + PEG]), dispose() { for (const m of group.children) m.geometry.dispose(); for (const m of [wood, knob, steel, felt]) m.dispose(); } };
 }
 
 /** A pair of sleeves off the arms: each turned to hang straight down, a hand's width between them. */
@@ -97,15 +97,16 @@ export function cutOut(shots, plates) {
   const out = document.createElement("canvas"); out.width = w; out.height = h; out.getContext("2d").putImageData(a, 0, 0); return out;
 }
 
-/** The finished picture, size × size: the cut-out on the wall with its soft shadow. perCm: the cut-out's own scale. */
+/** The finished picture, size × size: the cut-out on the wall with its soft shadow. perCm: the cut-out's own scale.
+ * place(x, y): where a point of the cut-out (px) is in the picture, 0 to 1. */
 export function photograph(cut, perCm, size) {
   const { width: w, height: h } = cut, D = cut.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
   let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (D[4 * (y * w + x) + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"), wall = g.createRadialGradient(size * 0.42, size * 0.34, 0, size * 0.42, size * 0.34, size * 0.95); wall.addColorStop(0, WALL[0]); wall.addColorStop(1, WALL[1]); g.fillStyle = wall; g.fillRect(0, 0, size, size);
-  if (x1 <= x0 || y1 <= y0) return c;
+  if (x1 <= x0 || y1 <= y0) return { canvas: c, place: () => [0.5, 0.5] };
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min((size * 0.915) / bw, (size * 0.87) / bh, (size * 0.0122) / perCm), W = bw * k, H = bh * k, X = (size - W) / 2, Y = Math.max(size * 0.05, (size - H) * 0.44), u = size / 1000;
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
   for (const [dx, dy, blur, dark] of [[17, 21, 44, 0.26], [7, 9, 14, 0.16]]) { g.save(); g.shadowColor = `rgba(92,70,48,${dark})`; g.shadowOffsetX = dx * u; g.shadowOffsetY = dy * u; g.shadowBlur = blur * u; g.drawImage(cut, x0, y0, bw, bh, X, Y, W, H); g.restore(); }
   g.drawImage(cut, x0, y0, bw, bh, X, Y, W, H);
-  return c;
+  return { canvas: c, place: (x, y) => [(X + (x - x0) * k) / size, (Y + (y - y0) * k) / size] };
 }

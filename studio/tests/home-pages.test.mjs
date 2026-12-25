@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { ORDER, orderFacts, WALL } from "../../scripts/home-blocks.mjs";
+import { ORDER, orderFacts } from "../../scripts/home-blocks.mjs";
 import { pieces } from "../js/collective-data.js";
 import { heading, restAt } from "../js/page-by-page.js";
 
@@ -147,26 +147,36 @@ test("the order on the page is the one the studio and The Remnant Room would mak
   assert.equal((agents.match(/<svg class="cloth /g) || []).length, facts.lays.length, "one length of cloth for each layout");
 });
 
-test("the wall at the top of the marketplace counts it as it is, and every photograph on it opens its own design", { skip, timeout: 60000 }, async () => {
-  const makers = new Set(pieces.map((p) => p.maker)).size;
-  const wall = /<div class="view" id="market"[^>]*>\s*(<section class="mk-wall"[\s\S]*?<\/section>)/.exec(HTML)[1];
-  assert.ok(wall.includes(`${pieces.length} designs by ${makers} makers`), `${pieces.length} designs by ${makers} makers`);
-  assert.deepEqual([...wall.matchAll(/data-design="([^"]+)"/g)].map((m) => m[1]), WALL);
-  assert.ok(WALL.every((id) => pieces.some((p) => p.id === id)) && new Set(WALL).size === WALL.length);
-  assert.ok(new Set(WALL.map((id) => pieces.find((p) => p.id === id).maker)).size >= 12, "many makers, as the headline says");
+test("the marketplace opens on the visitor's own brief, says which button is the AI, and counts nobody", { skip, timeout: 60000 }, async () => {
+  const market = /<div class="view" id="market"[\s\S]*?<div class="mk-foot/.exec(HTML)?.[0] || /<div class="view" id="market"[\s\S]*?<\/dialog>/.exec(HTML)[0];
+  assert.doesNotMatch(HTML, /mk-wall|wall-shots/, "no picture wall before it");
+  assert.doesNotMatch(market, /\b\d+ (designs|makers|pieces)\b/, "the marketplace keeps growing: no fixed counts");
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const { context, page } = await open({ viewport });
+    await page.goto(`${STUDIO}#market`);
+    await page.waitForFunction(() => document.documentElement.dataset.currentView === "market");
+    await page.waitForSelector(".mk-card");
+    const at = await page.evaluate(() => {
+      const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+      const paint = (q) => { const c = getComputedStyle(document.querySelector(q)); return `${c.backgroundColor} ${c.color}`; };
+      return { h1: box("#market-h"), query: box("#mk-query"), find: box("#mk-search [type=submit]"), ask: box("#mk-ask"), how: box(".mk-how"), seller: box(".mk-seller"), card: box(".mk-card"),
+        askPaint: paint("#mk-ask"), mainPaint: paint(".masthead .ask-btn, #ask-open, .ask-btn"), wide: document.documentElement.scrollWidth, headings: [...document.querySelectorAll("#market h1")].map((h) => h.textContent.trim()) };
+    });
+    assert.deepEqual(at.headings, ["Your style brief"]);
+    assert.ok(at.h1.bottom <= at.query.top + 1 && at.query.bottom <= at.how.top + 1 && at.how.bottom <= at.card.top, JSON.stringify(at));
+    assert.ok(at.ask.bottom <= viewport.height && at.find.bottom <= viewport.height, "both buttons are on the first screen");
+    assert.equal(at.askPaint, at.mainPaint, "Ask the studio looks the same here as in the menu bar");
+    assert.ok(at.wide <= viewport.width, `nothing runs off the side at ${viewport.width}`);
+    await context.close();
+  }
+  assert.match(HTML, /<b>Find pieces<\/b> searches the designs on this page\. <b>Ask the studio<\/b> opens the AI stylist/);
   const { context, page } = await open({ viewport: { width: 1440, height: 900 } });
-  await page.click('a[data-nav="market"]');
-  await page.waitForFunction(() => document.documentElement.dataset.currentView === "market");
-  // on a desktop window the wall fills the first screen, and nothing on it runs into anything else
-  const box = await page.evaluate(() => { const at = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }; return { wall: at(".mk-wall"), title: at("#wall-h"), line: at(".wall-line"), sell: at(".mk-seller"), first: at(".wall-shots a"), wide: document.documentElement.scrollWidth }; });
-  assert.ok(box.wall.left === 0 && Math.round(box.wall.right) === 1440 && box.wide <= 1440, "from edge to edge");
-  assert.ok(box.title.bottom <= box.line.top && box.line.bottom <= box.sell.top + 90 && box.sell.right <= box.first.left, JSON.stringify(box));
-  const first = page.locator(".wall-shots a").first();
-  const name = pieces.find((p) => p.id === WALL[0]).name;
-  assert.equal(await first.locator("img").getAttribute("alt"), `${name}, ${pieces.find((p) => p.id === WALL[0]).maker}`);
-  await first.click();
-  await page.waitForFunction(() => document.documentElement.dataset.currentView === "market" && document.querySelector("#mk-title").textContent);
-  assert.equal(await page.textContent("#mk-title"), name);
+  await page.goto(`${STUDIO}#market`);
+  await page.waitForSelector(".mk-card");
+  const card = page.locator(".mk-card").first(), id = await card.locator("[data-design], [data-id]").first().evaluate((el) => el.dataset.design || el.dataset.id).catch(() => null);
+  await card.locator(".mk-photo").click();
+  await page.waitForFunction(() => document.querySelector("#mk-title").textContent);
+  if (id) assert.equal(await page.textContent("#mk-title"), pieces.find((p) => p.id === id).name);
   await context.close();
 });
 

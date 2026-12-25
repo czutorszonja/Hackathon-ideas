@@ -139,10 +139,10 @@ test("each pairs with its base: the sleeves with Noir, Leaf and the capsule's cr
     for (const id of SIX.lengths) {
       const ext = drafted(by(id).parts[0], M, fit), a = pairFacts(plinth, ext), b = pairFacts(mini, ext);
       assert.equal(a.ok, true, `${id} on the Plinth mini: ${a.reason}`); assert.equal(a.claim, "measured", id); assert.equal(a.gapCm, 0, id);
-      // the Plinth mini is the base whose pattern cuts the lip: its pair says so, and the capsule's mini says it cuts none
+      // both minis are garments of their own: each cuts the lip that covers its zip, and the pair says so
       assert.match(a.statement, /The base’s 4 cm lip laps the zip\./, id);
       assert.equal(b.ok, true, `${id} on the capsule mini: ${b.reason}`); assert.equal(b.claim, "measured", id);
-      assert.match(b.statement, /this pattern cuts no lip/, id);
+      assert.match(b.statement, /The base’s 4 cm lip laps the zip\./, id);
     }
   }
 });

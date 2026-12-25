@@ -290,11 +290,6 @@ export function editorialStyle(look) {
   const metal = area((p) => METALS.includes(finishOf(p.faces && p.faces.side1))) / total;
   const L = lumOf(dom);
   const field = (metal > 0.45 ? STUDIO_FIELDS.fog : L > 0.5 ? STUDIO_FIELDS.greige : STUDIO_FIELDS.stone).slice();
-  // the form shows beside the top (neck, shoulders, arms): its tone is set against the bodice
-  const top1 = pieces.find((p) => p.kind === 'bodice');
-  const tf = top1 && top1.faces && top1.faces.side1;
-  const th = tf ? colourHex(tf.colour) : null;
-  const paleTop = th && !METALS.includes(finishOf(tf)) && lumOf(th) > 0.5;
   const mannequinTone = FORM_TONES.plaster; // (one mannequin on every picture: the linen form)
   return { field, mannequinTone };
 }

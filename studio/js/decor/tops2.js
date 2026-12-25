@@ -8,7 +8,7 @@ const SPIN = 12; // a print runs round the body as one sheet: 75.4 cm to the ful
 const STEEL = { color: "#cfd2d6", metal: 0.9, rough: 0.36 };
 
 export const tops2 = {
-  // Pas de deux bodice: rose satin corset, ribbon lacing, gathered cap sleeves
+  // Pas de deux bodice: rose satin corset, ribbon lacing
   "pas-de-deux": {
     cloth: "satin", finish: { wrinkle: 0.7 }, fine: false, shape: [hem({ drop: 5, out: 0.7, tip: 1.4 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) for (const l of [SEAM.corset, SEAM.corsetSide]) cut(g, l.map(([x, y]) => [s * x, y])); shade(g, 0, 128.4, 107, 2.2); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
@@ -246,8 +246,6 @@ function binding(k, wide = 0.9, lift = 0.16, inner = 0) {
 }
 /** A narrow turned edge along the neckline. */
 const rim = (k, r = 0.13, spot = null) => { const path = neckline(k); if (path.length) plainly(k, spot, () => k.cord(path, r, "cloth", { closed: true, lift: r * 0.1, sides: 8 })); };
-
-// ---- cap sleeves ----------------------------------------------------------------------------
 
 // ---- collars and zips ------------------------------------------------------------------------
 /** A stand-up collar round the foot of the neck, double cloth with a rolled top edge. Returns the line down its front. */

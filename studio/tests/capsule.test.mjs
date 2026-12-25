@@ -53,7 +53,8 @@ test("K1: the twelve pieces, in order, with the exact cuts, faces and fields of 
   // only the waistcoat shows Oxblood, and only on its reverse
   assert.deepEqual(C.CAPSULE_PIECES.filter((p) => JSON.stringify(p.faces).includes("oxblood")).map((p) => [p.uid, p.faces.side2.colour]), [["n-waistcoat", "oxblood"]]);
   assert.deepEqual([...C.CAPSULE_START], ["n-tee", "n-mini"]);
-  assert.equal(C.HEADLINE, "12 pieces. 47 garments.");
+  assert.equal(C.HEADLINE, "A few pieces. Endless outfits.");
+  assert.equal(C.CAPSULE_COUNT, "12 pieces, 47 garments");
   for (const k of ["SAMPLE_BRIEF", "BRIEF_PLACEHOLDER", "LOOK_LINE"]) assert.ok(typeof C[k] === "string" && C[k].length > 10, k);
   assert.deepEqual({ ...C.SAMPLE_FIGURE }, { heightCm: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 });
   assert.deepEqual({ ...C.CAPSULE_FIGURE }, { upperArm: 30 });

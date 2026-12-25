@@ -267,9 +267,9 @@ function grained({ positions: P }, { round = 0, waist = 107.5, r0 = 11.5, straig
 }
 
 /** Everything the recipe adds to a (shaped) piece: { art, pieces, coords }. */
-export function dressing(mod, recipe, THREE, { sleeved = false } = {}) {
+export function dressing(mod, recipe, THREE) {
   const grade = mod.grade || null, real = mod.mesh; if (grade) mod = { ...mod, mesh: grade.flat(real) };
-  const { positions, normals } = mod.mesh, kit = new Kit({ mod, positions, normals, THREE, seed: recipe.id.length * 7 + recipe.id.charCodeAt(0) }); kit.sleeved = sleeved;
+  const { positions, normals } = mod.mesh, kit = new Kit({ mod, positions, normals, THREE, seed: recipe.id.length * 7 + recipe.id.charCodeAt(0) });
   const own = (v) => (typeof v === "function" && v.length === 0 ? v() : v), art = own(recipe.art), out = { art: null, pieces: [], coords: null };
   if (art && (!art.parts || art.parts.includes(mod.kind))) {
     out.art = { ...artCanvas(art, kit), metal: art.metal || 0, relief: art.relief || 0, rough: art.rough ?? -1 };

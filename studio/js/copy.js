@@ -12,12 +12,12 @@ import { FABRIC_OPTIONS } from "./fabric-options.js";
 
 /** Status lines of the prepared example (the capsule sample; K2: they live here, not in a data file). */
 export const SAMPLE_NOTES = Object.freeze({
-  afterCreate: "Tee + mini: a Pearl crew top over an Ink mini. Sleeves zip onto the top's cap; a length zips onto the mini's hem.",
+  afterCreate: "Tee + mini: a Pearl crew top over an Ink mini. Sleeves zip on at the shoulder; a length zips on under the mini's hem.",
   firstReverse: "Same piece, second face.",
   oneFace: "This piece has one face.",
   remove: "Find it under Can attach.",
   save: "Saved. Reopen it from Your looks.",
-  joins: "Every join is a zip: sleeves at the cap, lengths at the mini's hem, legs at the shorts.",
+  joins: "Every join is a zip: sleeves at the shoulder, lengths under the mini's hem, legs under the shorts'.",
   waistTabs: "Grows with you: each side takes in or lets out 5 cm.",
   lacing: "Laced at each side: each side takes in or lets out 5 cm.",
 });

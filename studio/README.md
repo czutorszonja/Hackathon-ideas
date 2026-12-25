@@ -44,8 +44,8 @@ The original film, its frame selections and previously saved outfits keep their 
 There are 69 sample designs across 12 styles. The original nine and the ten in-house additions are in `js/collective-data.js`.
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
 sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
-The images in `media/collective/` are photographs of the garments on the Studio's figure, with
-their maker's finish (`js/decor.js`). Each listing explains which prints, embroidery or trims to
+The images in `media/collective/` are photographs of the garments on hangers, each piece on its own
+(`js/hanger.js`), with their maker's finish (`js/decor.js`). Each listing explains which prints, embroidery or trims to
 add separately after drafting.
 
 Try a mix of two makers. Filter **Sleeves → Folk & western → Independent makers**, open
@@ -110,13 +110,13 @@ jumpsuit only when every worn face matches in colour; otherwise it is "Top + low
 
 The views (one document, hash views):
 
-1. **Home** (`#home`): "An open agentic website", "12 pieces. 47 garments.", a loop of nine
+1. **Home** (`#home`): "An open agentic website", "A few pieces. Endless outfits.", a loop of nine
    stills from Tee + mini to the Oxblood waistcoat, **Try the sample** (`?sample=capsule#create`;
    `?sample=1` and `?sample=hero` are aliases), then full pages (`css/home-pages.css`; on a desktop
    window `js/page-by-page.js` settles on one at a time): the story, the makers' workshop, **What the
    agents do** (`#agents`: one real order, with an **Ask the assistant** button and links to the
-   agent manifest and network JSON), the marketplace wall with the basics, and How it works. The
-   order's figures and the wall come from the site's own code (`scripts/home-blocks.mjs`). The twelve
+   agent manifest and network JSON), and How it works. The
+   order's figures come from the site's own code (`scripts/home-blocks.mjs`). The twelve
    basics laid flat are on **How it works** (`#basics`); the 47 garments as a chart live on
    `collection/` (not linked from the nav).
 2. **Create** (`#create`): the figure on its stage with the garment's name and the counter ("N
@@ -159,7 +159,7 @@ The views (one document, hash views):
 
 **How the garments are drawn.** In the browser, live, from the drafted patterns: the
 "tailor-hang" method (`js/tailor-hang.js`) and the capsule draw path in `js/garment-mesh.js`
-(zip tapes, waist tabs, the lacing close-up, the pieces-apart data), on a warm clay figure
+(zip tapes, waist tabs, the lacing close-up, the pieces-apart data), on a linen dressmaker's form
 (`#7E6A5E`) in matte crepe with a fine normal and soft ambient occlusion (`js/preview3d.js`).
 No Blender drape or baked model is loaded, and nothing runs on a server. The Blender scripts are
 an offline comparison tool only, kept with the repository's scripts and never loaded by this site

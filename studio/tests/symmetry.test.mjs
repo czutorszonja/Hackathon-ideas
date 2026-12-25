@@ -60,7 +60,7 @@ test("the catalogue is level: every one-sided maker's record is adapted in LEVEL
     assert.ok(page.derived.drafts.every((d) => d.patternStatus === "drafted"), `${id} drafts into a pattern`);
   }
   assert.equal(lookup("opera").parts[1].cut.slits[0].at, "cf");
-  assert.equal(lookup("sirocco").parts[1].cut.hem.pointDeg, 0);
+  assert.deepEqual({ ...lookup("sirocco").parts[1].cut.hem }, { shape: "high-low", backCm: 13 }, "longer at the back, the same on both sides");
   assert.equal(lookup("wake").parts[1].cut.hem.shape, "level");
 });
 

@@ -35,6 +35,25 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D15. Every piece is a garment of its own, and is shown as one
+(24 and 25 December, the founder's review of the live site)
+- The test for every design: someone buys the shorts now and the legs two months later. Each has to look finished
+  alone, and nothing may line up across the zip or sit on it. So every skirt and shorts base in the capsule and the
+  marketplace now cuts the 4 cm lap hem in its pattern (`hemLip`, `extendEdgeDown`), the length or legs start their
+  own print, pockets, patches and straps stay clear of the join, and the edging that marked the join is gone.
+- A top is sleeveless. The cap and flutter sleeves that were drawn on eleven tops are gone: a sleeve is a piece you zip on.
+- The marketplace photographs each piece on its own hanger (`js/hanger.js`, `renderHung` in `js/preview3d.js`), and a
+  search in another colour is photographed the same way. Once a visitor gives their size, cards show their own figure.
+- The mannequin is a linen dressmaker's form again: weave, princess seams, a waist tape, and bare flat feet
+  (`DISPLAY_HEEL_CM` 0; the clay look and the 7 cm heel are gone). On fuller figures the hip runs into the thigh in
+  one line from behind.
+- The marketplace opens on "Your style brief". The picture wall and its counts are gone, and one line says which button
+  searches the page and which opens the AI. The home line is "A few pieces. Endless outfits."
+- One family of warm creams behind every garment on every page; the grey-beige stage is gone.
+- Sirocco's one-sided point became a hem that dips at the back, the same on both sides.
+- Not proven: the lap hem is drafted and drawn, not sewn. The maker's toile does that.
+
+
 ### D14. An independent check before going live, on every size, and what it changed
 
 Five independent checkers went through the sites as visitors (the figure, described sizes, the no-key chat, the
@@ -88,7 +107,7 @@ house rules, the pages). What changed, at the level of the engine wherever there
   rows and `fabric.madeToOrder` that the agents read, and the no-key answers. "Under £30" is a limit on the licence;
   a limit no licence reaches ("a top under £140") is on the garment made. `tests/prices.test.mjs`.
 
-### D11. Home is four pages; the makers' wall opens the marketplace
+### D11. Home is four pages; the makers' wall opens the marketplace  (the wall: superseded by D15)
 
 - Home: the film, the story, the makers, the agents. "How it works" keeps its own page in the menu; its strip on Home
   is gone. The wall of photographs and "Start with the basics" are the top of the Marketplace, whose heading they are.

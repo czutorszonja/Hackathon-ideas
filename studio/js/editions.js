@@ -82,7 +82,7 @@ const salon = plate("salon", 3, [
 const transit = plate("transit", 3, [
   ["apex", "Apex racing top", "Gridline", 29, "Sport",
     top("stand",{fit:"bodycon",neck:{heightCm:5},drape:"crisp"}), "nylon-ripstop/signal",
-    "A stand collar, cap sleeves and a zip to the waist. The sample borrows its lines from a racing suit.",
+    "A stand collar, bare shoulders and a zip to the waist. The sample borrows its lines from a racing suit.",
     "racing red sporty motorsport moto track bike y2k streetwear statement stripes zip fitted",
     "black and white racing stripes"],
   ["glacier", "Glacier sleeves", "Kit Lo", 23, "Streetwear",

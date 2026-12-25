@@ -75,7 +75,8 @@ export function makeBackdrop(THREE, { floorRadius = 760, curveRadius = 420, heig
     wallCol: { value: new THREE.Color('#E3DED7') },
     floorCol: { value: new THREE.Color('#D3CCC2') },
     res: { value: new THREE.Vector2(800, 1200) },
-    vignette: { value: 0.22 },
+    vignette: { value: 0.06 },
+    flat_: { value: 0 },
     curveTop: { value: curveRadius * 1.1 },
   };
   const mat = new THREE.ShaderMaterial({
@@ -91,19 +92,19 @@ export function makeBackdrop(THREE, { floorRadius = 760, curveRadius = 420, heig
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: `
-      uniform vec3 wallCol; uniform vec3 floorCol; uniform vec2 res; uniform float vignette; uniform float curveTop;
+      uniform vec3 wallCol; uniform vec3 floorCol; uniform vec2 res; uniform float vignette; uniform float curveTop; uniform float flat_;
       varying vec3 vW;
       void main() {
         float r = length(vW.xz);
         // floor -> wall through the curve; the wall darkens gently with height
         float t = smoothstep(0.0, curveTop, vW.y);
         vec3 col = mix(floorCol, wallCol, t);
-        col *= 1.0 - 0.10 * smoothstep(curveTop, curveTop * 4.0, vW.y);
+        col *= 1.0 - 0.03 * smoothstep(curveTop, curveTop * 4.0, vW.y);
         // a pool of light on the floor round the figure, the far floor a little deeper
         col *= mix(1.04, 0.9, smoothstep(80.0, 700.0, r) * (1.0 - t));
         vec2 q = gl_FragCoord.xy / res - 0.5;
         col *= 1.0 - vignette * smoothstep(0.18, 0.75, dot(q, q) * 2.0);
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(mix(col, wallCol, flat_), 1.0); // flat_: one even colour, for a picture set on a page of that colour
         #include <colorspace_fragment>
       }`,
   });
@@ -115,6 +116,7 @@ export function makeBackdrop(THREE, { floorRadius = 760, curveRadius = 420, heig
     mesh,
     setColours(wallHex, floorHex) { uniforms.wallCol.value.set(wallHex); uniforms.floorCol.value.set(floorHex); },
     getColours() { return [`#${uniforms.wallCol.value.getHexString()}`, `#${uniforms.floorCol.value.getHexString()}`]; },
+    setFlat(on) { uniforms.flat_.value = on ? 1 : 0; },
     setResolution(w, h) { uniforms.res.value.set(w, h); },
     dispose() { geo.dispose(); mat.dispose(); },
   };

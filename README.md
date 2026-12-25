@@ -127,7 +127,7 @@ the same agent network answers the same sentences: a script on this site stands 
 
 Every garment on the sites is drawn live in the visitor's browser from its drafted pattern (the
 "tailor-hang" method: `studio/js/tailor-hang.js` and the capsule draw path in
-`studio/js/garment-mesh.js`), on a warm clay figure, in matte crepe with a fine normal and soft
+`studio/js/garment-mesh.js`), on a linen dressmaker's form, in matte crepe with a fine normal and soft
 ambient occlusion (`studio/js/preview3d.js`). No site loads a Blender drape or a baked model,
 and the figure is drawn in the visitor's browser. The Blender scripts used to compare methods are kept as an offline tool
 only, in `scripts/drape-library/` (see its `README.md`); nothing under `studio/` or
@@ -160,7 +160,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
 - **Your size and shape.** Tell the agent "I'm a UK 14, pear shape, small bust" or choose it on Fit to
   me: the mannequin takes that body, with or without a key, and the clothes are drawn on it
   (`studio/js/body-types.js`, `studio/js/grade.js`). It is an estimate until you measure, and says so.
-- **Home and collection.** The homepage is four full pages: "12 pieces. 47 garments." with a paper
+- **Home and collection.** The homepage is four full pages: "A few pieces. Endless outfits." with a paper
   doll to dress, the story, the makers at work (which opens the marketplace) and **What the agents
   do** (one real order from request to leftovers). How it works has its own page in the menu. The
   order's layout, metres and prices, and the marketplace's numbers, are written by
@@ -180,7 +180,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
 
 The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"). The look of
 both sites (warm ivory, near-black ink, one accent per site; DM Sans, with DM Serif Display and Caveat on the home page), the
-capsule palette, cloth and clay figure, the zip-tape and pieces-apart rules, photography, the
+capsule palette, cloth and linen figure, the zip-tape and pieces-apart rules, photography, the
 shared labels, the components and the logo rules are in `docs/brand.md`. What changed when the
 capsule replaced the earlier hero look, and which tests went with it, is in
 `docs/hero/CHANGES.md`. Reference photos stay in the visitor's browser tab and go only to the AI

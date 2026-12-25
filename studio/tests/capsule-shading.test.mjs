@@ -127,7 +127,7 @@ test('hemisphere fill at most 0.05 in every light; no shadow blurSamples set', a
   assert.ok(!/iblIrradiance \*= 0\.7;/.test(src), 'the 0.7 cut on the room light is gone');
 });
 
-test('stage albedo: Ink, Oxblood, Camel and Pearl as calibrated; the figure stays #7E6A5E', () => {
+test('stage albedo: Ink, Oxblood, Camel and Pearl as calibrated; the figure stays #AC9D87', () => {
   assert.deepEqual({ ...STAGE_ALBEDO }, {
     '#16181C': '#1D1F23', '#581213': '#432628', '#A47B52': '#A47E5A', '#E6E3DE': '#E8EAEA',
   });
@@ -146,10 +146,10 @@ test('stage albedo: Ink, Oxblood, Camel and Pearl as calibrated; the figure stay
   assert.ok((ox[0] < 15 || ox[0] > 345) && ox[1] < 0.35 && ox[2] < 0.25, `Oxblood a deep burgundy-brown: ${ox.map((v) => v.toFixed(2))}`);
   assert.ok(ox[0] > 345 || ox[0] < 3, `Oxblood not toward orange: hue ${ox[0].toFixed(1)}`);
   assert.ok(hsl(STAGE_ALBEDO['#16181C'])[2] > hsl('#16181C')[2], 'Ink lifted so its folds read');
-  assert.equal(FIGURE_SURFACES.standard.color.toUpperCase(), '#7E6A5E');
-  // (C4A) Camel clearly apart from the clay figure: at least 9 L* lighter and warmer (b*)
+  assert.equal(FIGURE_SURFACES.standard.color.toUpperCase(), '#AC9D87');
+  // Camel clearly apart from the linen form: at least 9 L* between them, and warmer (b*)
   const fig = lab(FIGURE_SURFACES.standard.color); const cam = lab(STAGE_ALBEDO['#A47B52']);
-  assert.ok(cam[0] - fig[0] >= 9, `Camel L* ${cam[0].toFixed(1)} vs figure ${fig[0].toFixed(1)}`);
+  assert.ok(Math.abs(cam[0] - fig[0]) >= 9, `Camel L* ${cam[0].toFixed(1)} vs figure ${fig[0].toFixed(1)}`);
   assert.ok(cam[2] - fig[2] >= 4, `Camel b* ${cam[2].toFixed(1)} vs figure ${fig[2].toFixed(1)}`);
 });
 

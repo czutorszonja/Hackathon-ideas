@@ -7,7 +7,7 @@ only exception is the list under "Retired in this release" at the end.
 
 ## 1. SZUGAR web brand: the capsule
 
-**12 pieces. 47 garments.** The basics are twelve reversible everyday pieces in matte wool
+**A few pieces. Endless outfits.** The basics are twelve reversible everyday pieces in matte wool
 crepe that zip and snap into 47 garments, and the marketplace's makers cut to the same fit. The
 brand in one breath: "Everyday pieces that zip and snap together. Take off a length, zip on a new
 shape. Every piece turns inside out to a second colour." (`LOOK_LINE` in `js/capsule.js`.)
@@ -236,7 +236,7 @@ them, so the cloth carries the colour.
 
 | Role | Tokens | Size (phone → desktop) | Weight | Line height | Tracking |
 |---|---|---|---|---|---|
-| Display (`h1`, `.t-display`: the home line "12 pieces. 47 garments.", a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
+| Display (`h1`, `.t-display`: the home line "A few pieces. Endless outfits.", a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
 | Heading (`h2`, `.t-heading`: a view or panel title, the look name) | `--fs-heading`, `--fw-heading` | clamp(1.375rem, 2.6vw, 1.75rem) | 600 | 1.2 | -0.01em |
 | Subheading (`h3`, `h4`, `.t-sub`: a piece name, a card title, "Pieces in this look") | `--fs-sub`, `--fw-sub` | 1.125rem | 600 | 1.3 | 0 |
 | Body, controls, form fields | `--fs-body`, `--fw-body`, `--fw-control` | 1rem (16 px) | 400 (controls 500) | 1.5–1.55 | 0 |
@@ -273,12 +273,12 @@ them, so the cloth carries the colour.
 - Studio views are one document with hash views (`#home`, `#create`, `#how`); the collection is
   its own pages.
 - Home: the opening is a paper doll on kraft pattern paper (`.paper-hero`) with the hero loop of nine
-  stills, the headline "12 pieces. 47 garments.", one line and the actions. On a 390×844 phone the
+  stills, the headline "A few pieces. Endless outfits.", one line and the actions. On a 390×844 phone the
   figure, the headline and "Try the sample" are visible together without scrolling. Each section after
   it is a full page (`.spread`, `css/home-pages.css`) that fills the window under the header from edge
   to edge on its own surface: oxblood cloth and brown (the story), the pixel workshop (the makers),
   white cutting-room paper with two real cutting layouts (**What the agents do**), the grey of the
-  photographer's wall (the marketplace and the basics) and ink (How it works). Sizes are in `--u`, the
+  photographer's wall and ink (How it works). Sizes are in `--u`, the
   page's own unit: about 56 to a page's height.
 - How it works (`#how`): five frames, each a still with its seams visible: Zip on · Snap
   together · New shape · Turn it inside out · Grows with you (the waist-tab close-up with the
@@ -380,8 +380,9 @@ iridescence, no clearcoat on a capsule piece. Each piece is self-lined on the st
 edge shows its own cloth, never a pale rim.
 
 ### The figure
-A warm mid clay dress form, `#7E6A5E` (`MANNEQUIN_COLOR`; L* about 47, clear of Camel, Pearl and
-Ink), matte, with a soft satin bloom at grazing angles and clay fingertips (never black).
+A dressmaker's dress form covered in linen canvas, `#AC9D87` (`MANNEQUIN_COLOR`; L* about 65, clear of
+Camel, Pearl and Ink): a visible weave, the seams of a real form (centre, princess, side, armhole, neck) and
+a dark tape at the waist. It stands on bare, flat feet: never a heel, never clay (founder, 24 December 2026).
 Medium build: the display figure is 175 cm tall, bust 87, waist 65, hip 93 (`DISPLAY_FIGURE` in
 `js/display-figure.js`), with a 30 cm upper arm for the capsule (`CAPSULE_FIGURE`) and a rounded
 shoulder point. The sample is made to measure on this figure, so every join and the bodice waist
@@ -447,7 +448,7 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
 
 ## 11. Photography and stills
 
-- **One set-up for every picture**: Colour material mode (`finished`; never Clay), the clay figure,
+- **One set-up for every picture**: Colour material mode (`finished`; never Clay), the linen form,
   studio light, an A-pose, the warm-stone stage field (`--stage-field`, `#F3ECE0` to `#E3D8C7`)
   set on the warm ivory page. Front, three-quarter, side, back, pieces apart and the close-ups.
   No props, no background scene, no colour wash.
@@ -546,7 +547,7 @@ For future reviewers: none of these may come back without a change to this guide
 
 - **The partner shops SZUGAR × Pipacs and SZUGAR × Kavics** (retired 13 Dec 2026, founder's
   decision): the designer shop template and its sync, the poppy and iris accents, the partner
-  monograms and favicons, the piece renders on the clay figure, the "Partner shops" label set,
+  monograms and favicons, the piece renders on the linen form, the "Partner shops" label set,
   "Find compatible pieces" (now "Sleeves, lengths and legs") and the partner colourways (any piece
   can now be made in any fabric and colour The Remnant Room stocks). Their old addresses
   redirect to the Studio.

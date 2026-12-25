@@ -141,7 +141,7 @@ test('a capsule look (no Lode lookbook any more): the five shots, one signature,
   assert.deepEqual(shotPose({ id: 'side', yawDeg: 90, pose: { armAngleDeg: 22, armFwdDeg: 0 } }), { armAngleDeg: 22, armFwdDeg: 0 });
 });
 
-test('the six capsule looks (config.js PRESETS): front, back, three-quarter, Pieces apart and a walk or turn, on the stage field and the clay figure', async () => {
+test('the six capsule looks (config.js PRESETS): front, back, three-quarter, Pieces apart and a walk or turn, on the stage field and the linen form', async () => {
   const { PRESETS } = await import('../js/config.js');
   const { capsuleUids, editorialStyle, CAPSULE_FIELD, FORM_TONES } = await import('../js/lookbook-plan.js');
   const six = PRESETS.filter((p) => !p.legacy);
@@ -162,10 +162,10 @@ test('the six capsule looks (config.js PRESETS): front, back, three-quarter, Pie
     for (const s of shots) assert.ok(!/clasp|wrap|lode|orbit/i.test(`${s.label} ${s.caption}`), `${p.id} ${s.id}: no Lode or ORBIT words`);
     const style = editorialStyle(p);
     assert.deepEqual(style.field, CAPSULE_FIELD, `${p.id}: the stage field`);
-    assert.equal(style.mannequinTone, FORM_TONES.plaster, `${p.id}: the clay figure`);
+    assert.equal(style.mannequinTone, FORM_TONES.plaster, `${p.id}: the linen form`);
   }
   assert.deepEqual(CAPSULE_FIELD, ['#F3ECE0', '#E3D8C7'], 'base.css --stage and --stage-2');
-  assert.equal(FORM_TONES.plaster, '#7E6A5E', 'the medium clay mannequin (BUILD-CAPSULE §1.2)');
+  assert.equal(FORM_TONES.plaster, '#AC9D87', 'the linen dress form (BUILD-CAPSULE §1.2)');
   // a look with a piece outside the capsule is planned by the general rules
   assert.equal(capsuleUids({ modules: [{ kind: 'bodice', cut: { body: { length: 'crop' } } }] }), null);
 });

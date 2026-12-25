@@ -49,12 +49,12 @@ function words(html) {
 const BANNED = /(^|[^a-z])lode([^a-z]|$)|clasp|\bwraps?\b|\borbit\b/i;
 
 test('the headline speaks for the whole site; the capsule keeps its own line and count (BUILD-CAPSULE §1.1)', () => {
-  assert.equal(C.HEADLINE, '12 pieces. 47 garments.');
-  // since 23 Dec 2026 (the founder's note) the home opens on the capsule's own headline again
+  assert.equal(C.HEADLINE, 'A few pieces. Endless outfits.');
+  // since 25 Dec 2026 (the founder's note) it says the idea, not a count: the marketplace keeps growing
   const h1 = `<h1 id="hero-h" data-view-heading>${C.HEADLINE.replace(/ (?=\S+$)/, '&nbsp;')}</h1>`;
   const end = `<p class="loop-end" aria-hidden="true">${C.HEADLINE.replace('. ', '.<br>')}</p>`;
   assert.ok(HOME.includes(h1), `the home's H1 is ${h1}`);
-  // the count is the headline's alone (the H1 and the film's end card): nothing else on the home repeats it
+  // no count anywhere on the home
   assert.doesNotMatch(words(HOME.replace(h1, ' ').replace(end, ' ')), /\b(12|twelve) (pieces|basics)\b|\b47\b/i, 'beyond its headline the home never sounds as if the capsule were all there is');
   // since 20 Dec 2026 the home's sub-line says what the agents do; the §1.1 line leads the collection page
   assert.match(HOME, /<p class="home-eyebrow">An open agentic website<\/p>/);
@@ -129,7 +129,6 @@ test('the 47 show the palette: lone tops Pearl (waistcoat Camel), lone lowers In
 test('the flat lay on How it works: the twelve basics at one scale, each with its name, faces and zip edge', () => {
   const flat = /<section class="how-pieces wrap" id="basics"[\s\S]*?<\/section>/.exec(HOW)[0];
   assert.match(flat, /<h2 id="pieces-flat-h">The basics<\/h2>/);
-  assert.match(HTML, /<section class="mk-wall"[\s\S]*?<a href="#basics">Start with the basics /, 'the marketplace links to it');
   const items = [...flat.matchAll(/<li class="flat-piece" data-uid="([a-z-]+)"><img ([^>]*)><p class="flat-name">([^<]*)<\/p><p class="flat-meta">([^<]*)<\/p><p class="flat-zip">([^<]*)<\/p><\/li>/g)];
   assert.deepEqual(items.map((m) => m[1]), C.CAPSULE_PIECES.map((p) => p.uid), 'the twelve, in the piece table\'s order');
   const heights = new Set();

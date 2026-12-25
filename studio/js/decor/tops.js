@@ -10,7 +10,7 @@ const PALE = { dark: "rgba(70,52,28,.34)", light: "rgba(255,255,255,.24)", width
 const THREAD = ["#bd9348", "#6a4818", "#ead09a"], SHADE = { color: "#000000", rough: 0.9, alpha: 0.42 };
 
 export const tops = {
-  // Vow bodice: a sweetheart corset in velvet with a gold vine, small gathered cap sleeves
+  // Vow bodice: a sweetheart corset in velvet with a gold vine
   vow: {
     cloth: "velvet", grain: { straight: 14 }, shape: [raised(heart), peplum({ len: 4.4 })],
     art: { half: 20, relief: 0.05, metal: 0.5, rough: 0.45, front(g) {
@@ -36,7 +36,7 @@ export const tops = {
       for (const y of [138.4, 126.4, 117.8, 109]) for (const s of [1, -1]) frog(k, S, 0, y, s, { reach: 0.5, loop: 3.1, r: 0.17, flat: 0.62, mat: BLACK, bar: false, knot: s > 0 ? 0.55 : 0 });
     },
   },
-  // Chapel top: scalloped lace down the plunge, lace flutter sleeves
+  // Chapel top: scalloped lace down the plunge
   aisle: {
     cloth: "satin", grain: { straight: 14 }, shape: [peplum({ len: 4.4 })],
     art: { half: 20, front(g) { corset(g, [[9.4, 129], [8.9, 119], [6.9, 110], [8.1, 98]], [[15.4, 129], [12.4, 122], [10.4, 112], [11.8, 98]], true, PALE); } },
