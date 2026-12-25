@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { ORDER, orderFacts } from "../../scripts/home-blocks.mjs";
 import { pieces } from "../js/collective-data.js";
 import { heading, restAt } from "../js/page-by-page.js";
+import { MARKS } from "../js/piece-marks.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const STUDIO_DIR = path.join(ROOT, "studio");
@@ -159,11 +160,11 @@ test("the marketplace opens on the visitor's own brief, says which button is the
     const at = await page.evaluate(() => {
       const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
       const paint = (q) => { const c = getComputedStyle(document.querySelector(q)); return `${c.backgroundColor} ${c.color}`; };
-      return { h1: box("#market-h"), query: box("#mk-query"), find: box("#mk-search [type=submit]"), ask: box("#mk-ask"), how: box(".mk-how"), seller: box(".mk-seller"), card: box(".mk-card"),
+      return { h1: box("#market-h"), query: box("#mk-query"), find: box("#mk-search [type=submit]"), ask: box("#mk-ask"), how: box(".mk-how"), tools: box(".mk-meta"), card: box(".mk-card"),
         askPaint: paint("#mk-ask"), mainPaint: paint(".masthead .ask-btn, #ask-open, .ask-btn"), wide: document.documentElement.scrollWidth, headings: [...document.querySelectorAll("#market h1")].map((h) => h.textContent.trim()) };
     });
     assert.deepEqual(at.headings, ["Your style brief"]);
-    assert.ok(at.h1.bottom <= at.query.top + 1 && at.query.bottom <= at.how.top + 1 && at.how.bottom <= at.card.top, JSON.stringify(at));
+    assert.ok(at.h1.bottom <= at.query.top + 1 && at.query.bottom <= at.how.top + 1 && at.how.bottom <= at.tools.top + 1 && at.tools.bottom <= at.card.top, JSON.stringify(at));
     assert.ok(at.ask.bottom <= viewport.height && at.find.bottom <= viewport.height, "both buttons are on the first screen");
     assert.equal(at.askPaint, at.mainPaint, "Ask the studio looks the same here as in the menu bar");
     assert.ok(at.wide <= viewport.width, `nothing runs off the side at ${viewport.width}`);
@@ -174,9 +175,54 @@ test("the marketplace opens on the visitor's own brief, says which button is the
   await page.goto(`${STUDIO}#market`);
   await page.waitForSelector(".mk-card");
   const card = page.locator(".mk-card").first(), id = await card.locator("[data-design], [data-id]").first().evaluate((el) => el.dataset.design || el.dataset.id).catch(() => null);
-  await card.locator(".mk-photo").click();
+  await card.click();
   await page.waitForFunction(() => document.querySelector("#mk-title").textContent);
   if (id) assert.equal(await page.textContent("#mk-title"), pieces.find((p) => p.id === id).name);
+  await context.close();
+});
+
+test("a design has two pictures, on the mannequin and on its hanger, and its two pieces are sold one by one or together", { skip, timeout: 90000 }, async () => {
+  const two = pieces.filter((p) => p.parts.length > 1);
+  assert.deepEqual(Object.keys(MARKS).sort(), two.map((p) => p.id).sort(), "every two-piece design has its numbers placed (scripts/collective-photos)");
+  for (const [id, m] of Object.entries(MARKS)) for (const v of ["worn", "hung"]) assert.ok(m[v].marks.length === 2 && [...m[v].marks.flat(), m[v].cut].every((n) => n > 0 && n < 1), `${id} ${v}`);
+  for (const sheet of new Set(pieces.map((p) => p.sheet || "editions"))) assert.equal((await readFile(path.join(STUDIO_DIR, `media/collective/${sheet}-hung.webp`))).toString("ascii", 8, 12), "WEBP");
+  const { context, page } = await open({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${STUDIO}#market`);
+  await page.waitForSelector(".mk-card");
+  const views = () => page.$$eval("#mk-grid .mk-card", (cards) => cards.map((c) => [c.querySelector(".mk-open").textContent, c.querySelector(".mk-photo .mk-image").dataset.view, c.querySelectorAll(".mk-photo .mk-num").length, c.querySelectorAll(".mk-offer").length]));
+  // what zips on is shown zipping on; a top, a mini or shorts by themselves on a hanger; only a pair is numbered
+  const zips = new Set(["sleeve", "skirt-length", "trouser-leg"]);
+  for (const [name, view, nums, offers] of await views()) {
+    const p = pieces.find((x) => x.name === name), pair = p.parts.length > 1;
+    assert.equal(view, pair || zips.has(p.parts[0].kind) ? "worn" : "hung", name);
+    assert.deepEqual([nums, offers], pair ? [2, 3] : [0, 0], name);
+  }
+  const card = page.locator(".mk-card", { hasText: "Opera maxi" });
+  assert.deepEqual(await card.locator(".mk-offer b").allTextContents(), ["£25", "£25", "£35"]);
+  await card.locator(".mk-turn").click();
+  assert.equal(await card.locator(".mk-photo .mk-image").getAttribute("data-view"), "hung", "the arrow turns one picture");
+  // one piece by itself: its own name, price and picture, and a licence for that piece only
+  await card.locator(".mk-offer").nth(1).click();
+  await page.waitForFunction(() => document.querySelector("#mk-piece").open && /£25/.test(document.querySelector("#mk-buy").textContent));
+  assert.equal(await page.textContent("#mk-title"), "Opera maxi panel");
+  assert.equal(await page.getAttribute("#mk-only", "aria-pressed"), "true");
+  assert.ok(await page.locator(".mk-big .mk-veil").count() >= 1 && await page.locator(".mk-big .mk-num.is-off").count() === 1, "the mini steps back");
+  await page.click("#mk-buy");
+  await page.click("#mk-pay");
+  assert.equal(await page.textContent("#mk-buy"), "Licensed");
+  await page.click("#mk-whole");
+  await page.waitForFunction(() => document.querySelector("#mk-title").textContent === "Opera maxi");
+  assert.match(await page.textContent("#mk-buy"), /£35/, "the pair is not licensed with it");
+  await page.click(".mk-arrow.is-on");
+  assert.equal(await page.locator('.mk-thumb[aria-pressed="true"]').getAttribute("data-to"), "worn");
+  await page.keyboard.press("Escape");
+  // the preference holds for every card, and for the next visit
+  await page.click('#mk-show [data-show="hung"]');
+  assert.deepEqual([...new Set((await views()).map((v) => v[1]))], ["hung"]);
+  await page.reload();
+  await page.waitForSelector(".mk-card");
+  assert.deepEqual([...new Set((await views()).map((v) => v[1]))], ["hung"]);
+  assert.equal(await page.getAttribute('#mk-show [data-show="hung"]', "aria-pressed"), "true");
   await context.close();
 });
 

@@ -44,8 +44,9 @@ The original film, its frame selections and previously saved outfits keep their 
 There are 69 sample designs across 12 styles. The original nine and the ten in-house additions are in `js/collective-data.js`.
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
 sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
-The images in `media/collective/` are photographs of the garments on hangers, each piece on its own
-(`js/hanger.js`), with their maker's finish (`js/decor.js`). Each listing explains which prints, embroidery or trims to
+Every design has two photographs in `media/collective/`: on the mannequin, with what zips off coming off (`js/apart.js`),
+and each piece on a hanger of its own (`js/hanger.js`), with the maker's finish (`js/decor.js`). A two-piece design is
+numbered and priced as piece 1, piece 2 or both. Each listing explains which prints, embroidery or trims to
 add separately after drafting.
 
 Try a mix of two makers. Filter **Sleeves → Folk & western → Independent makers**, open

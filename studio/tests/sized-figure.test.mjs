@@ -106,9 +106,13 @@ test("wide trousers fall from the hip in one line: no ledge under the seat of a 
   for (const say of SIZES) {
     const fig = figure(say); const meshes = finished(fig, "tram").filter((q) => /short|leg/.test(q.kind)).map((q) => q.built.mesh); assert.equal(meshes.length, 2);
     const rows = []; for (let d = 4; d >= -26; d--) rows.push({ d, ...standsOut(meshes, fig.profile.crotchY + d) });
+    // Since the lap hem (24 Dec) the shorts end in a hem of their own over the leg. In that one centimetre the outline
+    // steps from the hem to the leg under it, as a real hem does; every other centimetre keeps the 0.6 it always had.
+    let hem = Infinity; const P = meshes[0].positions; for (let i = 1; i < P.length; i += 3) hem = Math.min(hem, P[i]);
     for (const side of ["front", "back"]) for (let i = 1; i < rows.length; i++) {
       const step = rows[i][side] - rows[i - 1][side]; const where = `${named(say)}: ${rows[i].d} cm from the crotch the ${side}`;
-      assert.ok(step > -0.6, `${where} drops in ${(-step).toFixed(2)} cm in 1 cm`);
+      const lap = fig.profile.crotchY + rows[i].d <= hem && fig.profile.crotchY + rows[i - 1].d >= hem;
+      assert.ok(step > (lap ? -0.9 : -0.6), `${where} drops in ${(-step).toFixed(2)} cm in 1 cm${lap ? ", at the hem" : ""}`);
       assert.ok(step < 0.2, `${where} stands out again by ${step.toFixed(2)} cm`);
     }
   }

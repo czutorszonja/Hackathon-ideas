@@ -415,7 +415,9 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.waitForSelector("#mk-grid .mk-card");
     assert.equal(await page.locator("#mk-grid .mk-card").count(),69);
     await page.getByRole("button",{name:"Skirt panels",exact:true}).click();
-    assert.equal(await page.locator(".mk-card svg").count(),10);
+    // a panel sold by itself is shown in its design's own photograph, with the mini stepped back
+    const alone=()=>page.locator('.mk-card .mk-image[data-only="1"]').count();
+    assert.equal(await alone(),10);
     await page.locator(".mk-card").first().click();
     await page.waitForSelector("#mk-wear:enabled");
     assert.equal(await page.innerText("#mk-wear"),"Zip onto my mini");
@@ -430,9 +432,9 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     assert.equal(await page.locator("#mk-picture svg").count(),0);
     await page.click("#mk-piece .mk-close");
     await page.getByRole("button",{name:"Zip-on legs",exact:true}).click();
-    assert.equal(await page.locator(".mk-card svg").count(),10);
+    assert.equal(await alone(),10);
     await page.locator(".mk-card").first().click();
-    await page.waitForFunction(()=>document.querySelector("#mk-join").textContent.includes("shorts"));
+    await page.waitForFunction(()=>document.querySelector("#mk-msg").textContent.includes("shorts"));
     assert.equal(await page.isDisabled("#mk-wear"),true);
     await page.click("#mk-piece .mk-close");
     await page.fill("#mk-query","");
@@ -442,6 +444,7 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     assert.deepEqual(await page.locator(".mk-name strong").allTextContents(),["Poppy field sleeves","Rodeo sleeves"]);
     await page.click(".mk-card");
     await page.waitForSelector("#mk-wear:enabled");
+    await page.click(".mk-more summary");
     assert.match(await page.innerText("#mk-styling"),/embroidery/);
     await page.click("#mk-piece .mk-close");
     await page.click(".mk-examples button");

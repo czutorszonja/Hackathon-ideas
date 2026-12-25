@@ -42,15 +42,19 @@ The founder allowed the preview and the live site on 24 December.
   marketplace now cuts the 4 cm lap hem in its pattern (`hemLip`, `extendEdgeDown`), the length or legs start their
   own print, pockets, patches and straps stay clear of the join, and the edging that marked the join is gone.
 - A top is sleeveless. The cap and flutter sleeves that were drawn on eleven tops are gone: a sleeve is a piece you zip on.
-- The marketplace photographs each piece on its own hanger (`js/hanger.js`, `renderHung` in `js/preview3d.js`), and a
-  search in another colour is photographed the same way. Once a visitor gives their size, cards show their own figure.
+- Every design has two photographs: on the mannequin, zipped on beside what comes off (`js/apart.js`, `renderPieces` in
+  `js/preview3d.js`), and each piece on a hanger of its own (`js/hanger.js`, `renderHung`). A top, a mini or a pair of
+  shorts opens on its hanger, anything that zips on opens on the mannequin; an arrow turns the picture, and one switch
+  sets it for the whole page. Another colour, or the visitor's own figure, is drawn the same way.
+- The pieces of a two-piece design are numbered 1 and 2 in its pictures and sold as 1, 2 or both. One piece costs 70% of
+  the pair's pattern (£20 at least), so the pair is the better buy (`alone`, `basePart`, `zipPart` in `collective-data.js`).
 - The mannequin is a linen dressmaker's form again: weave, princess seams, a waist tape, and bare flat feet
   (`DISPLAY_HEEL_CM` 0; the clay look and the 7 cm heel are gone). On fuller figures the hip runs into the thigh in
   one line from behind.
 - The marketplace opens on "Your style brief". The picture wall and its counts are gone, and one line says which button
   searches the page and which opens the AI. The home line is "A few pieces. Endless outfits."
 - One family of warm creams behind every garment on every page; the grey-beige stage is gone.
-- Sirocco's one-sided point became a hem that dips at the back, the same on both sides.
+- Sirocco's one-sided point became a curved hem, a little lower at the back, the same on both sides.
 - Not proven: the lap hem is drafted and drawn, not sewn. The maker's toile does that.
 
 

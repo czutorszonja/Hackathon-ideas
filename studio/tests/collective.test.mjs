@@ -10,6 +10,7 @@ import { resolveCut } from "../js/design-spec.js";
 import { StudioPage } from "../js/app.js";
 import { SiteActions } from "../site-actions.js";
 import { matchBrief, pieces, choices, tryPiece, forgetMatches } from "../js/collective.js";
+import { alone } from "../js/collective-data.js";
 import { recolour, wornCloth } from "../js/swatches.js";
 import { scriptedStep } from "../fallback/script-model.mjs";
 
@@ -71,6 +72,7 @@ test("all 60 additions carry a unique cut and an individual photograph on a loca
   // every design is shown as a photograph of the garment itself; no AI-generated picture stands in for it
   for (const sheet of new Set(pieces.map(p=>p.sheet || "editions"))) {
     assert.ok(css.includes('.mk-image[data-sheet="'+sheet+'"] { background-image:url("../media/collective/'+sheet+'-fitted.webp")'));
+    assert.ok(css.includes('.mk-image[data-sheet="'+sheet+'"][data-view="hung"] { background-image:url("../media/collective/'+sheet+'-hung.webp")'));
     assert.equal(readFileSync(new URL("../media/collective/"+sheet+"-fitted.webp",import.meta.url)).toString("ascii",8,12),"WEBP");
   }
   assert.doesNotMatch(readFileSync(new URL("../index.html",import.meta.url),"utf8")+readFileSync(new URL("../js/market.js",import.meta.url),"utf8"),/style idea|AI-generated/);
@@ -271,7 +273,8 @@ test("there is one listing per pattern, also when a set is tried one part at a t
     for (const {item} of ranked) {
       if (item.own) { assert.equal(item.parts.length,1); continue; } // an atelier leg is a pattern of its own, not half of a set
       assert.deepEqual(item.parts,[item.set.parts[1]]);
-      assert.equal(item.price,item.set.price);
+      assert.equal(item.price,alone(item.set.price)); // one piece costs less than the pair
+      assert.ok(item.price<item.set.price && item.price*2>item.set.price,item.name);
     }
   }
   assert.ok(tryPiece(page,"opera").ok);

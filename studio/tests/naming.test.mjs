@@ -99,7 +99,7 @@ test("not a capsule garment: a stranger's piece, sleeves without the crew top, n
 
 test("the counter and the Pieces apart words", () => {
   assert.equal(COUNTER.line({ worn: 2, found: 1, pieces: 12, garments: 47 }), "2 of 12 pieces worn · 1 of 47 found");
-  assert.equal(COUNTER.headline, "12 pieces. 47 garments.");
+  assert.match(COUNTER.headline, /^A few pieces\. Endless.outfits\.$/, "the home page's promise, without a count");
   assert.equal(APART.label(4), "4 pieces");
   assert.equal(APART.label(1), "1 piece");
   assert.equal(APART.tag("Wide legs", "Ink"), "Wide legs · Ink");

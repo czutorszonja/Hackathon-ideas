@@ -128,11 +128,11 @@ export function buildFixtures() {
       }
     }
     if (kind === 'shorts-base') {
-      // the Standard fixes the shorts base: one fixture with no cut
-      const design = { name: 'Fixture shorts-base', brief: { concept: 'Fixture for the shorts base.', silhouette: 'A test outline for the design spec contract.' }, note: 'Fixture design. The shorts base has no cut fields.', pieces: [{ kind, cut: {}, faces: FACES }] };
+      // the Standard fixes the shorts base but for its lap hem: one fixture with the plain cut
+      const design = { name: 'Fixture shorts-base', brief: { concept: 'Fixture for the shorts base.', silhouette: 'A test outline for the design spec contract.' }, note: 'Fixture design. The shorts base has one cut field, its lap hem.', pieces: [{ kind, cut: {}, faces: FACES }] };
       const v = validateDesign('create', 'new', JSON.stringify(design), {});
       if (!v.ok) throw new Error(`fixture shorts-base does not validate: ${v.reason}`);
-      list.push({ id: 'shorts-base|(no cut)', kind, field: null, value: null, status: 'D', phase: 'A', design, expect: { pieceIndex: 0, cut: {}, resolved: {}, shape3dDesign: design3d(kind, {}, {}, 'medium') } });
+      list.push({ id: 'shorts-base|(no cut)', kind, field: null, value: null, status: 'D', phase: 'A', design, expect: { pieceIndex: 0, cut: {}, resolved: resolveCut(kind, {}), shape3dDesign: design3d(kind, resolveCut(kind, {}), {}, 'medium') } });
     }
     out[kind] = list;
   }

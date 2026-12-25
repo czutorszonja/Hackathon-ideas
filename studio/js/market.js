@@ -92,10 +92,16 @@ function followFigure(page) {
 function knownFigure() {
   if (App.page && figureOf(App.page) && figureOf(App.page) !== drawnOn) studio().then(followFigure);
 }
+function showFigureForm(on) {
+  $("mk-body").hidden=!on;
+  $("mk-body-open").setAttribute("aria-expanded",String(on));
+}
+$("mk-body-open").addEventListener("click",()=>{ showFigureForm($("mk-body").hidden); if (!$("mk-body").hidden) $("mk-body-say").focus(); });
 /** The line over the grid: whose figure this is, and the way back. */
 function sayFigure() {
   const st = stage && figureOf(stage) ? stage.getState() : null;
-  $("mk-body-line").textContent = !st ? "See every piece on your own figure" : photographs ? "Shown on the studio\u2019s mannequin" : st.figure ? `Shown on your figure: ${st.figure.said}` : "Shown on your measurements";
+  if (st) showFigureForm(true);
+  $("mk-body-line").textContent = !st ? "Your size and shape" : photographs ? "Shown on the studio\u2019s mannequin" : st.figure ? `Shown on your figure: ${st.figure.said}` : "Shown on your measurements";
   $("mk-body-photos").hidden = !st;
   $("mk-body-photos").textContent = photographs ? "Show them on my figure" : "Show the photographs";
   $("mk-body-go").textContent = st ? "Change" : "Show me";
@@ -107,7 +113,7 @@ const nearby = typeof IntersectionObserver === "function" ? new IntersectionObse
     const job = waiting.get(x.target);
     if (job) enqueue(job);
   }
-}, { rootMargin: "300px 0px" }) : null;
+}, { rootMargin: "60px 0px" }) : null;
 const waiting = new WeakMap();
 function canPreview() {
   const ctl = stage?.previewController;
@@ -167,16 +173,20 @@ function drawPreview(box, item, key, view) {
   const k = [item.id,key,view].join("|");
   if (previews.get(k)) { showPreview(box, previews.get(k)); return; }
   if (previews.has(k)) return;
-  // sixty designs on a new figure: only what is in or near the window is drawn
-  if (nearby && onVisitor()) { waiting.set(box, {box,item,key,view,k}); nearby.observe(box); }
+  // (a picture takes a moment of the page's time: only what is in the window is drawn, and the open design first)
+  if (nearby && !box.closest("#mk-picture")) { waiting.set(box, {box,item,key,view,k}); nearby.observe(box); }
   else enqueue({box,item,key,view,k});
 }
+let lastTouch = -Infinity;
+for (const type of ["pointerdown","pointerup","keydown","wheel","touchmove"]) window.addEventListener(type,()=>{ lastTouch=performance.now(); },{passive:true,capture:true});
 function enqueue(asked) {
   queue.push(asked);
   if (drawing) return;
   drawing = true;
   const step = () => {
-    const job = queue.shift();
+    // a visitor who is clicking, typing or scrolling comes before the next picture
+    if (queue.length && performance.now()-lastTouch < 350) { setTimeout(step, 120); return; }
+    const open = queue.findIndex(j=>j.box.closest("#mk-picture")), job = queue.splice(Math.max(0,open),1)[0];
     if (!job) { drawing = false; return; }
     const done = () => {
       for (const j of [job, ...queue.filter(x=>x.k===job.k)]) if (previews.get(j.k) && j.box.isConnected) showPreview(j.box, previews.get(j.k));
@@ -189,7 +199,7 @@ function enqueue(asked) {
     let drawn = null;
     try {
       const drafts = canPreview() ? previewDrafts(job.item, job.key) : [], ctl = stage?.previewController;
-      if (drafts.length) drawn = ctl[job.view==="hung" ? "renderHung" : "renderPieces"](drafts, job.item.parts.map((_,i)=>"mk-"+job.item.id+"-"+i), {size:TILE});
+      if (drafts.length) drawn = ctl[job.view==="hung" ? "renderHung" : "renderPieces"](drafts, job.item.parts.map((_,i)=>"mk-"+job.item.id+"-"+i), {size:TILE, supersample:1});
     } catch (err) { console.error(err); }
     previews.set(job.k, drawn?.url ? drawn : null);
     done();
@@ -293,6 +303,7 @@ const madeOf = (item,f) => madeToOrder(item,f,fabrics.find(x=>x.key===item.fabri
 const blackToo = f => f.key===INSIDE;
 const metresSaid = (f,m) => blackToo(f) ? Math.round((m.metres+m.inside)*10)/10+" m, both sides" : m.metres+" m, and "+m.inside+" m of black wool crepe inside";
 const short = (f,m) => { const need=m && Math.round((m.metres+(blackToo(f) ? m.inside : 0))*10)/10; return f.stock>0 && need>f.stock ? ", and this needs "+need+" m" : ""; };
+const FRONT = ["opera","quill","jukebox","souffle","vow","yard","amarena","buoy","boro","vesper","atlas","meridian"];
 function refresh() {
   const maker = $("mk-filter").value;
   const items = catalogue()
@@ -303,12 +314,14 @@ function refresh() {
   const picks = new Map(ranked.map(({item})=>[item.id, suggestion(item,$("mk-query").value,stage)]));
   // a zip-on part is sketched on the figure's base; a design shown in other colours is drawn on the figure
   if ((zip || [...picks.values()].some(p=>p.by!=="maker")) && !stage) studio().then(page=>{stage=page;refresh();});
-  // Keep the visitor’s own uploads first and open with the new edition.
+  // The visitor's own uploads come first, then a front window that shows what is here: sets, sleeves and tops, many makers.
   if (!$("mk-query").value.trim()) {
-    const order = item=>item.photo ? 0 : item.sheet ? 1 : 2;
+    const order = item=>item.photo ? 0 : FRONT.includes(item.id) ? 1+FRONT.indexOf(item.id)/100 : item.sheet ? 2 : 3;
     ranked.sort((a,b)=>order(a.item)-order(b.item));
   }
-  $("mk-total").textContent = ranked.length+" "+(ranked.length===1?"design":"designs");
+  // (how many there are is only news once something is asked for)
+  const asked=$("mk-query").value.trim() || maker || $("mk-style").value || slot!=="all";
+  $("mk-total").textContent = asked ? ranked.length+" "+(ranked.length===1?"design":"designs") : "";
   const tip = !zip || !ranked.length ? "" : zip==="skirt-length" ?
     "Keep your mini. Match its colour or pick a new shade for the panel." :
     "Keep your shorts. Match their colour or pick a new shade for the legs.";
@@ -323,7 +336,6 @@ function refresh() {
     const choice=pick.key;
     const head=photo(item,choice);
     const name=node("span","mk-name");
-    const tags=item.tags.split(/[ ,]+/).filter(Boolean).slice(0,3);
     const cloth=fabrics.find(f=>f.key===choice);
     const made=madeOf(item,cloth), cost=node("span","mk-cost");
     if (made) cost.append(node("b",null,"£"+made.total+" made"));
@@ -348,7 +360,7 @@ function refresh() {
         return b;
       }));
       card.append(detail,row);
-    } else card.append(detail,node("span","mk-tags",item.set ? (item.set.name===item.name ? "" : "From "+item.set.name) : (hits.length ? hits.slice(0,4) : tags).join("  /  ")));
+    } else card.append(detail,node("span","mk-tags",item.set ? (item.set.name===item.name ? "" : "From "+item.set.name) : hits.slice(0,4).join("  /  ")));
     return card;
   });
   $("mk-grid").replaceChildren(...cards);
@@ -430,7 +442,8 @@ function swatch() {
   const made=madeOf(selected,f);
   $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed"+short(f,made):"On request")+"." : "Use the maker’s original colours.";
   $("mk-made").hidden=!made;
-  if (made) $("mk-made").replaceChildren(node("b",null,"About £"+made.total+" made to order"),node("span",null,"£"+selected.price+" pattern, £"+Math.round(made.cloth)+" cloth ("+metresSaid(f,made)+"), £"+made.making+" making ("+made.hours+" h)"));
+  if (made) $("mk-made").replaceChildren(node("b",null,"About £"+made.total+" made to order"),node("span",null,"or £"+selected.price+" for the pattern"));
+  $("mk-sum").textContent=made ? "Made to order: £"+selected.price+" pattern, £"+Math.round(made.cloth)+" cloth ("+metresSaid(f,made)+"), £"+made.making+" making ("+made.hours+" h)." : "";
   explain();
   $("mk-request").hidden=true;
 }
@@ -499,7 +512,8 @@ async function openPiece(item,choice,manual=false) {
     "The pattern gives you the cut.";
   // what the pattern earns about the join (js/join-facts.js), for the wearer's own fit once the studio is up
   const built = stage ? constructionOf(item,stage) : "";
-  $("mk-join").textContent=(item.set ? "From "+set.name+" by "+set.maker : joinText(item))+(built ? " · "+built : "");
+  $("mk-join").textContent=item.set ? "From "+set.name+" by "+set.maker : joinText(item);
+  $("mk-build").textContent=built ? built[0].toUpperCase()+built.slice(1)+"." : "";
   $("mk-msg").textContent="";
   $("mk-remove").hidden=!item.photo;
   $("mk-remove").textContent="Remove my listing";
@@ -526,7 +540,7 @@ async function openPiece(item,choice,manual=false) {
     if (base) $("mk-join").textContent=stage.nameOf(base)+" + "+item.name;
   }
   $("mk-wear").disabled=!check.ok;
-  if (!check.ok) $(zip ? "mk-join" : "mk-msg").textContent=check.reason;
+  if (!check.ok) $("mk-msg").textContent=check.reason;
 }
 
 for (const [id,piece] of [["mk-base",basePart],["mk-only",zipOn],["mk-whole",set=>set]]) $(id).addEventListener("click",()=>{

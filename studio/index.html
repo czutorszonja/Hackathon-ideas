@@ -265,15 +265,9 @@
             <button type="button">Baroque silk sleeves</button>
             <button type="button">Skirt panels</button>
             <button type="button">Zip-on legs</button>
-            <button type="button">Poppy sleeves</button>
             <button type="button">Racing top</button>
           </div>
         </form>
-        <div class="mk-seller">
-          <p>Mix and match pieces from a growing group of makers, or add your own.</p>
-          <a href="#create" data-to-brief>Design your own</a>
-          <button type="button" id="mk-publish">List a piece <span aria-hidden="true">＋</span></button>
-        </div>
         <div class="mk-tools">
           <div id="mk-tabs" role="group" aria-label="Type of piece">
             <button data-slot="all" aria-pressed="true">All pieces</button>
@@ -288,16 +282,17 @@
           </div>
         </div>
         <div class="mk-meta">
-          <span id="mk-total" role="status"></span>
           <span id="mk-show" role="group" aria-label="How to show the pieces">
             <button type="button" data-show="" aria-pressed="true">Mixed</button>
-            <button type="button" data-show="worn" aria-pressed="false">On the mannequin</button>
-            <button type="button" data-show="hung" aria-pressed="false">On the hanger</button>
+            <button type="button" data-show="worn" aria-pressed="false">Mannequin</button>
+            <button type="button" data-show="hung" aria-pressed="false">Hanger</button>
           </span>
-          <span>Demo pattern licences · 80% to makers · No real payments</span>
+          <span id="mk-total" role="status"></span>
+          <button type="button" id="mk-body-open" aria-expanded="false" aria-controls="mk-body">See them on my figure</button>
+          <button type="button" id="mk-publish">List a piece</button>
         </div>
-        <form id="mk-body" novalidate>
-          <label for="mk-body-say" id="mk-body-line">See every piece on your own figure</label>
+        <form id="mk-body" novalidate hidden>
+          <label for="mk-body-say" id="mk-body-line">Your size and shape</label>
           <input type="text" id="mk-body-say" maxlength="200" placeholder="UK 14, pear shape, small bust" autocomplete="off">
           <button type="submit" id="mk-body-go">Show me</button>
           <button type="button" id="mk-body-photos" hidden>Show the photographs</button>
@@ -306,7 +301,7 @@
         <div id="mk-grid"></div>
         <p id="mk-empty" hidden>Nothing matches all your filters yet. <button type="button">See all pieces</button></p>
         <div class="mk-foot">
-          <p>These fictional labels and independent makers share one fit standard. The photos show each piece with its maker's prints and trims; the PDF pattern is the plain cut.</p>
+          <p>A growing group of makers, one fit standard: every piece here zips or snaps onto the others. The makers are fictional and nothing is really sold; in this demo they keep 80% of each pattern.</p>
           <a href="#make">Your outfit’s PDF patterns ↗</a>
         </div>
         <aside id="mk-sales" hidden></aside>
@@ -847,30 +842,35 @@
         </div>
         <p id="mk-copy"></p>
         <p id="mk-join"></p>
-        <p class="mk-caption" id="mk-styling"></p>
         <div id="mk-mode" role="group" aria-label="Version">
           <button type="button" id="mk-original" aria-pressed="true">Original design</button>
           <button type="button" id="mk-styled" aria-pressed="false">Styled for you</button>
         </div>
-        <p id="mk-why"></p>
         <label for="mk-fabric">Colour and fabric</label>
         <div id="mk-swatches" class="cloth-samples" role="group" aria-label="Colour swatches"></div>
         <div class="mk-choose"><span id="mk-swatch"></span><select id="mk-fabric"></select></div>
-        <p id="mk-stock"></p>
+        <p id="mk-why"></p>
         <p id="mk-made" hidden></p>
+        <p id="mk-msg" role="status"></p>
         <div class="mk-ctas">
           <button type="button" id="mk-wear" class="mk-fill">Try on</button>
           <button type="button" id="mk-buy"></button>
           <button type="button" id="mk-order">Request this version</button>
         </div>
-        <div id="mk-request" hidden></div>
-        <p id="mk-share"></p>
-        <p id="mk-msg" role="status"></p>
         <div id="mk-confirm" hidden>
           <p>This records a demo pattern sale on this device. No money changes hands.</p>
           <button type="button" id="mk-pay" class="mk-fill">Confirm demo licence</button>
           <button type="button" id="mk-cancel">Cancel</button>
         </div>
+        <div id="mk-request" hidden></div>
+        <details class="mk-more">
+          <summary>Pattern, cloth and price details</summary>
+          <p id="mk-build"></p>
+          <p id="mk-styling"></p>
+          <p id="mk-stock"></p>
+          <p id="mk-sum"></p>
+          <p id="mk-share"></p>
+        </details>
         <button id="mk-remove" type="button" hidden>Remove my listing</button>
       </section>
     </div>

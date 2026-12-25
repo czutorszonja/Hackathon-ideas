@@ -159,6 +159,6 @@ export const NEEDS = `With both sides counted, a top takes ${span("bodice")}, a 
 
 /** The cloth in each of the studio's own pieces, in pounds: both sides, at the sample size (tests/prices.test.mjs measures it on the page). */
 export const OWN_CLOTH = {
-  "n-tee": 39.2, "n-waistcoat": 28, "n-mini": 33.6, "n-shorts": 50.4, "n-knee": 16.8, "n-midi": 28, "n-bermuda": 11.2, "n-trouser": 33.6, "n-wide": 44.8,
+  "n-tee": 39.2, "n-waistcoat": 28, "n-mini": 33.6, "n-shorts": 56, "n-knee": 16.8, "n-midi": 28, "n-bermuda": 11.2, "n-trouser": 28, "n-wide": 44.8,
   "n-sleeves": 28, "n-elbow": 16.8, "n-bell": 16.8, "fit-mini-sleeves": 5.6,
 };

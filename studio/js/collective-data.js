@@ -49,7 +49,7 @@ const originals = entries.map(([id, name, maker, price, parts, fabric, descripti
 const legs = (silhouette, length, drape, details={}) => [{kind:"trouser-leg", drape, cut:{leg:{silhouette, length, ...details}}}];
 const atelier = [
   ["atlas", "Atlas shorts", "SZUGAR", 32, "Tailoring", [{kind:"shorts-base", cut:{hemLip:true}}], "wool-crepe/ink",
-    "High-waisted tailored shorts in ink wool crepe: one soft pleat, slanted pockets, a pressed crease. Complete on their own; a pair of legs zips on inside the hem, where nothing of the join shows.",
+    "High-waisted tailored shorts in ink wool crepe: one soft pleat, slanted pockets, a pressed crease. Complete on their own. A pair of legs zips on inside the hem.",
     "tailored shorts ink black wool crepe high waist pleat pressed crease smart evening office minimal capsule base"],
   ["meridian", "Meridian legs", "SZUGAR", 25, "Tailoring", legs("straight","ankle","crisp"), "wool-crepe/ink",
     "Slim straight legs in the same ink wool crepe, with a pressed crease. On the Atlas shorts they make one pair of cigarette trousers.",
@@ -81,7 +81,7 @@ const twelve = [
     "Elbow-length sleeves in white cotton poplin, cut to stand away from the arm in one clean curve. The shape is all in the seam.",
     "sculpted sculptural architectural structured short elbow sleeves white cotton poplin crisp clean curve minimal modern statement"],
   ["plinth", "Plinth mini", "SZUGAR", 30, "Tailoring", [{kind:"skirt-base", cut:{hemLip:true,slits:[{at:"cb",heightCm:8}]}}], "wool-crepe/ink",
-    "A tailored mini in ink wool crepe with a short vent at the back, complete on its own. Its hem is cut with a 4 cm lip that laps the zip, so a length goes on underneath and the zip never shows.",
+    "A tailored mini in ink wool crepe with a short vent at the back, complete on its own. A length zips on under its hem, and the zip never shows.",
     "tailored mini skirt short ink black wool crepe lip hem back vent clean smart office minimal capsule base"],
   ["pillar", "Pillar panel", "SZUGAR", 27, "Tailoring", length("straight","midi","crisp",{shape:{extraCm:8},slits:[{at:"cb",heightCm:24}]}), "wool-crepe/ink",
     "A straight column to mid-calf in the same ink wool crepe, with a vent at the back to walk in. On the Plinth mini it makes one pencil midi.",

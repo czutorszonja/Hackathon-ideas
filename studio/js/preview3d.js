@@ -3545,12 +3545,12 @@ export function createPreview(container, opts = {}) {
     }
     const out = document.createElement('canvas'); out.width = out.height = size; const g = out.getContext('2d');
     const seen = [outfitGroup, floor, contact].map((m) => [m, m.visible]);
+    // (sewn once: the halves of a picture share the clothes, and each puts back what it moved)
+    const group = new THREE.Group(); group.name = 'pieces'; figure.add(group);
+    const made = makeOutfitMeshes(buildOutfit(list, bodyProfile, { girths: currentGirths(), display: displayMode }), group, { drafts: list });
+    const all = (om) => [om.front, ...(om.decor ? om.decor.meshes : [])];
+    const cloths = made.meshes.flatMap(all).map((m) => [m, m.geometry]);
     const one = (away, side, w, x0, frame) => {
-      const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: displayMode });
-      const group = new THREE.Group(); group.name = 'pieces'; figure.add(group);
-      const made = makeOutfitMeshes(res, group, { drafts: list });
-      const all = (om) => [om.front, ...(om.decor ? om.decor.meshes : [])];
-      const cloths = made.meshes.flatMap(all).map((m) => [m, m.geometry]);
       const zips = []; let body = null;
       try {
         const own = uids.map((u) => made.meshes.find((om) => om.uid === u)).filter(Boolean); if (!own.length) return null;
@@ -3582,11 +3582,8 @@ export function createPreview(container, opts = {}) {
       } finally {
         for (const [m, v] of seen) m.visible = v;
         for (const [m, geo] of cloths) if (m.geometry !== geo) { m.geometry.dispose(); m.geometry = geo; }
-        for (const z of zips) z.dispose();
+        for (const z of zips) { group.remove(z.group); z.dispose(); }
         if (body) { mannequin.geometry.dispose(); mannequin.geometry = body; }
-        for (const om of made.meshes) disposeModuleMesh(om, group);
-        for (const m of made.trims) m.geometry.dispose();
-        figure.remove(group); updateFigureShade();
       }
     };
     const lower = kinds.find((k) => k === 'trouser-leg' || k === 'skirt-length');
@@ -3607,7 +3604,11 @@ export function createPreview(container, opts = {}) {
       const p3 = (v) => Math.round(v * 1000) / 1000; const marks = at.map((m) => [p3(m.x), p3(m.y)]); const cut = at.length > 1 ? p3((at[0].low + at[1].top) / 2) : undefined;
       const url = out.toDataURL(type, quality);
       return { url: type === 'image/webp' && !url.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : url, marks, cut };
-    } finally { render(); }
+    } finally {
+      for (const om of made.meshes) disposeModuleMesh(om, group);
+      for (const m of made.trims) m.geometry.dispose();
+      figure.remove(group); updateFigureShade(); render();
+    }
   }
 
   /**
