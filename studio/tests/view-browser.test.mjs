@@ -518,7 +518,7 @@ test("the Cloth control lists every Remnant Room fabric and colour and puts one 
     assert.match(shopLine, new RegExp(`${rust.metres.toFixed(1)} m of Rust viscose challis \\(side 1, 140 cm wide\\)`));
     assert.match(shopLine, /; the others 150 cm wide\./);
     assert.doesNotMatch(shopLine, /Pearl \(side 1, 150/, "a 150 cm face does not repeat the width");
-    assert.match(await page.textContent("#fabric-faces"), /of 140 and 150 cm wide cloth/);
+    assert.match(await page.textContent("#fabric-faces"), /of 140 and 150 cm wide fabric/);
     // out of stock: allowed, and said
     await page.selectOption("#cloth-fabric-side2", "cotton-poplin:coral");
     await page.waitForFunction(() => /on request/.test(document.querySelector("#cloth-msg").textContent));

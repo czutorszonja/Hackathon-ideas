@@ -1216,7 +1216,7 @@ test('a cuff is judged at the wrist it is sized for; its top edge only has to cl
   const ok = moduleFit(cuffed, { upperArm: 28 }, { bodyAlong: forearm(19.6, 21.5), hasBase: true });
   assert.equal(ok.status, 'fits', ok.message); // 3.4 cm at the wrist, 1.5 cm round the forearm at the cuff's top
   const snug = moduleFit(cuffed, { upperArm: 28 }, { bodyAlong: forearm(20.1, 21), hasBase: true });
-  assert.match(snug.message, /snug at the wrist: 23 cm of cloth round about 20.1 cm of body .* less than the 3.2 cm/);
+  assert.match(snug.message, /snug at the wrist: 23 cm of fabric round about 20.1 cm of body .* less than the 3.2 cm/);
   const top = moduleFit(cuffed, { upperArm: 28 }, { bodyAlong: forearm(18, 22.6), hasBase: true });
   assert.equal(top.status, 'tight', top.message); // the forearm fills the cuff's top edge
 });

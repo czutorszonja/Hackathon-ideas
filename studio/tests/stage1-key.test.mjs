@@ -296,7 +296,7 @@ test("a message typed while the permission card waits gets its own turn, and the
   const card = page.locator("#ns-msgs .ns-consent").last();
   await card.locator(".ns-consent-actions").waitFor({ timeout: 45000 });
   const asked = script.map((s) => JSON.parse(s.body).messages.at(-1)).flatMap((m) => m.tool_calls || []);
-  assert.match(await card.locator(".ns-consent-req").textContent(), /^“In stock\? Deadstock cloth: .*[a-z]”$/, JSON.stringify(asked));
+  assert.match(await card.locator(".ns-consent-req").textContent(), /^“In stock\? Deadstock fabric: .*[a-z]”$/, JSON.stringify(asked));
   // "yes" in the box is no permission; a new question waits
   await say("yes");
   assert.equal(await page.locator("#ns-msgs .ask-held-note", { hasText: "only a click there counts" }).count(), 1);
