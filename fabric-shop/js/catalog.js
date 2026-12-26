@@ -34,8 +34,8 @@ export const FABRICS = [
     swatch: "crepe",
     texture: "terlenka",
     goodFor: ["reversible", "straight-skirt", "a-line", "trousers", "tops"],
-    care: "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
-    description: "A dry, pebbly, washable wool crepe with no shine, the cloth of the SZUGAR capsule. It tailors cleanly and hangs straight, and two colours bag out into one reversible piece.",
+    care: "Machine wash 30°C on the wool cycle, dry flat, press under a tea towel.",
+    description: "A dry, pebbly, washable wool crepe with no shine, the fabric of the SZUGAR capsule. It tailors cleanly and hangs straight, and two colours bag out into one reversible piece.",
     origin: "End of roll from a Yorkshire worsted mill's tailoring line: three colours of one washable crepe, left when a uniform order was cut short.",
     cuts: [
       { metres: 0.9, what: "one crew top", pieces: ["n-tee"] },
@@ -65,7 +65,7 @@ export const FABRICS = [
     swatch: "crepe",
     texture: "terlenka",
     goodFor: ["reversible", "straight-skirt", "dresses", "tops"],
-    care: "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
+    care: "Machine wash 30°C on the wool cycle, dry flat, press under a tea towel.",
     description: "The last 1.2 m of the same matte wool crepe in a deep burgundy-brown: enough for the reverse of one SZUGAR waistcoat, behind Camel.",
     origin: "End of roll from a Derbyshire dyehouse: an Oxblood dye lot of the Yorkshire crepe for a tailoring range that was dropped.",
     cuts: [
@@ -91,7 +91,7 @@ export const FABRICS = [
     swatch: "ripstop",
     texture: "bi-stretch",
     goodFor: ["straight-skirt", "trousers", "jackets"],
-    care: "Machine wash 30°C, cool iron through a cloth.",
+    care: "Machine wash 30°C, cool iron through a tea towel.",
     description: "A light, tough nylon with a woven reinforcing grid, for anoraks, bags and jackets.",
     origin: "Mill surplus from a Leicestershire outdoor-wear maker: a colour run for a jacket range that was cancelled.",
     colours: [
@@ -489,7 +489,7 @@ export const SHOP = {
   charityTrims: "Offcuts too small to sell go to local charity sewing groups for costume, bag and repair projects, so nothing from the cutting table goes in the bin.",
   collective: {
     name: "SZUGAR",
-    note: "The Remnant Room cuts the cloth for SZUGAR's 12-piece capsule. Draft the pieces in SZUGAR Studio, sleeves, lengths and legs included; its assistant can check our stock and, with your OK, add a cut to your bag here.",
+    note: "The Remnant Room cuts the fabric for SZUGAR's 12-piece capsule. Draft the pieces in SZUGAR Studio, sleeves, lengths and legs included; its assistant can check our stock and, with your OK, add a cut to your bag here.",
     url: "http://127.0.0.1:8080/",
   },
   currency: "GBP",

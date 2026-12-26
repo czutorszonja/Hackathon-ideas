@@ -1705,7 +1705,7 @@ export class PageView {
     this.rebuild(kit, JSON.stringify([st.diyKit, st.fabric.side1Metres, st.fabric.side2Metres, widthsText(st.fabric.perFace, st.fabric.widthCm), tiles.pages.length, st.outfit.empty]), () => has ? [
       el("li", {}, el("b", { text: "The pattern" }), ` — this download, or ${tiles.pages.length} pages to print at home and tape together`),
       st.fabric.problem
-        ? el("li", { class: "warn" }, el("b", { text: "Cloth" }), ` — ${st.fabric.problem}`)
+        ? el("li", { class: "warn" }, el("b", { text: "Fabric" }), ` — ${st.fabric.problem}`)
         : el("li", {}, el("b", { text: `${st.fabric.side1Metres} m side 1 + ${st.fabric.side2Metres} m side 2` }), ` — ${widthsText(st.fabric.perFace, st.fabric.widthCm)} wide (see Fabric)`),
       ...st.diyKit.map((k) => el("li", {}, el("b", { text: k.item }), ` — ${k.why}`)),
     ] : el("li", { text: "Nothing to make yet: your outfit is empty." }));
@@ -1720,8 +1720,8 @@ export class PageView {
     const fab = this.page.derived && this.page.derived.fabric;
     const faces = $("#fabric-faces");
     this.rebuild(faces, JSON.stringify([f.perFace, f.side1Metres, f.problem]), () => {
-      if (!fab) return el("p", { text: "Add a piece to see how much cloth it needs." });
-      if (fab.ok === false) return el("p", { class: "note warn", text: `${fab.problem} The metres and the cutting layout show once every piece fits the cloth.` });
+      if (!fab) return el("p", { text: "Add a piece to see how much fabric it needs." });
+      if (fab.ok === false) return el("p", { class: "note warn", text: `${fab.problem} The metres and the cutting layout show once every piece fits the fabric.` });
       if (fab.none) return el("p", { text: fab.notes[0] });
       return [
         ...fab.faces.map((x) => el("div", { class: `face-card ${x.side}` },
@@ -1731,7 +1731,7 @@ export class PageView {
             el("p", { class: "face-name", text: `${shownColour(x.name)}${x.fabric && x.fabric.onRequest ? " (on request)" : ""}` }),
             fab.faces.filter((y) => y.side === x.side).length > 1 ? el("p", { class: "hint", text: x.pieces.join(", ") }) : null),
           el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
-        el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${widthsText(f.perFace, f.widthCm)} wide cloth${f.directional ? ", side 1 laid one way" : ""}.`),
+        el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${widthsText(f.perFace, f.widthCm)} wide fabric${f.directional ? ", side 1 laid one way" : ""}.`),
         f.totalPriceGBP != null ? el("p", { class: "hint fabric-price", text: `About £${f.totalPriceGBP.toFixed(2)} at ${SITE.fabricShopName}'s prices${f.perFace.some((x) => x.onRequest) ? "; a colour marked on request is out of stock there, so ask first" : ""}.` }) : null,
         f.madeToOrder ? el("p", { class: "fabric-made" }, el("b", { text: `Made to order: about £${f.madeToOrder.totalGBP}` }), ` with £${f.madeToOrder.patternsGBP} for the patterns and £${f.madeToOrder.makingGBP} for about ${f.madeToOrder.makingHours} hours of making. Demo prices; nothing is bought.`) : null,
       ];
@@ -1770,9 +1770,9 @@ export class PageView {
     const shop = $("#shop-link");
     if (SITE.fabricShopUrl) {
       this.rebuild(shop, JSON.stringify([fab && fab.faces && fab.faces.map((x) => [x.name, x.metres, x.widthCm]), f.widthCm, f.problem]), () => [
-        `Short of cloth? ${SITE.fabricShopName} sells deadstock ends, including the capsule's wool crepe. `,
+        `Short of fabric? ${SITE.fabricShopName} sells deadstock ends, including the capsule's wool crepe. `,
         fab && !fab.none && fab.ok !== false ? `Look for ${clothList(fab.faces, f.widthCm)}.` : "",
-        outLink(SITE.fabricShopUrl, `Find cloth at ${SITE.fabricShopName} ↗`, { class: "btn ghost small shop-btn" }),
+        outLink(SITE.fabricShopUrl, `Find fabric at ${SITE.fabricShopName} ↗`, { class: "btn ghost small shop-btn" }),
       ]);
     }
     $("#fabric-notes").replaceChildren(...(fab && !fab.none ? [...fab.notes, ...(l ? l.est.notes : [])] : []).map((n) => el("li", { text: n })));

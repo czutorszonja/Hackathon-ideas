@@ -31,7 +31,7 @@ export const NOTE = "(No AI key, so a small script on this site chose these step
 /** A long answer reads in short paragraphs: what was done, what to know about it, what to do next. */
 const airy = (text) => (text.length < 220 ? text : text.split("\n\n").map((p) => (/^- /m.test(p) ? p : p.replace(/(?<=[.”?]) (?=(?:The pattern is drafted|To change (?:it|them), try|Change any part|Now ask for|Drawn on the figure only|Every piece uses the same zips)\b)/g, "\n\n"))).join("\n\n"));
 
-const HELP = "Without an AI key I can follow simple requests, such as “make the top emerald”, “I’d like trousers”, “something for a wedding”, “I’m a size 14” or “how much cloth do I need?”. Say “help” for more.";
+const HELP = "Without an AI key I can follow simple requests, such as “make the top emerald”, “I’d like trousers”, “something for a wedding”, “I’m a size 14” or “how much fabric do I need?”. Say “help” for more.";
 
 const wordsOf = (m) => (typeof m.content === "string" ? m.content : Array.isArray(m.content) ? m.content.map((p) => p.text || "").join(" ") : "");
 /** A button or form in the chat sends its label and "CRUSE interaction: {json}"; the json says what was picked. */
@@ -474,17 +474,17 @@ function* front(steps, talk, text, buttons = false) {
       const now = keyOf(m), kind = (one || m).kind;
       const base = modules().find((x) => x.kind === (kind === "sleeve" ? "bodice" : kind === "trouser-leg" ? "shorts-base" : "skirt-base"));
       const got = pick(now, keyOf(base), kind);
-      if (!got || !cloth(got.key)) return { ok: false, said: "I couldn’t match that to a cloth here. Ask “what colours do you have?”." };
+      if (!got || !cloth(got.key)) return { ok: false, said: "I couldn’t match that to a fabric here. Ask “what colours do you have?”." };
       if (got.note && !lines.includes(got.note)) lines.push(got.note);
       if (alone && !got.note) why.add(otherCloth(now, got.key, c).replace(/^[^;]* is the shop’s .*|; .*(?=\.$)/, ""));
       if (got.key !== now) {
-        const r = take(yield ["website_set_cloth", { index: m.index, [outward(m)]: asFace(cloth(got.key)) }]);
+        const r = take(yield ["website_restyle", { index: m.index, [outward(m)]: asFace(cloth(got.key)) }]);
         if (failed(r)) return { ok: false, said: [...lines, said(r)].join(" ") };
-        if (r.data && r.data.onRequest) lines.push(typeof r.data.onRequest === "string" ? r.data.onRequest : "That cloth is available on request.");
+        if (r.data && r.data.onRequest) lines.push(typeof r.data.onRequest === "string" ? r.data.onRequest : "That fabric is available on request.");
       }
       if (second) {
         const other = outward(m) === "side1" ? "side2" : "side1";
-        const r = take(yield ["website_set_cloth", { index: m.index, [other]: asFace(cloth(second.key)) }]);
+        const r = take(yield ["website_restyle", { index: m.index, [other]: asFace(cloth(second.key)) }]);
         if (failed(r)) return { ok: false, said: [...lines, said(r)].join(" ") };
       }
       byCloth.set(got.key, [...(byCloth.get(got.key) || []), shortName(m)]);
@@ -583,7 +583,7 @@ function* front(steps, talk, text, buttons = false) {
     const why = blocked && matches[0].reason && !head.some((h) => h.includes(matches[0].reason)) ? matches[0].reason : null;
     const first = blocked && /crew top does/i.test(matches[0].reason || "") ? "Say “wear the crew top” first." : "";
     return [[...head, why].filter(Boolean).join(" ") || null, "From the collective", ...matches.map((m, i) => `${i + 1} · ${m.name} by ${m.maker}. ${shown(m)}.${m.fits || blocked ? "" : ` ${m.reason}`}`),
-      blocked ? first : "Pick a piece or say “try the first one”. Cloth from The Remnant Room.", "Demo search · no AI key used."].filter(Boolean).join("\n\n");
+      blocked ? first : "Pick a piece or say “try the first one”. Fabric from The Remnant Room.", "Demo search · no AI key used."].filter(Boolean).join("\n\n");
   };
 
   const fit = function* (ref, key, short = false) {
@@ -609,7 +609,7 @@ function* front(steps, talk, text, buttons = false) {
   };
 
   // a print or a trim is drawn on the figure; the pattern and the plain cloths have none
-  const drawnOnly = (items) => { const own = [...new Set(items.map((p) => p && p.finishing).filter(Boolean))]; return own.length ? ` Drawn on the figure only, not in the pattern or the cloth: ${own.length > 1 ? own.join("; ") : own[0]}.` : ""; };
+  const drawnOnly = (items) => { const own = [...new Set(items.map((p) => p && p.finishing).filter(Boolean))]; return own.length ? ` Drawn on the figure only, not in the pattern or the fabric: ${own.length > 1 ? own.join("; ") : own[0]}.` : ""; };
   /** The cloths to buy, each once, with the pieces it is for: "the top, inside". */
   const cutsOf = (per) => {
     const labels = (w.state.fabric && w.state.fabric.madeByYou) || [];
@@ -721,7 +721,7 @@ function* front(steps, talk, text, buttons = false) {
       const top = modules().filter((m) => m.kind === "bodice" || m.kind === "sleeve"), low = modules().filter((m) => m.kind !== "bodice" && m.kind !== "sleeve");
       if (!top.length || !low.length) return "That needs a top and a skirt or trousers on the figure.";
       const [a, b] = [keyOf(top[0]), keyOf(low[0])];
-      if (a === b) return "The top and the bottom are in the same cloth already.";
+      if (a === b) return "The top and the bottom are in the same fabric already.";
       const one = yield* recolour(top, () => ({ key: b }));
       return one.ok ? `${one.said} ${(yield* recolour(low, () => ({ key: a }))).said}` : one.said;
     },
@@ -771,7 +771,7 @@ function* front(steps, talk, text, buttons = false) {
         chosen = targets(modules(), s.kind, from);
       }
       if (!ref || !chosen.length) return "Tell me both pieces, such as “match the sleeves to the skirt”.";
-      if (chosen.every((m) => keyOf(m) === keyOf(ref))) return put || `${dressed(chosen.map(shortName))} already in the same cloth, ${clothName(keyOf(ref))}.`;
+      if (chosen.every((m) => keyOf(m) === keyOf(ref))) return put || `${dressed(chosen.map(shortName))} already in the same fabric, ${clothName(keyOf(ref))}.`;
       return (yield* recolour(chosen, () => ({ key: keyOf(ref) }))).said;
     },
     * shade(s) {
@@ -781,11 +781,11 @@ function* front(steps, talk, text, buttons = false) {
       const chosen = own.length ? own : targets(modules(), s.kind);
       if (!chosen.length) return "That piece isn’t on the figure.";
       const can = chosen.filter((m) => shade(keyOf(m), s.dir));
-      if (!can.length) return `That is already the ${s.dir === "darker" ? "darkest" : "lightest"} cloth of its colour here.`;
+      if (!can.length) return `That is already the ${s.dir === "darker" ? "darkest" : "lightest"} fabric of its colour here.`;
       return (yield* recolour(can, (now) => ({ key: shade(now, s.dir) }))).said;
     },
     * palette(s) {
-      if (s.id && s.id !== "custom") return said(take(yield ["website_set_cloth", { palette: s.id }]));
+      if (s.id && s.id !== "custom") return said(take(yield ["website_restyle", { palette: s.id }]));
       // "style me in peach, light pink and light blue" with no curated palette for it: the colours by role,
       // the first on the top, the second on the lower garment, the third on the small sleeves
       yield* read();
@@ -809,7 +809,7 @@ function* front(steps, talk, text, buttons = false) {
       if (!mine.length) return "Nothing from the marketplace is on the figure, and the studio’s own sample has no maker’s version. Try a design first.";
       const lines = [], designs = new Set();
       for (const m of mine) {
-        const r = take(yield ["website_set_cloth", { index: m.index, original: true }]);
+        const r = take(yield ["website_restyle", { index: m.index, original: true }]);
         if (failed(r)) return said(r);
         const design = String(m.uid).replace(/^mk-/, "").replace(/-\d+$/, ""); // a base and its extension are one design
         if (!designs.has(design)) { designs.add(design); lines.push(said(r)); }
@@ -876,8 +876,8 @@ function* front(steps, talk, text, buttons = false) {
         const side = outward(m) === "side1" ? "side2" : "side1";
         const now = m.cloth && m.cloth[side] ? `${m.cloth[side].fabric}/${m.cloth[side].colour}` : keyOf(m);
         const got = pickCloth(s.cloths.colours[0], s.cloths.fabric, now, null, m.kind);
-        if (!got) return "I couldn’t match that to a cloth here. Ask “what colours do you have?”.";
-        const r2 = take(yield ["website_set_cloth", { index: m.index, [side]: asFace(cloth(got.key)) }]);
+        if (!got) return "I couldn’t match that to a fabric here. Ask “what colours do you have?”.";
+        const r2 = take(yield ["website_restyle", { index: m.index, [side]: asFace(cloth(got.key)) }]);
         if (failed(r2)) return said(r2);
         if (got.note && !lines.includes(got.note)) lines.push(got.note);
         lines.push(`The inside of the ${lower(shortName(m))} is now ${clothName(got.key, askedOf(s.cloths))}.`);
@@ -916,7 +916,7 @@ function* front(steps, talk, text, buttons = false) {
       const word = WORD[familyOf(piece)];
       const query = `${word} under £${piece.price} cheapest`;
       const less = matchBrief(query, pieces).ranked;
-      if (!less.length) return `${piece.name} is already the lowest-priced here among ${word}, at £${piece.price} for the pattern. The cloth costs more than the pattern: ask “which is the cheapest fabric?”.`;
+      if (!less.length) return `${piece.name} is already the lowest-priced here among ${word}, at £${piece.price} for the pattern. The fabric costs more than the pattern: ask “which is the cheapest fabric?”.`;
       const style = talkThemes(talk.browse || "").join(" ");
       const same = style && matchBrief(`${style} ${query}`, pieces);
       const kept = Boolean(same && same.ranked.length && !same.note && !(same.missed || []).length);
@@ -1019,7 +1019,7 @@ function* front(steps, talk, text, buttons = false) {
       if (s.own) lines.push((yield* recolour(targets(modules(), "sleeve"), inCloth(s.own))).said);
       if (c.note) lines.push(c.note);
       if ((s.missed || []).length) lines.unshift(`Nothing here is listed as “${s.missed.slice(0, 2).join(" ")}”, so I made a plain one.`);
-      return `${lines.join(" ")} The top and ${legs ? (s.as === "playsuit" ? "shorts" : "trousers") : "skirt"} now share one cloth, ${lower(cloth(c.key).name)}, so together they are a ${s.as}.`.trim();
+      return `${lines.join(" ")} The top and ${legs ? (s.as === "playsuit" ? "shorts" : "trousers") : "skirt"} now share one fabric, ${lower(cloth(c.key).name)}, so together they are a ${s.as}.`.trim();
     },
 
     * outfit(s) {
@@ -1070,9 +1070,9 @@ function* front(steps, talk, text, buttons = false) {
       const who = `${list(fitted)}, in ${wornKeys.length === 1 ? lower(cloth(wornKeys[0]).name) : list(wornKeys.map((k) => lower(cloth(k).name)))}.`;
       const why = s.figure ? s.figure : s.more ? `More ${s.more}: ` : s.again && s.theme ? "Another one for that: " : idea ? { evening: "For an evening out: ", office: "For the office: ", romantic: "Something romantic: ", summer: "For summer: ", party: "For a party: ", minimal: "Something minimal: " }[idea] : look.near ? "No design here is tagged exactly that, so this is the closest I can put together: " : "Here is a look for that: ";
       const cost = [look.lower, look.top, look.sleeves].reduce((n, item) => n + (item ? item.price : 0), 0);
-      const money = /\b(?:under|below|less than|max(?:imum)?|up to|budget)\b\D{0,12}\d/i.test(text) ? `I can’t hold a whole look to a budget: these patterns come to £${cost} (demo), and the cloth and the making are extra. ` : "";
+      const money = /\b(?:under|below|less than|max(?:imum)?|up to|budget)\b\D{0,12}\d/i.test(text) ? `I can’t hold a whole look to a budget: these patterns come to £${cost} (demo), and the fabric and the making are extra. ` : "";
       const train = /\btrains?\b/i.test(text) ? "No design here has a train. " : "";
-      const two = bride ? "A dress here is a top and a skirt in one cloth that join at the waist. " : "";
+      const two = bride ? "A dress here is a top and a skirt in one fabric that join at the waist. " : "";
       const drawn = drawnOnly([look.lower, look.top, look.sleeves].filter((x) => x && fitted.some((f) => f.startsWith(x.name)))).trim();
       return `${lead}${why}${who} ${train}${two}${without ? `${without} ` : ""}${money}${drawn ? `${drawn} ` : ""}Change any part, such as “make it ${(topNow === low && /^(Black|Ink)$/.test(cloth(low).label)) || ruledOut("wool-crepe/ink", ban) ? "emerald" : "black"}”, or say “start again”.`;
     },
@@ -1148,9 +1148,9 @@ function* front(steps, talk, text, buttons = false) {
       const inside = s.strict ? made < s.max : made <= s.max;
       // "a dress for under £400": single pieces are listed, so the price of a whole one comes first
       if (s.query && inside) return yield* search({ query: s.query, page: 1, price: true, lead: `${s.as === "dress" ? "A dress here is a top and a skirt that snap together. The" : "The"} cheapest pair comes to about £${made} made for you. The prices below are for one piece each.` });
-      if (s.as === "dress") return `No dress here is ${s.strict ? "under" : "within"} £${s.max}. A dress is a top and a skirt that snap together, and the cheapest is the ${top.p.name} with the ${low.p.name}: about £${made} made for you, with the patterns, the cloth and the sewing. Sewn yourself, the same two are about £${own}: £${top.p.price + low.p.price} for the patterns and the rest for the cloth. All prices are demo ones. Say “show me the cheapest tops” or “show me the cheapest skirts”.`;
-      const line = `The cheapest top and ${low.p.parts[0].kind === "skirt-base" ? "skirt" : "shorts"} here are the ${top.p.name} and the ${low.p.name}. Made for you they come to about £${made}: patterns, cloth and sewing.`;
-      const sewn = `Sewn yourself, the same two are about £${own}: £${top.p.price + low.p.price} for the patterns and the rest for the cloth.`;
+      if (s.as === "dress") return `No dress here is ${s.strict ? "under" : "within"} £${s.max}. A dress is a top and a skirt that snap together, and the cheapest is the ${top.p.name} with the ${low.p.name}: about £${made} made for you, with the patterns, the fabric and the sewing. Sewn yourself, the same two are about £${own}: £${top.p.price + low.p.price} for the patterns and the rest for the fabric. All prices are demo ones. Say “show me the cheapest tops” or “show me the cheapest skirts”.`;
+      const line = `The cheapest top and ${low.p.parts[0].kind === "skirt-base" ? "skirt" : "shorts"} here are the ${top.p.name} and the ${low.p.name}. Made for you they come to about £${made}: patterns, fabric and sewing.`;
+      const sewn = `Sewn yourself, the same two are about £${own}: £${top.p.price + low.p.price} for the patterns and the rest for the fabric.`;
       return `${line} ${inside ? `That is inside your £${s.max}.` : `That is over your £${s.max}. ${sewn}${s.max >= low.total ? ` Or have one piece made: the ${low.p.name} is about £${low.total}.` : ""}`} All prices are demo ones. Say “show me the cheapest skirts” or “show me the cheapest tops”.`;
     },
     /** "No, the other blue": the next cloth of that colour, and which others there are. */
@@ -1216,10 +1216,10 @@ function* front(steps, talk, text, buttons = false) {
       const uid = !p && (s.piece || (s.on && (modules().find((m) => KINDS[s.kind].includes(m.kind) && OWN_CLOTH[m.uid]) || {}).uid));
       if (uid && OWN_CLOTH[uid]) {
         const { name, kind, needs } = OWN[uid], sum = outfitMade([{ kind }], OWN_CLOTH[uid]);
-        return `The ${name} ${/s$/.test(name) ? "are" : "is"} the studio’s own. The pattern costs £${HOUSE_LICENCE} (a demo licence, no real payment). Made to order, it comes to about £${sum.totalGBP}: the pattern, £${Math.round(sum.clothGBP)} of cloth and ${sum.makingHours} hours of making.${needs ? ` You also need the ${needs}, which ${/s$/.test(name) ? "they zip" : "it zips"} onto.` : ""} Say ${modules().some((m) => m.uid === uid) ? "“how much is the whole outfit?” for everything on the figure" : `“${OWN_SAY[uid]}” to see ${/s$/.test(name) ? "them" : "it"} on`}.`;
+        return `The ${name} ${/s$/.test(name) ? "are" : "is"} the studio’s own. The pattern costs £${HOUSE_LICENCE} (a demo licence, no real payment). Made to order, it comes to about £${sum.totalGBP}: the pattern, £${Math.round(sum.clothGBP)} of fabric and ${sum.makingHours} hours of making.${needs ? ` You also need the ${needs}, which ${/s$/.test(name) ? "they zip" : "it zips"} onto.` : ""} Say ${modules().some((m) => m.uid === uid) ? "“how much is the whole outfit?” for everything on the figure" : `“${OWN_SAY[uid]}” to see ${/s$/.test(name) ? "them" : "it"} on`}.`;
       }
       const made = p && madeToOrder(p, cloth(p.fabric));
-      return p ? `The ${p.name} pattern costs £${p.price} (a demo licence, no real payment). Made to order in ${lower(cloth(p.fabric).name)} it comes to about £${made.total}: the pattern, £${Math.round(made.cloth)} of cloth and ${made.hours} hours of making. Say ${s.on ? "“how much is the whole outfit?” for everything on the figure" : `“try the ${p.name}” to see it on`}.` : PRICES;
+      return p ? `The ${p.name} pattern costs £${p.price} (a demo licence, no real payment). Made to order in ${lower(cloth(p.fabric).name)} it comes to about £${made.total}: the pattern, £${Math.round(made.cloth)} of fabric and ${made.hours} hours of making. Say ${s.on ? "“how much is the whole outfit?” for everything on the figure" : `“try the ${p.name}” to see it on`}.` : PRICES;
     },
     * wearing(s) {
       yield* read();
@@ -1240,11 +1240,11 @@ function* front(steps, talk, text, buttons = false) {
         const gsm = (id, f) => `, ${WEIGHT[id]} g/m², £${f.price}/m`;
         const price = (id) => outer.find((f) => f.fabric === id).price;
         const [lead, rows] = {
-          cheap: ["The cheapest cloths by the metre:", ids.sort((a, b) => price(a) - price(b)).slice(0, 4).map((id) => say(id, gsm))],
-          light: ["The lightest cloths:", ids.sort((a, b) => WEIGHT[a] - WEIGHT[b]).slice(0, 5).map((id) => say(id, gsm))],
-          warm: ["For cold days, wool crepe and cotton velvet are the warm ones. The heaviest cloths:", ids.sort((a, b) => WEIGHT[b] - WEIGHT[a]).slice(0, 5).map((id) => say(id, gsm))],
+          cheap: ["The cheapest fabrics by the metre:", ids.sort((a, b) => price(a) - price(b)).slice(0, 4).map((id) => say(id, gsm))],
+          light: ["The lightest fabrics:", ids.sort((a, b) => WEIGHT[a] - WEIGHT[b]).slice(0, 5).map((id) => say(id, gsm))],
+          warm: ["For cold days, wool crepe and cotton velvet are the warm ones. The heaviest fabrics:", ids.sort((a, b) => WEIGHT[b] - WEIGHT[a]).slice(0, 5).map((id) => say(id, gsm))],
           wash: ["These can go in the machine:", ids.filter((id) => /^Machine wash|^Wash inside/.test(CARE[id])).map((id) => say(id, () => `: ${CARE[id].replace(/^./, (c) => c.toLowerCase())}`))],
-          stretch: ["Two cloths stretch:", ["ponte-roma", "stretch-denim"].filter((id) => ids.includes(id)).map((id) => say(id, gsm))],
+          stretch: ["Two fabrics stretch:", ["ponte-roma", "stretch-denim"].filter((id) => ids.includes(id)).map((id) => say(id, gsm))],
           fluid: ["These drape and flow best:", ["silk-crepe-de-chine", "viscose-challis"].map((id) => say(id, gsm))],
           low: ["These suit skirts and trousers best:", ["wool-crepe", "ponte-roma", "cotton-drill", "ember-twill"].map((id) => say(id, gsm))],
           top: ["These suit tops and sleeves best:", ["cotton-poplin", "silk-crepe-de-chine", "viscose-challis", "ponte-roma"].map((id) => say(id, gsm))],
@@ -1253,7 +1253,7 @@ function* front(steps, talk, text, buttons = false) {
         return `${lead}\n\n${rows.join("\n")}\n\nTry one with “make the ${s.want === "top" ? "top" : "skirt"} ${{ low: "wool", top: "silk", cheap: "poplin", light: "viscose", warm: "velvet", wash: "ponte", stretch: "ponte", fluid: "silk", crisp: "denim" }[s.want]}”.`;
       }
       const rows = [...new Set(outer.map((f) => f.fabric))].filter((id) => !s.of || s.of.includes(id)).map((id) => outer.filter((f) => f.fabric === id)).map((fs) => `- ${fs.length > 1 ? fs[0].name.replace(new RegExp(`^${fs[0].label} `, "i"), "").replace(/^./, (c) => c.toUpperCase()) : fs[0].name}, £${fs[0].price}/m: ${fs.map((f) => f.label.toLowerCase()).join(", ")}`);
-      return `Cloth from The Remnant Room:\n\n${rows.join("\n")}\n\nTry “make the skirt ${s.of ? { "wool-crepe": "wool", "cotton-velvet": "velvet", "rigid-denim": "denim", "silk-crepe-de-chine": "silk", "viscose-challis": "viscose", "ponte-roma": "ponte", "nylon-ripstop": "ripstop", "cotton-drill": "drill" }[s.of[0]] || "poplin" : "velvet"}”.`;
+      return `Fabric from The Remnant Room:\n\n${rows.join("\n")}\n\nTry “make the skirt ${s.of ? { "wool-crepe": "wool", "cotton-velvet": "velvet", "rigid-denim": "denim", "silk-crepe-de-chine": "silk", "viscose-challis": "viscose", "ponte-roma": "ponte", "nylon-ripstop": "ripstop", "cotton-drill": "drill" }[s.of[0]] || "poplin" : "velvet"}”.`;
     },
 
     * sizes(s) {
@@ -1380,17 +1380,17 @@ function* front(steps, talk, text, buttons = false) {
         if (cap) return yield* DO.purse({ max: Number(cap[1]), strict: /under|below|less than/i.test(text) });
         return `Nothing is on the figure yet, so there is no outfit to add up. ${/\b(?:cloth|fabric|material|met(?:re|er)|yard)s?\b/i.test(text) ? NEEDS : PRICES_ALL} Put something on first, such as “a white top and a black mini”, then ask again.`;
       }
-      const sum = said(yield ["szugar_cutting_room", { request: `${s.budget ? "How much cloth does this need and what does it cost?" : text} (the outfit on the figure now)` }]);
+      const sum = said(yield ["szugar_cutting_room", { request: `${s.budget ? "How much fabric does this need and what does it cost?" : text} (the outfit on the figure now)` }]);
       if (!sum) return NO_SUM;
-      return `For the ${list([...new Set(modules().map((m) => lower(shortName(m))))])} on the figure, the cutting room says you need:\n\n${sum}${s.budget ? "\n\nCheaper cloth brings that down: ask “which fabrics are the cheapest?”, then say “make it all poplin”." : ""}`;
+      return `For the ${list([...new Set(modules().map((m) => lower(shortName(m))))])} on the figure, the cutting room says you need:\n\n${sum}${s.budget ? "\n\nCheaper fabric brings that down: ask “which fabrics are the cheapest?”, then say “make it all poplin”." : ""}`;
     },
     * pattern() {
       yield* read();
       if (!modules().length && !worn().length) return "Nothing is on the figure yet, so there is no pattern to print. Put something on first, such as “a white top and a black mini”, then ask again.";
       const own = w.state.measurementSource !== "starter";
-      const cut = said(yield ["szugar_cutting_room", { request: "How much cloth does the pattern for the outfit on the figure now need?" }]);
+      const cut = said(yield ["szugar_cutting_room", { request: "How much fabric does the pattern for the outfit on the figure now need?" }]);
       const as = w.state.figure && w.state.figure.estimated ? w.state.figure.said : "";
-      return `${as ? `The pattern is drafted to an estimate of your figure (${as}). Measure your bust, waist and hips before you cut.` : own ? "The pattern is drafted to your figures." : "The pattern is drafted, but to example figures. For your own fit, tell me yours first, such as “bust 96, waist 78, hips 104”, or say “I’m a size 14”."} To get it, open Make this look on the Create page and choose Download PDF, Save as SVG or Print at home. Sew a test version in cheap cloth first.\n\n${cut ? `The cutting room says you need:\n\n${cut}` : NO_SUM}`;
+      return `${as ? `The pattern is drafted to an estimate of your figure (${as}). Measure your bust, waist and hips before you cut.` : own ? "The pattern is drafted to your figures." : "The pattern is drafted, but to example figures. For your own fit, tell me yours first, such as “bust 96, waist 78, hips 104”, or say “I’m a size 14”."} To get it, open Make this look on the Create page and choose Download PDF, Save as SVG or Print at home. Sew a test version in cheap fabric first.\n\n${cut ? `The cutting room says you need:\n\n${cut}` : NO_SUM}`;
     },
     * leftovers() {
       yield* read(true);
@@ -1403,7 +1403,7 @@ function* front(steps, talk, text, buttons = false) {
       if (!can.length) return done.length ? `Already made from this outfit’s offcuts: ${list(done.map((m) => lower(m.name)))}. What is left is too small for anything more.` : remnant(r);
       const first = can.find((m) => m.worn) || can[0];
       if (w.buttons) yield* choices("makes", "From your offcuts", can.slice(0, 6).map((m) => ({ title: m.short, value: `make:${m.id}`, subtitle: m.finished.replace(/^./, (c) => c.toUpperCase()), meta: m.worn ? "Goes on the mannequin" : m.id === "pocket-square" ? "For a top pocket" : "A bag to carry" })), "Make");
-      return `${done.length ? `You already have the ${list(done.map((m) => lower(m.name)))}. ` : ""}${/^The Remnant Room says/.test(remnant(r)) ? "I asked The Remnant Room. " : ""}What is left of your cloth after cutting has room for ${list(can.map((m) => `a ${lower(m.short)}`))}${can.length > 1 ? ", side by side" : ""}. Say “make the ${lower(first.short)}” and I’ll make it${first.worn ? " and put it on" : ""}.`;
+      return `${done.length ? `You already have the ${list(done.map((m) => lower(m.name)))}. ` : ""}${/^The Remnant Room says/.test(remnant(r)) ? "I asked The Remnant Room. " : ""}What is left of your fabric after cutting has room for ${list(can.map((m) => `a ${lower(m.short)}`))}${can.length > 1 ? ", side by side" : ""}. Say “make the ${lower(first.short)}” and I’ll make it${first.worn ? " and put it on" : ""}.`;
     },
     /** "Make the scarf": sewn from what this look's own cloth leaves over, and worn if it can be. */
     * make(s) {
@@ -1422,7 +1422,7 @@ function* front(steps, talk, text, buttons = false) {
       const per = (w.state.fabric && w.state.fabric.perFace) || [];
       const cuts = c ? [] : cutsOf(per);
       const want = c ? [`${cloth(c.key).fabric} ${cloth(c.key).colour}`] : cuts.map((f) => `${f.metres} m ${f.fabric} ${f.colour}`);
-      const ask = fitting(want.slice(0, 5), (x) => `In stock? Deadstock cloth: ${x}`);
+      const ask = fitting(want.slice(0, 5), (x) => `In stock? Deadstock fabric: ${x}`);
       const r = yield ["remnant_room", { request: want.length && !s.open ? ask.request : text }];
       // the shop answers cloth by cloth, in the order asked: say which piece each is for
       let n = 0;
@@ -1441,8 +1441,8 @@ function* front(steps, talk, text, buttons = false) {
       const metres = its && (s.metres || (per.find((f) => f.fabric === its.fabric && f.colour === its.colour) || {}).metres);
       if (its && !metres) return `How many metres of ${lower(its.label)}? Say for example “add 2 m to my bag”.`;
       const want = its ? `${metres} m ${its.fabric} ${its.colour}` : cutsOf(per).map((f) => `${f.metres} m ${f.fabric} ${f.colour}`).join(", ");
-      if (!want) return "There is no cloth to buy yet. Put a piece on the figure first.";
-      return `${c && c.note ? `${c.note} ` : ""}${remnant(yield ["remnant_room", { request: `Please add this deadstock cloth to my bag: ${want}` }])}`;
+      if (!want) return "There is no fabric to buy yet. Put a piece on the figure first.";
+      return `${c && c.note ? `${c.note} ` : ""}${remnant(yield ["remnant_room", { request: `Please add this deadstock fabric to my bag: ${want}` }])}`;
     },
     * shop() { return remnant(yield ["remnant_room", { request: "What are your opening hours, postage, collection and returns?" }]); },
 
@@ -1451,7 +1451,7 @@ function* front(steps, talk, text, buttons = false) {
       if (s.fabric) return `${s.fabric.missing ? `There is no ${s.fabric.missing} here; the closest is below.\n\n` : ""}${s.fabric.ids.slice(0, 2).map(say).join("\n\n")}`;
       yield* read();
       const ids = [...new Set(modules().flatMap((m) => ["side1", "side2"].map((k) => m.cloth && m.cloth[k] && m.cloth[k].fabric)).filter((id) => CARE[id]))];
-      return ids.length ? `For the outfit on the figure:\n\n${ids.map((id) => `- ${say(id)}`).join("\n")}${ids.length > 1 ? "\n\nWhere two cloths are sewn together, follow the gentler one." : ""}` : "Care depends on the cloth. Put a piece on the figure and ask again.";
+      return ids.length ? `For the outfit on the figure:\n\n${ids.map((id) => `- ${say(id)}`).join("\n")}${ids.length > 1 ? "\n\nWhere two fabrics are sewn together, follow the gentler one." : ""}` : "Care depends on the fabric. Put a piece on the figure and ask again.";
     },
     * answer(s) { return ANSWERS[s.about]; },
     * advice(s) { return `I can’t judge that without an AI key, but you can: say “make the top ${s.colour}” to see it on the figure.`; },
@@ -1469,14 +1469,14 @@ function* front(steps, talk, text, buttons = false) {
         const names = its.map((m) => `${lower(shortName(m))} in ${lower(cloth(keyOf(m)).label)}`);
         const f = fabrics.find((x) => x.fabric === id);
         return `- ${f.name.replace(/^\S+ /, "").replace(/^./, (c) => c.toUpperCase())} (${list(names)}): £${f.price} a metre, ${WEIGHT[id]} g/m². ${CARE[id]}`;
-      }).join("\n")}\n\nSay “make it velvet” for another cloth, or “which fabrics do you have?”.`;
+      }).join("\n")}\n\nSay “make it velvet” for another fabric, or “which fabrics do you have?”.`;
     },
     * feel(s) {
       yield* read();
       const ids = (s.of && s.of.filter((id) => id !== "oxblood-crepe" || s.of.length === 1) || [...new Set(modules().map((m) => (keyOf(m) || "").split("/")[0]))]).filter((id) => WEIGHT[id]);
-      if (!ids.length) return "That depends on the cloth. Put a piece on the figure and ask again.";
-      const say = (id) => `${lower(fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, ""))} at ${WEIGHT[id]} g/m², ${WEIGHT[id] < 120 ? "a light cloth" : WEIGHT[id] < 200 ? "a light to medium cloth" : WEIGHT[id] < 270 ? "a medium cloth" : "a heavier cloth"}${/ponte|stretch/.test(id) ? " with stretch" : ""}`;
-      return `${s.of ? ids.map(say).join("; ").replace(/^./, (c) => c.toUpperCase()).replace(/ at (?=\d)/g, " is ") : `The outfit is in ${list(ids.map(say))}`}. ${s.water ? (ids.every((id) => id === "nylon-ripstop") ? "Ripstop nylon is the one for rain, though no cloth here is listed as fully waterproof." : "It isn’t made for rain. Ripstop nylon is the best here for that: say “make it ripstop”.") : s.stretch && !ids.some((id) => /ponte|stretch/.test(id)) ? "It has no stretch. Ask “which fabrics stretch?” for the ones that do." : "Every piece is two layers. For something else, ask “which fabrics are light?”."}`;
+      if (!ids.length) return "That depends on the fabric. Put a piece on the figure and ask again.";
+      const say = (id) => `${lower(fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, ""))} at ${WEIGHT[id]} g/m², ${WEIGHT[id] < 120 ? "a light fabric" : WEIGHT[id] < 200 ? "a light to medium fabric" : WEIGHT[id] < 270 ? "a medium fabric" : "a heavier fabric"}${/ponte|stretch/.test(id) ? " with stretch" : ""}`;
+      return `${s.of ? ids.map(say).join("; ").replace(/^./, (c) => c.toUpperCase()).replace(/ at (?=\d)/g, " is ") : `The outfit is in ${list(ids.map(say))}`}. ${s.water ? (ids.every((id) => id === "nylon-ripstop") ? "Ripstop nylon is the one for rain, though no fabric here is listed as fully waterproof." : "It isn’t made for rain. Ripstop nylon is the best here for that: say “make it ripstop”.") : s.stretch && !ids.some((id) => /ponte|stretch/.test(id)) ? "It has no stretch. Ask “which fabrics stretch?” for the ones that do." : "Every piece is two layers. For something else, ask “which fabrics are light?”."}`;
     },
     * none(s) {
       const many = plural(s.word);
@@ -1521,9 +1521,9 @@ function* front(steps, talk, text, buttons = false) {
       for (const p of r.pieces) {
         const upper = KINDS.upper.includes(p.kind), base = upper ? "bodice" : /^skirt/.test(p.kind) ? "skirt-base" : "shorts-base";
         const c1 = clothsOf(p.kind), got = c1 ? spread(c1, upper, base) : { key: upper ? second : pair ? pair[1] : extra && !whole ? free.find((k) => k !== main && goes(k, main)) || main : main };
-        if (!got || !cloth(got.key)) return "I couldn’t match that to a cloth here. Ask “what colours do you have?”.";
+        if (!got || !cloth(got.key)) return "I couldn’t match that to a fabric here. Ask “what colours do you have?”.";
         if (got.note && !notes.includes(got.note)) notes.push(got.note);
-        const c = take(yield ["website_set_cloth", { index: p.outfitIndex, side1: asFace(cloth(got.key)), side2: asFace(cloth(got.key)) }]);
+        const c = take(yield ["website_restyle", { index: p.outfitIndex, side1: asFace(cloth(got.key)), side2: asFace(cloth(got.key)) }]);
         if (failed(c)) return said(c);
         if (upper || !extra) used.set(got.key, [...(used.get(got.key) || []), upper ? "top" : d.want.includes("legs") ? "trousers" : "skirt"]);
       }
@@ -1543,7 +1543,7 @@ function* front(steps, talk, text, buttons = false) {
       const summer = d.summer && off.length ? `For summer, unzip ${list(off)}: ${whole ? `a sleeveless top and ${legs ? "shorts" : "a mini"} are left` : legs ? "the shorts are left" : long ? "the mini is left" : "the top is left"}. Say “take the ${long ? "length" : legs ? "legs" : "sleeves"} off” to see it.` : "";
       const more = s.wish && d.mood ? `For other makers’ designs, say “show me ${{ hippie: "hippie", dark: "gothic", evening: "party", work: "office", light: "romantic", minimal: "minimal", casual: "casual" }[d.mood]} pieces”.` : "";
       yield* read(true);
-      const lo = makesNamed(((w.state.fabric || {}).leftovers || {}).canMake).map((m) => `a ${lower(m.short)}`), left = lo.length ? `What is left of its cloth makes ${list(lo)}: ask “what can I make from the leftovers?”.` : "";
+      const lo = makesNamed(((w.state.fabric || {}).leftovers || {}).canMake).map((m) => `a ${lower(m.short)}`), left = lo.length ? `What is left of its fabric makes ${list(lo)}: ask “what can I make from the leftovers?”.` : "";
       const told = [`Here ${them ? "are" : "is"} ${s.turn ? "another" : "your"} ${own}`.replace(/another ((?!top).*(?:sleeves|trousers|shorts))$/, "another pair of $1").replace(/^Here are another/, "Here is another") + `: ${list(lines)}, in ${colours}.`,
         ...d.notes, led ? `The shape ${led.led}.` : "", winter, summer || zips, ...notes, theirs ? "The pattern is drafted to your figure." : "The pattern is drafted to the sample figure: tell me your size, such as “UK 14”, for your own.", more ? "" : left, more, `To change ${them ? "them" : "it"}, try ${tries(d)}.`];
       // an answer to a longer wish reads in short paragraphs: the look, then the seasons, then what to do next
@@ -1629,7 +1629,7 @@ function* front(steps, talk, text, buttons = false) {
       if (m && /^pc-/.test(m.uid || "") && cut && ["none", "cap"].includes((cut.shoulder || {}).style)) {
         const next = { ...cut, shoulder: { style: "set" } };
         const r = yield* drawn(titleOf("bodice", next), { mood: null, says: [{ line: "a shoulder that sleeves zip to" }], pieces: [{ kind: "bodice", cut: next, drape: m.design.drape || "medium" }] }, on.filter((x) => x !== m));
-        if (r.ok && !failed(take(yield ["website_set_cloth", { index: r.pieces[0].outfitIndex, ...(m.cloth || {}) }]))) out.push(`I redrew your ${lowerOwn(shortName(m))} with a shoulder that sleeves zip to.`);
+        if (r.ok && !failed(take(yield ["website_restyle", { index: r.pieces[0].outfitIndex, ...(m.cloth || {}) }]))) out.push(`I redrew your ${lowerOwn(shortName(m))} with a shoulder that sleeves zip to.`);
       }
       s = { ...s, kinds: [], pre: out.splice(0) };
     }
@@ -1655,7 +1655,7 @@ function* front(steps, talk, text, buttons = false) {
       const old = (m.cloth || {}), key = s.cloths ? (inCloth(s.cloths)(keyOf(m), null, m.kind) || {}).key : null;
       for (const p of r.pieces) {
         const was = p.kind === (both && both.kind) ? both.cloth || {} : old;
-        const c = take(yield ["website_set_cloth", { index: p.outfitIndex, ...(was.side1 ? { side1: was.side1 } : {}), ...(was.side2 ? { side2: was.side2 } : {}), ...(key && cloth(key) ? { side1: asFace(cloth(key)) } : {}) }]);
+        const c = take(yield ["website_restyle", { index: p.outfitIndex, ...(was.side1 ? { side1: was.side1 } : {}), ...(was.side2 ? { side2: was.side2 } : {}), ...(key && cloth(key) ? { side1: asFace(cloth(key)) } : {}) }]);
         if (failed(c)) return said(c);
       }
       last = kind;
@@ -1711,8 +1711,8 @@ function drive(gen, results, has) {
 function cutter(text, results) {
   const { state } = latest(results);
   if (!state && !results.some((r) => r.name === "website_get_studio_state")) return call("website_get_studio_state");
-  if (!state || !state.fabric) return reply("I could not read the outfit's cloth just now.");
-  if (!((state.outfit && state.outfit.modules) || []).length) return reply("Nothing is on the figure yet, so no cloth is needed.");
+  if (!state || !state.fabric) return reply("I could not read the outfit's fabric just now.");
+  if (!((state.outfit && state.outfit.modules) || []).length) return reply("Nothing is on the figure yet, so no fabric is needed.");
   const lo = state.fabric.leftovers;
   const left = lo && Array.isArray(lo.offcutsCm) && lo.offcutsCm.length ? ` About ${lo.offcutsCm.length} useful offcuts are left, the largest ${lo.offcutsCm[0].join(" × ")} cm.` : "";
   // a drafted piece is known by its long name ("Crew neck fitted bodice..."); say the figure's name for it
@@ -1733,8 +1733,8 @@ function shop(text, results, tools) {
   const names = new Set(tools.map((t) => t.function && t.function.name));
   // the studio asks for "rigid-denim indigo", or for each cloth of an outfit: "0.8 m wool-crepe pearl, 1.4 m wool-crepe ink"
   const cuts = (re) => ((re.exec(text) || [])[1] || "").split(",").map((x) => /^(?:(\d+(?:\.\d+)?) m )?([a-z-]+) ([a-z-]+)$/i.exec(x.trim())).filter(Boolean);
-  // "Please add this deadstock cloth to my bag: 0.7 m wool-crepe ink, ...": one cut at a time, until the visitor says no
-  const bag = cuts(/deadstock cloth to my bag: ([^?]+)/i).slice(0, 6);
+  // "Please add this deadstock fabric to my bag: 0.7 m wool-crepe ink, ...": one cut at a time, until the visitor says no
+  const bag = cuts(/deadstock (?:fabric|cloth) to my bag: ([^?]+)/i).slice(0, 6);
   if (bag.length && names.has("website_add_to_basket")) {
     const refused = (r) => !r.data || typeof r.data !== "object" || r.data.ok === false;
     const last = results[results.length - 1];
@@ -1754,9 +1754,9 @@ function shop(text, results, tools) {
     const total = good.length && good[good.length - 1].data.basket;
     const left = bag.length - results.length;
     const shopPage = good.length ? String(good[0].data.shopUrl || "").split("#")[0] : "";
-    return reply(`${lines.join("\n")}${left > 0 ? `\n\nI stopped there, so the other ${left === 1 ? "cloth was" : `${left} cloths were`} not added.` : ""}${good.length ? `\n\n${total && total.subtotal ? `Your bag comes to ${total.subtotal}. ` : ""}Nothing is ordered or paid: review it and check out ${shopPage ? `in [our shop](${shopPage})` : "in our shop"}.` : ""}`);
+    return reply(`${lines.join("\n")}${left > 0 ? `\n\nI stopped there, so the other ${left === 1 ? "fabric was" : `${left} fabrics were`} not added.` : ""}${good.length ? `\n\n${total && total.subtotal ? `Your bag comes to ${total.subtotal}. ` : ""}Nothing is ordered or paid: review it and check out ${shopPage ? `in [our shop](${shopPage})` : "in our shop"}.` : ""}`);
   }
-  const asked = cuts(/deadstock cloth: ([^?]+)/i).slice(0, 5);
+  const asked = cuts(/deadstock (?:fabric|cloth): ([^?]+)/i).slice(0, 5);
   if (asked.length > results.length && names.has("website_search_fabrics")) {
     const [, metres, fabric, colour] = asked[results.length];
     return call("website_search_fabrics", { query: fabric.replace(/-/g, " "), colour, ...(metres ? { minMetres: Number(metres) } : {}) });
@@ -1804,7 +1804,7 @@ function shop(text, results, tools) {
     const args = m ? { query: m[2].replace(/-/g, " "), ...(m[3] ? { colour: m[3] } : {}), minMetres: Number(m[1]) } : { query: named || (/^(?:what|which|show|list|tell)\b/i.test(text) ? "" : String(text).replace(/[^\w\s-]/g, " ").trim().slice(0, 120)) };
     return call("website_search_fabrics", args);
   }
-  return reply("Hello from The Remnant Room. Ask us for deadstock cloth by fabric and colour, or send offcut sizes for small makes.");
+  return reply("Hello from The Remnant Room. Ask us for deadstock by fabric and colour, or send offcut sizes for small makes.");
 }
 
 function frontStep(text, pick, results, before, has, pictured = false) {

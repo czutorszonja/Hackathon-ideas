@@ -102,12 +102,12 @@ export const ASSEMBLE_INPUT = Object.freeze({
 /** The small things made from a look's offcuts (offcut-makes.js). */
 export const MAKES = Object.freeze({
   on: (m) => `${m.name} made from the ${shownColour(m.cloth).replace(/^./, (c) => c.toLowerCase())} offcuts${m.worn ? ", and it's on the mannequin" : ""}. Cut ${m.cut}.`,
-  off: (name, worn) => (worn ? `${name} is off. Its cloth is back with the offcuts.` : `${name} is unmade. Its cloth is back with the offcuts.`),
+  off: (name, worn) => (worn ? `${name} is off. Its fabric is back with the offcuts.` : `${name} is unmade. Its fabric is back with the offcuts.`),
   already: (name) => `${name} is already made.`,
   tooSmall: (name, others) => `The offcuts are too small for a ${name.toLowerCase()}.${others.length ? ` They are big enough for: ${listAnd(others.map((x) => x.toLowerCase()))}.` : ""}`,
   toMake: "when the visitor says yes: change_outfit attach with the id",
   nothingCut: "Nothing is cut yet, so there are no offcuts. Put a piece on the mannequin first.",
-  short: "the offcuts no longer hold it: it needs a little cloth of its own",
+  short: "the offcuts no longer hold it: it needs a little fabric of its own",
 });
 
 /** The line for a new shape at the same zip (BUILD-CAPSULE §1.6, C2C). */
@@ -288,7 +288,7 @@ export const GROUP_LABELS = Object.freeze({ top: "Bodice and sleeves", bottom: "
 export const OPTION_LABELS = Object.freeze({ "a-line": "A-line", v: "V-neck", high: "high neck", square: "square neck", boat: "boat neck" });
 
 export const PAGE = Object.freeze({
-  toile: "Always make a toile (a test version in cheap cloth) before cutting good fabric.",
+  toile: "Always make a toile (a test version in cheap fabric) before cutting the good one.",
   credits: "Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. Licences: skills/ATTRIBUTION.md",
   privacyPhotos: "Reference photos go only to your AI provider, when you ask for a design from them.",
   thisOutfit: "This outfit",
@@ -314,7 +314,7 @@ export const BODY = Object.freeze({
 
 /** The page facts the assistant reads (getState().pageFacts). */
 export const FACTS = Object.freeze({
-  site: "SZUGAR is a demo website for Puzzleware: clothes in reversible pieces that zip together. Twelve basics make 47 garments between them, and the 69 designs in the marketplace join on with the same zips. Visitors dress a mannequin in the studio (Create) by asking the agents, browse the marketplace, and get the sewing pattern and the cloth to buy. To start: say what the outfit is for, or put on a top and a mini.",
+  site: "SZUGAR is a demo website for Puzzleware: clothes in reversible pieces that zip together. Twelve basics make 47 garments between them, and the 69 designs in the marketplace join on with the same zips. Visitors dress a mannequin in the studio (Create) by asking the agents, browse the marketplace, and get the sewing pattern and the fabric to buy. To start: say what the outfit is for, or put on a top and a mini.",
   units: "All figures are centimetres.",
   privacy: (photos) => `The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose, or with no key to the site's own no-key script (/fallback/v1), which keeps nothing. The visitor's figures and outfit are kept in this browser tab (sessionStorage), until the tab is closed or they press Start again. Each chat is also kept in History with its design and size, in this browser only (localStorage), until they delete it there. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. A question to The Remnant Room goes to its assistant only after the visitor allows it on a card. ${photos} They stay in this browser tab (sessionStorage) until the tab is closed or the visitor removes them, starts a new chat or presses Start again, and they are never sent to SZUGAR or The Remnant Room.`,
   standard: (version, range) => `SZUGAR Fit Standard ${version}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${range} cm. Made to measure is drafted at your measurement + ${range / 2} cm and worn at the middle setting, so it lets out or takes in ${range / 2} cm.`,
@@ -322,12 +322,12 @@ export const FACTS = Object.freeze({
   // the join interface (Fit Standard JOIN_INTERFACE): how both sides of every join are cut and finished
   joinInterface: (I) => `Every join is cut to one interface, so a piece from one maker zips onto a base from another: both zip halves are the band's join circumference (a join edge may be eased to the zip by at most ${I.common.toleranceCm} cm, flat), ${I.common.seamAllowanceCm} cm seam allowance, the zip starting at a seam with the point opposite marked by a seam, a fold or a notch (on a skirt and on a leg that point is a seam, and its place is measured on both pieces: pairing.seamsMeet; a sleeve is one piece, so nothing is measured there), the tape caught between the two layers of the reversible piece, never in a visible band. Not every pattern has more than that: a lip over the zip is cut on a mini or shorts made with a lap hem (${I["skirt-length"].lapCm} cm, as the studio's own are; the tops cut none), and keeping the first ${I.common.plainCm} cm below a join plain is a recommendation to makers (a gathered length gathers straight into the join). Each piece's construction row says what its own pattern has (lapCm is null where no lip is cut), and on a top whose sleeve head zips off with the sleeve the fastening is the armhole zip (at: 'armhole').`,
   // what a piece may claim of its join: earned from the pattern, never assumed
-  clothModel: "Each piece in the look carries cloth: {name, weight, drape, hand, suits: {fit, why}, modelled}: how the Remnant Room cloth on its outer face hangs on that piece, from the cloth model the stage draws with (weight, drape class, fold count, how gathers stand, movement, crease). modelled false is the capsule crepe, drawn as designed. Marketplace rows carry hang (how the shown cloth hangs against the maker's) and suits. Use hand and suits.why when asked how a cloth behaves or whether it suits a cut; 'fights' is a reason to offer another cloth, never a refusal.",
+  clothModel: "Each piece in the look carries cloth (say fabric to visitors): {name, weight, drape, hand, suits: {fit, why}, modelled}: how the Remnant Room fabric on its outer face hangs on that piece, from the fabric model the stage draws with (weight, drape class, fold count, how gathers stand, movement, crease). modelled false is the capsule crepe, drawn as designed. Marketplace rows carry hang (how the shown fabric hangs against the maker's) and suits. Use hand and suits.why when asked how a fabric behaves or whether it suits a cut; 'fights' is a reason to offer another fabric, never a refusal.",
   joinClaims: "Each piece's join carries one of three claims (state: construction[].claim): 'pattern measured' (its pattern is drafted here and the join edge, measured back on the stitching line, is the standard length within tolerance), 'pattern drafted' (drafted here to the standard, not measured back) or '3D concept' (shown joined in the preview only; nothing about its join is validated). No claim says a join has been sewn and worn: that is the maker's toile. Say which claim a piece has when asked whether pieces fit together.",
   adjuster: (name, how) => `${name}: ${how}`,
   // every capsule piece is reversible; a one-faced piece (a visitor's design that says so) has a lining
   reversible: "Pieces marked reversible are two full layers, side 1 and side 2, sewn with the seams inside, so they can be worn either way out. Every capsule piece is reversible matte wool crepe, and either face can be made in any fabric and colour The Remnant Room stocks. A one-faced piece has a lining and is worn one way.",
-  prices: (least, most, hourly) => `Demo prices, nothing is bought. A marketplace pattern licence is £${least} to £${most}, the studio's own are £${least} each. Made to order adds the cloth, for both sides, and the making at £${hourly} an hour: a top comes to about £150. For one design: madeGBP on its marketplace row. For the outfit: fabric.madeToOrder.`,
+  prices: (least, most, hourly) => `Demo prices, nothing is bought. A marketplace pattern licence is £${least} to £${most}, the studio's own are £${least} each. Made to order adds the fabric, for both sides, and the making at £${hourly} an hour: a top comes to about £150. For one design: madeGBP on its marketplace row. For the outfit: fabric.madeToOrder.`,
   printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
   fabricShopSells: "deadstock fabric, including the capsule's matte wool crepe in Ink, Pearl and Camel, an Oxblood remnant, and reversible pairs of similar weight",
 });
@@ -355,8 +355,8 @@ export const FABRIC = Object.freeze({
   none: "No pieces yet, so there is no fabric to buy.",
   // a Remnant Room colour with none left: it can still be chosen and asked for
   onRequest: (names, shop) => `${names.join(" and ")} ${names.length > 1 ? "are" : "is"} out of stock at ${shop}: on request, so ask the shop before you cut.`,
-  cutTwice: "Every piece you make is cut twice: once in the side 1 cloth and once in the side 2 plain, then the two layers are sewn together with the seams inside.",
-  oneWay: "Side 1 is a one-way print, so its pieces all point the same way; the plain side may be turned to save cloth.",
+  cutTwice: "Every piece you make is cut twice: once in the side 1 fabric and once in the side 2 plain, then the two layers are sewn together with the seams inside.",
+  oneWay: "Side 1 is a one-way print, so its pieces all point the same way; the plain side may be turned to save fabric.",
   // a piece wider than the Remnant Room fabric chosen for it (that fabric comes in one width only)
   tooNarrowShop: (problem, name, w) => String(problem).replace(/wider than your [\d.]+ cm fabric\. Choose a wider fabric/, `wider than ${name}, which comes ${w} cm wide. Choose another fabric`),
 });
@@ -405,7 +405,7 @@ export const OUTFIT_NOTES = Object.freeze({
 /** Refusals of the page's operations (each names the field to fix). */
 export const PAGE_REFUSE = Object.freeze({
   facesShape: "Faces must name side1 and/or side2.",
-  facesNothing: "Say what to change: a side 1 print or colour, or a side 2 colour. Or reset the cloth.",
+  facesNothing: "Say what to change: a side 1 print or colour, or a side 2 colour. Or reset the fabric.",
   edges: "Edges must be clean or contrast.",
   notAFace: (key) => `"${key}" is not a face. Use side1 (print) or side2 (plain).`,
   faceObject: (key) => `${key} must be an object with a colour${key === "side1" ? " and a print" : ""}.`,
@@ -416,7 +416,7 @@ export const PAGE_REFUSE = Object.freeze({
   fabricOneOf: (ids) => `fabric must be one of The Remnant Room's fabrics: ${ids.join(", ")}.`,
   fabricColourOneOf: (name, ids, palette) => `${name} comes in: ${ids.join(", ")}.${palette ? ` Or give a studio colour (${palette.join(", ")}) without a fabric.` : ""}`,
   fabricNeedsColour: (name, ids) => `Give a colour with the fabric: ${name} comes in ${ids.join(", ")}.`,
-  fabricPlain: (name) => `${name} is a plain cloth: side 1 takes print plain with a fabric.`,
+  fabricPlain: (name) => `${name} is a plain fabric: side 1 takes it with print plain.`,
   notFaceField: (k, key) => `"${k}" is not something a face has. Give a colour${key === "side1" ? " and a print" : ""}.`,
   estimateInput: "Give measurements and modules.",
   estimateField: (key) => `"${key}" is not something this estimate uses.`,

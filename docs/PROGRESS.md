@@ -35,6 +35,13 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D22. Fabric, never cloth
+The founder's note, 26 Dec: in British English a cloth is what wipes up the milk. Every sentence on both sites, the agents'
+instructions and actions (`set_cloth` is now `restyle`, because the starter kit prints action names on the page), the demo and the
+form text say fabric. A visitor may still say cloth: the no-key tests run each such talk with both words.
+`copy-sweep.test.mjs` reads every quoted sentence, so the word can't come back. Names inside the code (`cloth.js`, `clothOf`)
+and comments keep it.
+
 ### D21. What is not for sale looks locked, as in a game
 
 Founder's note of 25 December, sixth round, on the grey mesh of D17: "a little bit see-through and sort of gray

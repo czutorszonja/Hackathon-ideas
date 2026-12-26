@@ -1,6 +1,6 @@
 // The demo, step by step. `say` is what the founder says in their own words and voice: a prompt, not
 // a text to read out. `seconds` is the least time a step takes, so there is time to say it.
-// The story: a few pieces make endless outfits. My size, my skirt, what goes with it, its cloth, its leftovers.
+// The story: a few pieces make endless outfits. My size, my skirt, what goes with it, its fabric, its leftovers.
 export const STEPS = [
   {
     name: "The idea", seconds: 13,
@@ -27,12 +27,12 @@ export const STEPS = [
   },
   {
     name: "Ask another website", seconds: 19,
-    say: "Now the cloth. The Remnant Room is a second website, selling leftover fabric, with its own agent. Mine must ask me before it contacts it. I allow it, and the two agents talk.",
-    async run(k) { await k.ask("Does The Remnant Room have the cloth?"); await k.wait(2.5); await k.allow(); return k.answered(); },
+    say: "Now the fabric. The Remnant Room is a second website, selling leftover fabric, with its own agent. Mine must ask me before it contacts it. I allow it, and the two agents talk.",
+    async run(k) { await k.ask("Does The Remnant Room have the fabric?"); await k.wait(2.5); await k.allow(); return k.answered(); },
     check: /in stock/i,
   },
   {
-    name: "Put cloth in the bag", seconds: 16,
+    name: "Put fabric in the bag", seconds: 16,
     say: "It can't buy anything behind my back. The shop opens its own window, and I confirm it there.",
     async run(k) {
       await k.ask("Add 2 m of emerald velvet to my bag"); await k.wait(1); await k.allow();

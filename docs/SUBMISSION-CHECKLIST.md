@@ -16,7 +16,7 @@ Live sites:
 | Runtime that runs the network in the browser | Done: nsDeploy runtime |
 | Interface to talk to the agents | Done: the Ask panel |
 | LLM and key settings (optional) | Done: Otari by default; the visitor brings their own key |
-| Agents work with the website | Done: 10 actions on the page, plus one read-only action for The Remnant Room (design, change the outfit, set the cloth, estimate fabric, ...) |
+| Agents work with the website | Done: 10 actions on the page, plus one read-only action for The Remnant Room (design, change the outfit, set the fabric, estimate fabric, ...) |
 | Agents work with another agentic site | Done: Studio asks The Remnant Room, after the visitor agrees |
 | Can be called by other agentic sites | Done: the action bridge shares the fabric estimate |
 | Text description | Done (22 Dec): [DEVPOST-FORM.md](DEVPOST-FORM.md), except two lines in the founder's own words |
@@ -29,7 +29,7 @@ Live sites:
 
 | §6 check | Status |
 |---|---|
-| Publish a **two-agent** network and a manifest over HTTPS | Done (19 Dec): Studio's assistant plus the internal agent `szugar_cutting_room` (patterns and cloth) |
+| Publish a **two-agent** network and a manifest over HTTPS | Done (19 Dec): Studio's assistant plus the internal agent `szugar_cutting_room` (patterns and fabric) |
 | Run in the browser on the default router; BYOK path too | Done |
 | Call an internal agent, and a grounded capability (MCP or site action) | Done: the assistant asks the cutting room, which reads the page with a site action (tested) |
 | After approval, load a named network from a second origin and run it locally | Done: remnant_room, behind a consent card |
@@ -45,7 +45,7 @@ decision. Done 21 Dec: both sites moved to the newer kit, and Stage 1 still pass
 ## 3. Site clarity (keep it small)
 
 - The homepage says in one screen what the agents do and how that matches the brief.
-- One demo path: a sample outfit → ask the assistant to change it → it asks The Remnant Room for cloth (consent card) → it asks before ordering.
+- One demo path: a sample outfit → ask the assistant to change it → it asks The Remnant Room for fabric (consent card) → it asks before ordering.
 - Hide or trim pages that don't serve that story (the 47-garment grid, extra Collection pages).
 
 Done 20 Dec: the hero opens with "An open agentic website", one line on what the assistant does,
@@ -78,7 +78,7 @@ Ready to paste, field by field: [DEVPOST-FORM.md](DEVPOST-FORM.md).
 
 ## 5. The video: what goes in the two minutes
 
-One story, not a list of features: **my size, my skirt, what goes with it, its cloth, its leftovers.**
+One story, not a list of features: **my size, my skirt, what goes with it, its fabric, its leftovers.**
 Each part shows one thing the judges look for. This is only the picture: the founder says why it matters, in their
 own words (their demo-story skill comes first, then `scripts/demo/steps.mjs` is fitted to it).
 
@@ -88,9 +88,9 @@ own words (their demo-story skill comes first, then `scripts/demo/steps.mjs` is 
 | 0:13 | "I'm a US 10, pear shape" | The agent changes the page: the mannequin becomes your body |
 | 0:24 | "Design me a flared skirt in emerald velvet", then **See your agents at work** | Two agents on one site; one drafts the pattern while you watch |
 | 0:41 | "Find me the best matching pieces" | It searches the marketplace and dresses the mannequin |
-| 0:54 | "Does The Remnant Room have the cloth?", then **Allow** | A second website with its own agent, and only after your yes |
+| 0:54 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
 | 1:13 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
-| 1:29 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own cloth |
+| 1:29 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
 | 1:49 | The finished outfit | Two websites, your yes every time, your own AI key or none |
 
 - **One sentence each, no clicking:** every chat is saved with its design, so you can come back and carry on; it also

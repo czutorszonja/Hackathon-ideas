@@ -143,7 +143,7 @@ const SAYS = {
 };
 const TO = { knee: "to the knee", midi: "to the calf", maxi: "to the ankle", floor: "to the floor", ankle: "to the ankle", cropped: "to the calf", mini: "to mid-thigh", elbow: "to the elbow", "three-quarter": "to just below the elbow", wrist: "to the wrist", hand: "over the hand" };
 const SHAPE = {
-  pencil: (l) => `close over the hip ${l}, with a slit at the back to walk in`, straight: (l) => `straight from the hip ${l}`, "a-line": (l) => `an even A-line from the waist ${l}`, flared: (l) => `smooth over the hip, then soft folds ${l}`, circle: (l) => `smooth over the hip, then a full swing of cloth ${l}`, godet: (l) => `close over the hip, then flared panels ${l}`,
+  pencil: (l) => `close over the hip ${l}, with a slit at the back to walk in`, straight: (l) => `straight from the hip ${l}`, "a-line": (l) => `an even A-line from the waist ${l}`, flared: (l) => `smooth over the hip, then soft folds ${l}`, circle: (l) => `smooth over the hip, then a full swing of fabric ${l}`, godet: (l) => `close over the hip, then flared panels ${l}`,
   "legs-wide": (l) => `smooth at the hip and wide ${l}`, "legs-flared": (l) => `close to the knee, then flared ${l}`, "legs-balloon": (l) => `rounded through the leg, gathered into a cuff ${l}`, "legs-tapered": (l) => `narrowing ${l}, with a pressed crease`, "legs-straight": (l) => `straight ${l}`,
 };
 const base = (kind, cut = {}) => ({ kind, cut: { hemLip: true, ...cut } }); // the base is a garment of its own: its hem laps over the zip

@@ -203,8 +203,8 @@ export function pickCloth(colour, fabric, now = null, base = null, kind = null) 
   const notes = [];
   if (fabric && fabric.missing) notes.push(`The Remnant Room has no ${fabric.missing}; ${pick.name.toLowerCase()} is the closest.`);
   else if (others && others.length > 1 && !(wornIn && pick.label === wornIn.label)) notes.push(`${fabric.word[0].toUpperCase()}${fabric.word.slice(1)} comes in ${sayList(others.map((f) => f.label.toLowerCase()))}.`);
-  else if (close && !fabric && alias.length && alias.every((f) => f.fabric === "cupro-lining")) notes.push(`${colour.name[0].toUpperCase()}${colour.name.slice(1)} comes only as a lining; ${pick.label.toLowerCase()} is the closest cloth.`);
-  else if (close && colour && pick.label.toLowerCase() !== colour.name && !(like && pick.hex && gap(lab(like), lab(pick.hex)) < 0.07)) notes.push(fabric && named.length ? `That cloth doesn’t come in ${colour.name}; ${pick.label.toLowerCase()} is the closest.` : `There is no ${colour.name} cloth here; ${pick.label.toLowerCase()} is the closest.`);
+  else if (close && !fabric && alias.length && alias.every((f) => f.fabric === "cupro-lining")) notes.push(`${colour.name[0].toUpperCase()}${colour.name.slice(1)} comes only as a lining; ${pick.label.toLowerCase()} is the closest fabric.`);
+  else if (close && colour && pick.label.toLowerCase() !== colour.name && !(like && pick.hex && gap(lab(like), lab(pick.hex)) < 0.07)) notes.push(fabric && named.length ? `That fabric doesn’t come in ${colour.name}; ${pick.label.toLowerCase()} is the closest.` : `There is no ${colour.name} fabric here; ${pick.label.toLowerCase()} is the closest.`);
   return { key: pick.key, note: notes.join(" ") };
 }
 /** One step darker or lighter: the nearest listed cloth of the same hue. */

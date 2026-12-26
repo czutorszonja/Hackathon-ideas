@@ -79,7 +79,7 @@ export class SmallMakes {
     const back = document.activeElement && this.host.contains(document.activeElement) ? document.activeElement.dataset.make : null;
     this.host.replaceChildren(...[
       node("h3", { class: "pieces-h", id: "small-makes-h", text: "From the leftovers" }),
-      node("p", { class: "sm-line", text: "Your cloth after this outfit is cut out of it. The holes are your pieces." }),
+      node("p", { class: "sm-line", text: "Your fabric after this outfit is cut out of it. The holes are your pieces." }),
       ...this.cutFigures(all),
       canMake.length ? node("p", { class: "sm-line", text: `${made.length ? "There is still room for" : "In what is left there is room for"} ${canMake.length > 1 ? `these ${many(canMake.length)}, side by side` : "this"}.` }) : null,
       ...made.map((m) => this.madeCard(m, all.indexOf(m) + 1)),
@@ -99,7 +99,7 @@ export class SmallMakes {
     return node("article", { class: "sm-made", "aria-label": m.name },
       node("div", { class: "sm-head" }, node("h4", {}, n ? node("b", { class: "sm-n", text: n }) : null, m.name), node("span", { class: "sm-of", text: shownColour(m.cloth) }),
         node("button", { type: "button", class: "btn ghost small", "data-make": m.id, text: m.worn ? "Take it off" : "Unmake it", click: (e) => this.press("remove", m.id, e.currentTarget) })),
-      m.fits ? null : node("p", { class: "sm-line warn", text: "The offcuts no longer hold it. It needs a little cloth of its own." }),
+      m.fits ? null : node("p", { class: "sm-line warn", text: "The offcuts no longer hold it. It needs a little fabric of its own." }),
       node("ol", { class: "sm-steps" }, ...STEPS.map(([step, name]) => node("li", {}, this.picture(m, step), node("span", { text: name })))),
       node("details", { class: "sm-how" }, node("summary", { text: "Cutting list and how to sew it" }),
         node("p", { text: `Cut ${m.cut}, seams included.${m.notions === "none" ? "" : ` You also need ${m.notions}.`}` }), node("p", { text: m.how }), node("p", { text: `Finished size: ${m.finished}.` })),

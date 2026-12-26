@@ -260,7 +260,7 @@ export function matchBrief(text, items = catalogue()) {
   const asTyped = w => saidAs(typedAs.get(w) || w);
   if (near.length>elsewhere.length && ranked.length) notes.push("No design is tagged “"+near.filter(w=>!known.has(w)).map(asTyped).join(" ")+"”, so these are the closest in style.");
   if (apart.length && ranked.length) notes.push("Nothing “"+apart.map(asTyped).join(" ")+"” fits the rest of that, so these are the closest.");
-  if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic cloth.");
+  if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic fabric.");
   if (query.includes("fringe")) notes.push("Fringe is a separate trim. It isn’t in the draft or the supplier catalogue.");
   if (query.includes("purple")) notes.push("Plum ponte is the closest purple in the supplier catalogue.");
   return { ranked, note:notes.join(" "), zip, near, missed };
@@ -405,7 +405,7 @@ export function browse(page, asked) {
     const suits = f ? clothSuits(f.fabric, how, item.fabric.split("/")[0]) : null;
     return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), construction:constructionOf(item,page), swatch,
       setName:item.set?.name, partOnly:zip || undefined,
-      finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, madeGBP:madeToOrder(item,f,original)?.total, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth",
+      finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, madeGBP:madeToOrder(item,f,original)?.total, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom fabric",
       // the stylist's reasons: who chose the cloth shown, why, the maker's own cloth, and how the hang would change
       by:pick.by, why:pick.why, original:original ? original.name : undefined, originalKey:item.fabric,
       ...(f && !f.stock ? {onRequest:true} : {}), ...(pick.note ? {approx:pick.note} : {}), ...(hang ? {hang} : {}), ...(suits ? {suits} : {})};
@@ -413,7 +413,7 @@ export function browse(page, asked) {
   if (matches.length) recent.set(page,{matches,query});
   // what the shop has not got, said once, with the search's own note
   const honest = [...new Set(matches.map(m=>m.approx).filter(Boolean))].join(" ");
-  const answer = {matches, note:[note,honest].filter(Boolean).join(" ") || note, plan, total:ranked.length, ...(near.length ? {near} : {}), ...(missed.length ? {missed} : {}), source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
+  const answer = {matches, note:[note,honest].filter(Boolean).join(" ") || note, plan, total:ranked.length, ...(near.length ? {near} : {}), ...(missed.length ? {missed} : {}), source:"Demo pattern licences. Fabric from The Remnant Room catalogue. Check available metres before ordering."};
   if (typeof window !== "undefined" && window.dispatchEvent && typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("szugar:matches",{detail:{...answer,query}}));
   return answer;
 }
@@ -459,7 +459,7 @@ export function tryPiece(page,ref,key) {
       name:item.name + (item.parts.length > 1 ? index ? " · extension" : " · base" : ""),
       uid, pieceId:uid, look:page.lookId, origin:"studio", reversible:p.reversible, chosen:pick.by});
   });
-  if (next.some(m=>!m || !m.faces)) return fail("This cut or cloth cannot be fitted here.");
+  if (next.some(m=>!m || !m.faces)) return fail("This cut or fabric cannot be fitted here.");
   // A complete lower replaces both lower parts. Swapping tops leaves compatible sleeves on.
   const kind = next[0].kind;
   const takeOff = m => item.parts.length>1 ? slotOf(baseOf(m.kind)||m.kind)==="lower" :

@@ -13,7 +13,7 @@ SZUGAR Studio
 ## Elevator pitch (200 characters at most)
 
 ```text
-An open agentic website for modular, reversible clothes. Its agents design and fit them on the page, then ask a second site for leftover cloth, only with your OK, with your own AI key or none.
+An open agentic website for modular, reversible clothes. Its agents design and fit them on the page, then ask a second site for leftover fabric, only with your OK, with your own AI key or none.
 ```
 
 ## Try it out
@@ -37,17 +37,17 @@ https://github.com/czutorszonja/Hackathon-ideas
 ```markdown
 ## Inspiration
 
-Clothes are usually made for one size and one look, and the cloth left on the cutting table is thrown away. SZUGAR makes "Puzzleware": tops, skirts and trousers whose sleeves, lengths and legs zip on and off, that turn inside out into a second colour, and that adjust as your body changes. That is a lot of choices for one person to work through, which is a good job for agents that can see the page and work on it with you.
+Clothes are usually made for one size and one look, and the fabric left on the cutting table is thrown away. SZUGAR makes "Puzzleware": tops, skirts and trousers whose sleeves, lengths and legs zip on and off, that turn inside out into a second colour, and that adjust as your body changes. That is a lot of choices for one person to work through, which is a good job for agents that can see the page and work on it with you.
 
 ## What it does
 
 SZUGAR Studio is an open agentic website. The chat answers a visitor's first questions and opens the page they need: the marketplace to browse, or the studio to design. In the studio an empty 3D mannequin waits. Ask for something in plain words and the agents do it there:
 
-- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The agents have 10 actions on the page: they zip pieces on and off, change cloth and colour, give the mannequin your size and shape ("I'm a US 10, pear shape": UK, US, European and other sizes all work) and design a new garment from your words or photos. The cutting room agent drafts the sewing pattern.
+- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The agents have 10 actions on the page: they zip pieces on and off, change fabric and colour, give the mannequin your size and shape ("I'm a US 10, pear shape": UK, US, European and other sizes all work) and design a new garment from your words or photos. The cutting room agent drafts the sewing pattern.
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
-- **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock cloth. If you allow it, that site's own agent answers what is in stock.
-- **They never buy behind your back.** Ask for the cloth to go in your bag, and the shop opens its own window, where you confirm each cut.
-- **Nothing goes to waste.** Ask what the leftovers can make. You see your cloth as it lies after the pieces are cut, with one to three small things marked in what is left. Say yes to a neck scarf or a hair bow and it is made in your own cloth: you see it cut, sewn and finished, and can offer it on the shop's offcut shelf. Scraps too small to use go to charity as trims.
+- **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock fabric. If you allow it, that site's own agent answers what is in stock.
+- **They never buy behind your back.** Ask for the fabric to go in your bag, and the shop opens its own window, where you confirm each cut.
+- **Nothing goes to waste.** Ask what the leftovers can make. You see your fabric as it lies after the pieces are cut, with one to three small things marked in what is left. Say yes to a neck scarf or a hair bow and it is made in your own fabric: you see it cut, sewn and finished, and can offer it on the shop's offcut shelf. Scraps too small to use go to charity as trims.
 
 You can watch the agents work: “See your agents at work” opens a panel beside the chat with a small pixel workshop, who is doing what now and what happened before, and a tin-can telephone line when one asks another.
 
@@ -57,9 +57,9 @@ You can watch the agents work: “See your agents at work” opens a panel besid
 2. Type: I'm a US 10, pear shape. The chat takes you to the studio, and the mannequin takes that size and shape.
 3. Type: Design me a flared skirt in emerald velvet
 4. Type: Find me the best matching pieces
-5. Type: Does The Remnant Room have the cloth? Then choose **Allow**.
+5. Type: Does The Remnant Room have the fabric? Then choose **Allow**.
 6. Type: Add 2 m of emerald velvet to my bag. Choose **Allow**, then confirm in the shop's window.
-7. Type: What can I make from the leftovers? Choose **Allow**, look at the cut cloth, then type: Make the neck scarf
+7. Type: What can I make from the leftovers? Choose **Allow**, look at the cut fabric, then type: Make the neck scarf
 
 With your own key you can ask for anything in your own words, and drop up to three pictures into the chat: "this, but with a square neck and shorter". You can also speak instead of typing. Every chat stays in History with its design, so you can come back to it.
 
@@ -78,8 +78,8 @@ With your own key you can ask for anything in your own words, and drop up to thr
 - Your key goes from your browser straight to the provider you chose. It never reaches SZUGAR or The Remnant Room.
 - Nothing is sent to the second site until you allow it.
 - Private data is blocked by rule from passing between the sites' agents.
-- When the Studio's agent adds cloth to your bag at the shop, you confirm each cut in the shop's own window.
-- The Studio also has one read-only action, how much cloth an outfit needs, open to The Remnant Room.
+- When the Studio's agent adds fabric to your bag at the shop, you confirm each cut in the shop's own window.
+- The Studio also has one read-only action, how much fabric an outfit needs, open to The Remnant Room.
 
 ## Challenges we ran into
 
@@ -91,7 +91,7 @@ With your own key you can ask for anything in your own words, and drop up to thr
 
 - Agents on two websites work together, and the visitor stays in charge at every step.
 - What the agents say matches what happens on the page: the piece changes, the metres change, the bag fills.
-- You end with something to sew from: a pattern in your size and the cloth to buy. Sew a test version in cheap cloth first.
+- You end with something to sew from: a pattern in your size and the fabric to buy. Sew a test version in cheap fabric first.
 
 ## What we learned
 
@@ -115,7 +115,7 @@ javascript, html5, css3, three.js, json, hocon, agentic-web, neuro-san, otari, c
 ## What The Remnant Room does (if the form asks about other sites)
 
 ```text
-The Remnant Room (https://szugar-remnant-room.pages.dev/) is our partner site: a fictional deadstock fabric shop with its own manifest, its own agent and its own basket. SZUGAR Studio's assistant contacts it only after the visitor allows it on a card. It answers what cloth is in stock, suggests what to make from offcuts, and adds cloth to its basket only when the visitor confirms in the shop's own window.
+The Remnant Room (https://szugar-remnant-room.pages.dev/) is our partner site: a fictional deadstock fabric shop with its own manifest, its own agent and its own basket. SZUGAR Studio's assistant contacts it only after the visitor allows it on a card. It answers what fabric is in stock, suggests what to make from offcuts, and adds fabric to its basket only when the visitor confirms in the shop's own window.
 ```
 
 ## Otari feedback (your words, one or two sentences)

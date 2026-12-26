@@ -37,7 +37,7 @@ const TALKS = {
     ["try the tide legs", /I put the Atlas shorts on first/, /Atlas shorts=wool-crepe\/ink \+ Tide legs=wool-crepe\/ink$/],
     ["coquette outfit >> less pink", /no pink/, /^(?!.*(rose|blush|pink))/],
     ["do you have cupro lining?", /^(?!Yes:\.)/],
-    ["what weight is the wool crepe", /^Wool crepe is 240 g\/m², a medium cloth\./, PLAIN],
+    ["what weight is the wool crepe", /^Wool crepe is 240 g\/m², a medium fabric\./, PLAIN],
     ["is the top reversible?", /two full layers/, PLAIN],
   ],
   "a named piece in a colour, over the sample outfit": [
@@ -76,7 +76,7 @@ const TALKS = {
   ],
   "questions about the site": [
     ["how does this work?", /^Each outfit starts with/, PLAIN],
-    ["what is The Remnant Room?", /separate shop for deadstock cloth/],
+    ["what is The Remnant Room?", /separate shop for deadstock fabric/],
     ["how do i buy this", /doesn’t sew, sell or post finished clothes/],
     ["show me sleeves >> the first one >> how much is it", /^The Vesper sleeves pattern costs £\d+/],
     ["here is my key: sk-test-1234567890abcdef please turn on the ai", /^Please don’t paste keys/],
@@ -115,7 +115,7 @@ const TALKS = {
     ["show me skirts over £31", { offers: /^Opera maxi \| Eclipse skirt \| First light skirt$/ }],
     ["tops under 26 >> skirts too", { offers: /mini/i }],
     ["wedding outfit, max £60", /can’t hold a whole look to a budget: these patterns come to £\d+/],
-    ["the whole outfit for under £60", /in all[^]*Cheaper cloth brings that down/, PLAIN],
+    ["the whole outfit for under £60", /in all[^]*Cheaper fabric brings that down/, PLAIN],
     ["I don't want to spend more than £31 on a skirt", { offers: /^(?!.*(Opera|Eclipse|First light))/ }],
     ["do you have anything above £31?", { offers: /Opera maxi/ }],
     ["skirts, no more than £31", { offers: /^(?!.*(Opera|Eclipse|First light))/ }],
@@ -195,12 +195,15 @@ const TALKS = {
   ],
 };
 
+/** The site says fabric (the founder, 26 Dec 2026), and a visitor may still say cloth: such a talk runs with both words. */
+const eitherWord = (talks) => talks.flatMap(([talk, ...rest]) => [talk, talk.replace(/\bcloth(s?)\b/g, "fabric$1")].filter((t, i, all) => all.indexOf(t) === i).map((t) => [t, ...rest]));
+
 for (const [name, talks] of Object.entries(TALKS)) {
   test(`no key: ${name}`, async () => {
-    for (const [talk, reply, figure] of talks) {
+    for (const [talk, reply, figure] of eitherWord(talks)) {
       const chat = new NoKeyChat();
       let out;
-      for (const s of talk.split(" >> ")) { out = await chat.say(s); assert.doesNotMatch(out.reply, /\bNaN\b|\bundefined\b|\[object/, talk); }
+      for (const s of talk.split(" >> ")) { out = await chat.say(s); assert.doesNotMatch(out.reply, /\bNaN\b|\bundefined\b|\[object|\bcloths?\b/i, talk); }
       if (reply instanceof RegExp) assert.match(out.reply, reply, talk);
       if (reply && reply.offers) assert.match(out.options.join(" | "), reply.offers, talk);
       if (figure) assert.match(chat.wearing(), figure, talk);
@@ -232,7 +235,7 @@ const FROM_EMPTY = {
     ["a black skirt with the Vow bodice", null, /^Mini=wool-crepe\/ink \+ Vow bodice=cotton-velvet\/emerald$/],
   ],
   "a colour the shop has not got gives the nearest, and says so": [
-    ["the Vow bodice in jade", /^There is no jade cloth here; teal is the closest\. I fitted Vow bodice/, /^Vow bodice=viscose-challis\/teal$/],
+    ["the Vow bodice in jade", /^There is no jade fabric here; teal is the closest\. I fitted Vow bodice/, /^Vow bodice=viscose-challis\/teal$/],
     ["the Vow bodice in sage satin", /^The Remnant Room has no satin; sage cotton poplin is the closest\./, /^Vow bodice=cotton-poplin\/sage$/],
     ["the Vow bodice in coral", /Coral cotton poplin is out of stock at The Remnant Room/, /^Vow bodice=cotton-poplin\/coral$/],
   ],
@@ -275,9 +278,9 @@ const FROM_EMPTY = {
   ],
   "money and cloth": [
     ["Something for a summer wedding >> what would that cost me?", /Made to order it comes to about £\d+/],
-    ["I only have £100 for the whole thing made", /come to about £\d+: patterns, cloth and sewing\. That is over your £100/, /^$/],
+    ["I only have £100 for the whole thing made", /come to about £\d+: patterns, fabric and sewing\. That is over your £100/, /^$/],
     ["try the Noir square neck >> how much cloth do I need?", /black silk crepe de chine \(112 cm wide\)[^]*ink wool crepe \(150 cm wide\)/],
-    ["try the Amarena circle skirt", /Drawn on the figure only, not in the pattern or the cloth: cherry gingham print/],
+    ["try the Amarena circle skirt", /Drawn on the figure only, not in the pattern or the fabric: cherry gingham print/],
   ],
   "what is not there is said": [
     ["I want a floor-length wedding dress with a train", /No design here has a train\. A dress here is a top and a skirt/, /^(?:[^=+]+=silk-crepe-de-chine\/ivory(?: \+ |$))+$/],
@@ -288,7 +291,7 @@ const FROM_EMPTY = {
     ["A white top and a black mini >> Is the pattern tested?", /^No\. .*nothing has been sewn yet/],
     ["Do the pieces really fit together?", /^Nobody has sewn them yet/],
     ["a top >> make it blue >> no, the other blue", /^The level bodice is now in navy.*The other blues are/],
-    ["I'm a size 22, big bust, what will flatter me?", /neck in a smooth cloth sits well on a full bust/],
+    ["I'm a size 22, big bust, what will flatter me?", /neck in a smooth fabric sits well on a full bust/],
   ],
   "prices are plain, and add up": [
     ["how much is the whole outfit", /^Nothing is on the figure yet.* A pattern in the marketplace costs £20 to £\d+.*about £\d+\./],
@@ -357,10 +360,10 @@ const FROM_EMPTY = {
 };
 for (const [name, talks] of Object.entries(FROM_EMPTY)) {
   test(`no key, from an empty mannequin: ${name}`, async () => {
-    for (const [talk, reply, figure] of talks) {
+    for (const [talk, reply, figure] of eitherWord(talks)) {
       const chat = new NoKeyChat({ bare: true });
       let out;
-      for (const s of talk.split(" >> ")) { out = await chat.say(s); assert.doesNotMatch(out.reply, /\bNaN\b|\bundefined\b|\[object/, talk); }
+      for (const s of talk.split(" >> ")) { out = await chat.say(s); assert.doesNotMatch(out.reply, /\bNaN\b|\bundefined\b|\[object|\bcloths?\b/i, talk); }
       if (reply instanceof RegExp) assert.match(out.reply, reply, talk);
       if (reply && reply.offers) assert.match(out.options.join(" | "), reply.offers, talk);
       if (figure) assert.match(chat.wearing(), figure, talk);

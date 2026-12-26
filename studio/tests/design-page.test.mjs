@@ -1,5 +1,5 @@
 // The page side of designing (final plan sections 4.1, 6 and 7; WP-4): start_design's guide and
-// photo data, create / edit / options, the colour-scope edit by set_cloth, looks kept with the
+// photo data, create / edit / options, the colour-scope edit by restyle, looks kept with the
 // visitor's work, presets with a cut, the kit for a one-sided sleeve and the pattern engine's refusals.
 // The ready-made looks here are this file's own (the plan's six, in today's palette), passed to the
 // page, so these tests never depend on config.js PRESETS beyond reading PRESETS[0] as the default.
@@ -180,10 +180,10 @@ test("options stores 2-3 looks without changing the stage; option: 2 makes the s
   assert.equal(page.makeDesign({ mode: "edit", scope: "silhouette", design: D({ option: 2 }) }).field, "design.option");
 });
 
-test("set_cloth on a designed look records a colour-scope edit, and the look's signature stays identical", () => {
+test("restyle on a designed look records a colour-scope edit, and the look's signature stays identical", () => {
   const page = page0();
   const before = page.getState().look;
-  // the whole outfit's cloth (set_cloth with no index): reaches the look's own pieces too
+  // the whole outfit's cloth (restyle with no index): reaches the look's own pieces too
   const r = page.setFaces(null, { side1: { colour: "lilac" } });
   assert.equal(r.ok, true, r.reason);
   const after = page.getState().look;
@@ -194,7 +194,7 @@ test("set_cloth on a designed look records a colour-scope edit, and the look's s
   assert.equal(after.signature, before.signature);
   assert.equal(r.lookEdit.sameSignature, true);
   assert.ok(page.modules.filter((m) => m.look === after.id).every((m) => !m.faces || m.faces.side1.colour === "lilac"));
-  // one piece (set_cloth with an index)
+  // one piece (restyle with an index)
   const one = page.setFaces(1, { side2: { colour: "black" } });
   assert.equal(one.ok, true);
   const third = page.getState().look;
@@ -473,7 +473,7 @@ test("a colour-only edit of a legacy preset keeps every draft exactly: piece nam
   assert.equal(page.looks.at(-1).brief.silhouette || "", "");
 });
 
-test("a colour-only edit keeps the drafts of an outfit built by hand, and set_cloth does too", () => {
+test("a colour-only edit keeps the drafts of an outfit built by hand, and restyle does too", () => {
   const page = page0();
   while (page.modules.length) page.removeModule(0);
   for (const m of [{ kind: "bodice", options: { neckline: "square" } }, { kind: "sleeve", options: { length: "wrist", shape: "bishop" } }, { kind: "shorts-base", options: {} }]) {
@@ -485,7 +485,7 @@ test("a colour-only edit keeps the drafts of an outfit built by hand, and set_cl
   assert.equal(r.ok, true, r.reason);
   assert.deepEqual(geometry(page), before);
   assert.deepEqual(page.modules.map((m) => m.faces && m.faces.side1.colour), ["ember", "ember", null]);
-  // set_cloth on the whole outfit and on one piece: the drafts stay as they were
+  // restyle on the whole outfit and on one piece: the drafts stay as they were
   assert.equal(page.setFaces(null, { side1: { print: "plain", colour: "lilac" } }).ok, true);
   assert.deepEqual(geometry(page), before);
   assert.equal(page.setFaces(2, { side1: { print: "plain", colour: "ice" } }).ok, true);

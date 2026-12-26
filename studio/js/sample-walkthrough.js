@@ -513,7 +513,7 @@ export function createSample(page, actions = null, data = DATA) {
       const t = raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
       const palette=requestedPalette(t);
       if (palette) {
-        const intent={id:"palette", kind:"styling", calls:[{tool:"set_cloth",args:{palette}}]};
+        const intent={id:"palette", kind:"styling", calls:[{tool:"restyle",args:{palette}}]};
         const res=run(intent,{});
         return res.ok ? done(intent,res.steps,res.last.message) : refusal(intent,res);
       }

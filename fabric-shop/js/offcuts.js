@@ -61,7 +61,7 @@ export function offcutSchema() {
           },
         },
       },
-      fabric: { type: "string", maxLength: 80, description: "The cloth, such as \"wool crepe, Ink\", for the answer." },
+      fabric: { type: "string", maxLength: 80, description: "The fabric, such as \"wool crepe, Ink\", for the answer." },
       limit: { type: "integer", minimum: 1, maximum: 6, description: "How many makes, largest first (default 3)." },
     },
   };

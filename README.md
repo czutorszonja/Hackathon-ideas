@@ -5,7 +5,7 @@
 | Site | Address | What it is |
 | --- | --- | --- |
 | **SZUGAR Studio** (the submitted site) | **https://szugar-studio.pages.dev/** | Design and fit modular, reversible clothes with an assistant that works on the page |
-| **The Remnant Room** (its partner site) | **https://szugar-remnant-room.pages.dev/** | A fictional deadstock fabric shop with its own agent; the Studio asks it for cloth once the visitor agrees |
+| **The Remnant Room** (its partner site) | **https://szugar-remnant-room.pages.dev/** | A fictional deadstock fabric shop with its own agent; the Studio asks it for fabric once the visitor agrees |
 
 For agents and for checking, both sites publish their manifest and their agent network:
 
@@ -47,15 +47,15 @@ A garment is a distinct set of pieces: 5 top states and 7 lower states make 5 + 
 jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower". Every join
 shows as a thin tonal zip tape, and the pieces can be pulled apart on the figure. The pieces and
 the count live in `studio/js/capsule.js`. Any piece can also be made in any other fabric and
-colour The Remnant Room stocks, on request: pick it under **Cloth** (**Other fabrics**) or ask
+colour The Remnant Room stocks, on request: pick it under **Fabric** (**Other fabrics**) or ask
 the assistant ("make the bell sleeves in rust viscose").
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: Home, the makers' Marketplace, How it works with the twelve basics, and a collection of six looks and all 47 garments the basics make; try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `studio/` | **SZUGAR Studio**: Home, the makers' Marketplace, How it works with the twelve basics, and a collection of six looks and all 47 garments the basics make; try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both fabrics' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
 | `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts, and the other fabrics a piece can be made in; reversible pairs | `remnant_room` | http://localhost:8081/ |
 
-The studio's assistant asks the supplier for deadstock cloth for both faces, only after the
+The studio's assistant asks the supplier for deadstock fabric for both faces, only after the
 visitor allows it on a consent card; adding to the shop's basket happens in the shop's own
 window. The agents run in the browser. Visitors bring their own AI key, which goes straight to the
 provider they choose and never to SZUGAR. The only server code is a small script that answers
@@ -117,7 +117,7 @@ node --test "scripts/tests/*.test.mjs"   # set-origins on a temporary copy
 
 Home → **Ask the studio** → "I'm a US 10, pear shape" (the mannequin takes that size) → "Design me a
 flared skirt in emerald velvet" → "Find me the best matching pieces" → "Does The Remnant Room have the
-cloth?" and **Allow** → "Add 2 m of emerald velvet to my bag", **Allow**, and confirm in the shop's own
+fabric?" and **Allow** → "Add 2 m of emerald velvet to my bag", **Allow**, and confirm in the shop's own
 window → "What can I make from the leftovers?" and **Allow** → "Make the neck scarf". Every chat stays in
 **History**, with its design and its sewing patterns, until the visitor deletes it. Without an AI key,
 the same agent network answers the same sentences: a script on this site stands in for the model
@@ -165,9 +165,9 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   sleeves", "another one": `studio/js/designer.js` turns the words into a cut the Studio can draft, and the
   page's own design tool checks and draws it. "Find me the best matching pieces" keeps what you wear and
   adds the rest from the marketplace.
-- **Things from the leftovers.** The cutting layout is opened out as it lies on the cloth, and one to three
+- **Things from the leftovers.** The cutting layout is opened out as it lies on the fabric, and one to three
   small makes are placed in its real gaps, side by side (`studio/js/offcut-makes.js`, `lay-picture.js`), for
-  the outfit you wear and for each marketplace design. Say yes and it is made from your own cloth, shown cut, sewn and done, worn on the
+  the outfit you wear and for each marketplace design. Say yes and it is made from your own fabric, shown cut, sewn and done, worn on the
   mannequin where it can be, and can be offered on The Remnant Room's offcut shelf.
 - **Home and collection.** The homepage is four full pages: "A few pieces. Endless outfits." with a paper
   doll to dress, the story, the makers at work (which opens the marketplace) and **What the agents
@@ -175,7 +175,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   order's layout, metres and prices, and the marketplace's numbers, are written by
   `scripts/build-collection.mjs` from the site's own code.
 - **Two prices.** Every design shows its pattern licence (£20 to £40) and what it costs made to
-  order: the licence, the cloth measured on its own layout, and the hours (`studio/js/prices.js`).
+  order: the licence, the fabric measured on its own layout, and the hours (`studio/js/prices.js`).
   `studio/collection/` lists the six looks and the 47 garments, with a static page per look
   (front, back, three-quarter, the pieces apart, what else the pieces make; no agent runtime,
   readable without JavaScript). Every picture is a small still of the studio's own 3D stage. To
@@ -189,7 +189,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
 
 The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"). The look of
 both sites (warm ivory, near-black ink, one accent per site; DM Sans, with DM Serif Display and Caveat on the home page), the
-capsule palette, cloth and linen figure, the zip-tape and pieces-apart rules, photography, the
+capsule palette, fabric and linen figure, the zip-tape and pieces-apart rules, photography, the
 shared labels, the components and the logo rules are in `docs/brand.md`. What changed when the
 capsule replaced the earlier hero look, and which tests went with it, is in
 `docs/hero/CHANGES.md`. Reference photos stay in the visitor's browser tab and go only to the AI
@@ -208,7 +208,7 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 | GarmentCode | MIT | The design parameter space behind the design spec |
 | ChatGarment | Apache-2.0 | The two-step method: photo to text description to parameters; edits as text instructions |
 | Fashionpedia (API code; annotations) | BSD-2-Clause; CC BY 4.0 | The vocabulary for reading photos and naming designs |
-| Poly Haven fabric scans | CC0 | The cloth of the marketplace garments and the Remnant Room's cloth pictures (`studio/media/cloth/CREDITS.md`, `fabric-shop/media/cloth/CREDITS.md`) |
+| Poly Haven fabric scans | CC0 | The fabric of the marketplace garments and the Remnant Room's fabric pictures (`studio/media/cloth/CREDITS.md`, `fabric-shop/media/cloth/CREDITS.md`) |
 | Art Direct | MIT | The method for two or three alternatives that differ in cut |
 | Editorial Portfolio Chapters | MIT | The order of a collection look page: the whole look, then the detail that explains it, then the next look |
 

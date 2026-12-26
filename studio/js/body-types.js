@@ -462,7 +462,7 @@ const TIPS = {
   rectangle: "Pieces that bring their own shape: a full sleeve, a flared or gathered length, or two colours that meet at the waist.",
   "inverted-triangle": "Volume below and a plain sleeve above: a flared length or wide legs, with a V or scoop neck.",
   "small-bust": "High, wide and gathered necklines all sit well on a small bust.",
-  "full-bust": "A V, scoop or square neck in a smooth cloth sits well on a full bust.",
+  "full-bust": "A V, scoop or square neck in a smooth fabric sits well on a full bust.",
   "full-bottom": "A flared or A-line length, or a wide leg, hangs straight from a full seat.",
   "full-hips": "An A-line, a flared length or a wide leg falls clear of the hips; a pencil follows them.",
   "round-tummy": "A top that hangs from the bust, or an empire line, clears the middle.",

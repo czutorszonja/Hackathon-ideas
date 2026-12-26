@@ -34,14 +34,14 @@ the suggestion below as the starting point. Write down their own words, not bett
 3. **The one thing to remember.** Suggestion: "Two websites, their agents working together, and
    nothing happens without my yes."
 
-Then the journey. It is one story: my size, my skirt, what goes with it, its cloth, its leftovers.
+Then the journey. It is one story: my size, my skirt, what goes with it, its fabric, its leftovers.
 Ask whether they have tried it themselves on the live site since the last change. If not, give them
 this list to type in **Ask the studio** at https://szugar-studio.pages.dev/ and wait for their yes:
 
 1. I'm a US 10, pear shape (or their own size)
 2. Design me a flared skirt in emerald velvet
 3. Find me the best matching pieces
-4. Does The Remnant Room have the cloth? Then press Allow.
+4. Does The Remnant Room have the fabric? Then press Allow.
 5. Add 2 m of emerald velvet to my bag. Press Allow, open the shop and confirm there.
 6. What can I make from the leftovers? Press Allow, then: Make the neck scarf
 

@@ -1416,7 +1416,7 @@ export class StudioPage {
       advice: TOILE_ADVICE,
       fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: C.FACTS.fabricShopSells } : null,
       patternShop: SITE.patternShopUrl ? { label: SITE.patternShopLabel, url: SITE.patternShopUrl } : null,
-      // the fabrics any piece can be made in (set_cloth {fabric, colour}); "(on request)": none in stock
+      // the fabrics any piece can be made in (restyle {fabric, colour}); "(on request)": none in stock
       fabrics: FABRIC_OPTIONS.map((f) => `${f.id}: ${f.colours.map((c) => (c.inStock ? c.id : `${c.id} (on request)`)).join(", ")}`),
     };
   }

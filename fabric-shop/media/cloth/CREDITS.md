@@ -1,4 +1,4 @@
-# Cloth pictures: credits
+# Fabric pictures: credits
 
 Every picture in this folder is baked by `scripts/bake-cloth.py` from a fabric scan on
 [Poly Haven](https://polyhaven.com), released under **CC0** (public domain: free to use for any

@@ -212,8 +212,8 @@ test("the schemas are flat and strict: no oneOf, anyOf or null; set_preview has 
   assert.ok(!("face" in sp) && !("display" in sp));
   assert.deepEqual(sp.shot, {type: "string", enum: ["front", "three", "side", "back", "closeup"]});
   assert.deepEqual(sp.material, {type: "string", enum: ["finished", "matte"]});
-  // set_cloth has no finish: a finish is set only through make_design
-  assert.ok(!JSON.stringify(tools.set_cloth.inputSchema).includes("finish"));
+  // restyle has no finish: a finish is set only through make_design
+  assert.ok(!JSON.stringify(tools.restyle.inputSchema).includes("finish"));
 });
 
 test("set_preview's shot goes to the page; material reaches the stage the toolbar drives", () => {

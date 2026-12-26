@@ -3,7 +3,7 @@
 // that rebuilt the look's pieces from the design (a length, a sleeve, the assistant's make_design, a
 // look put back from the history) quietly gave the piece the nearest palette crepe instead. The
 // chosen fabric and colour, its width, metres, price and shop line now survive every design edit,
-// save, reload and "Your looks"; a deliberate change of cloth (set_cloth, or a design that recolours
+// save, reload and "Your looks"; a deliberate change of cloth (restyle, or a design that recolours
 // that face) still replaces it; palette-only looks are exactly as they were.
 // Run from the repository root: node --test "studio/tests/fabric-keeps.test.mjs"
 import assert from "node:assert/strict";
@@ -44,7 +44,7 @@ const lookIndex = (page, uid) => page.currentLook().outfitIndex.indexOf(page.mod
 function velvetTee() {
   const page = newPage();
   assert.equal(page.loadSample("capsule").ok, true);
-  const r = SiteActions.tools(page).set_cloth.execute({ index: 0, side1: RUST, side2: VELVET });
+  const r = SiteActions.tools(page).restyle.execute({ index: 0, side1: RUST, side2: VELVET });
   assert.equal(r.ok, true, r.reason);
   assert.deepEqual(clothOf(page, "n-tee"), { side1: RUST, side2: VELVET });
   return page;
@@ -70,7 +70,7 @@ test("the opening look's fabric survives an assistant design edit to another pie
 test("a length change keeps the fabric: a Standard option on a designed piece, and a proportion edit", () => {
   const page = velvetTee();
   assert.equal(page.assemble({ do: "attach", piece: "n-sleeves" }).ok, true);
-  assert.equal(SiteActions.tools(page).set_cloth.execute({ index: 2, side1: { fabric: "cotton-poplin", colour: "navy" } }).ok, true);
+  assert.equal(SiteActions.tools(page).restyle.execute({ index: 2, side1: { fabric: "cotton-poplin", colour: "navy" } }).ok, true);
   const sleeve = page.modules.findIndex((m) => m.uid === "n-sleeves");
   // the option path (change_outfit update {index, options})
   const r = SiteActions.tools(page).change_outfit.execute({ do: "update", index: sleeve, options: { length: "elbow" } });
@@ -158,10 +158,10 @@ test("save, reload and reopen from Your looks keep the fabric, and a later edit 
   assert.equal(f.modules.find((m) => m.uid === "n-sleeves").cut.sleeve.length, "elbow");
 });
 
-test("a deliberate change of cloth still wins: set_cloth, the palette, reset, and a design that recolours the face", () => {
+test("a deliberate change of cloth still wins: restyle, the palette, reset, and a design that recolours the face", () => {
   const page = velvetTee();
   // another fabric
-  assert.equal(SiteActions.tools(page).set_cloth.execute({ index: 0, side1: { fabric: "cotton-poplin", colour: "navy" } }).ok, true);
+  assert.equal(SiteActions.tools(page).restyle.execute({ index: 0, side1: { fabric: "cotton-poplin", colour: "navy" } }).ok, true);
   assert.deepEqual(clothOf(page, "n-tee"), { side1: { fabric: "cotton-poplin", colour: "navy" }, side2: VELVET });
   // a later edit keeps the new one, never the old one
   assert.equal(edit(page, "silhouette", [{ index: 1, cut: { pleats: { style: "box" } } }], "Box pleats.").ok, true);
@@ -172,7 +172,7 @@ test("a deliberate change of cloth still wins: set_cloth, the palette, reset, an
   assert.equal(edit(page, "silhouette", [{ index: 1, cut: { pleats: { style: "none" } } }], "Plain mini.").ok, true);
   assert.deepEqual(clothOf(page, "n-tee").side2, { fabric: "wool-crepe", colour: "camel" });
   // a design that names the palette colour the face already shows changes nothing you can see: the
-  // fabric stays (the cloth itself changes through set_cloth); another colour is the design's
+  // fabric stays (the cloth itself changes through restyle); another colour is the design's
   const shown = page.currentLook().look.pieces[lookIndex(page, "n-tee")].faces.side1.colour;
   const same = edit(page, "colour", [{ index: lookIndex(page, "n-tee"), faces: { side1: { colour: shown } } }], "The same colour.");
   assert.equal(same.ok, true, same.reason);
@@ -183,7 +183,7 @@ test("a deliberate change of cloth still wins: set_cloth, the palette, reset, an
   assert.deepEqual(clothOf(page, "n-tee").side2, { fabric: "wool-crepe", colour: "camel" });
   // reset puts the piece back on the studio's cloth
   const p2 = velvetTee();
-  assert.equal(SiteActions.tools(p2).set_cloth.execute({ index: 0, reset: true }).ok, true);
+  assert.equal(SiteActions.tools(p2).restyle.execute({ index: 0, reset: true }).ok, true);
   assert.equal(clothOf(p2, "n-tee").side1.fabric, "wool-crepe");
 });
 

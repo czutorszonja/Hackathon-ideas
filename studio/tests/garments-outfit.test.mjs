@@ -330,5 +330,5 @@ test('the cutting layout packs real outlines: no overlaps, fold pieces on the fo
   for (const size of ['13 × 16', '16 × 36']) assert.equal(boxIdea.text.split(size).length, 2, size);
   const scraps = charityIdea({ packedBy: 'outline', usePct: 81, largestRectCm: [10, 12], items: {} });
   assert.equal(scraps.id, 'scraps');
-  assert.match(scraps.text, /packed by their outlines and use about 81% of the cloth.*only about 10 × 12 cm/);
+  assert.match(scraps.text, /packed by their outlines and use about 81% of the fabric.*only about 10 × 12 cm/);
 });

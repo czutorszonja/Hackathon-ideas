@@ -14,6 +14,6 @@ Ways to cut it, with starting amounts:
 - Godets: 20 to 50 cm extra at the hem each (skirt.godets).
 - Tiers: layers of growing width (skirt.tiers, ruffle 1 to 2).
 - Stiffness: interlining, net, boning or wire holds an edge, a cone or an angle (drape crisp).
-Bulge rule: a panel L long with surplus E stands off about sqrt(3 L E / 8); 55 cm with 7 cm surplus gives about 12 cm. Soft cloth collapses, so cut more or support it.
+Bulge rule: a panel L long with surplus E stands off about sqrt(3 L E / 8); 55 cm with 7 cm surplus gives about 12 cm. Soft fabric collapses, so cut more or support it.
 In this studio, sleeve volume is set as multiples of the sleeve join J at elbow, wrist and hem (sleeve.shape), leg volume as multiples at knee and hem (leg.shape).
 Volume reads only against a fitted point: fit the shoulder, waist or hip first. Width from the cut, not from gathers everywhere.

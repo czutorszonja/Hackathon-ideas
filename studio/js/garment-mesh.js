@@ -1397,8 +1397,8 @@ export function moduleFit(draft, girths, ctx = {}) {
     message = kind === 'trouser-leg' && atZip
       ? `${label}: ${r1(worst.spare) > 0 ? `tight at the thigh: the ${r1(worst.circ)} cm zip leaves only ${r1(worst.spare)} cm round your thigh (${worst.body === g.thigh ? '' : 'about '}${r1(worst.body)} cm), less than the ${r1(need)} cm it needs to move` : `won’t fit: the ${r1(worst.circ)} cm zip is ${r1(worst.spare) < 0 ? 'smaller than' : 'the same as'} your thigh (${worst.body === g.thigh ? '' : 'about '}${r1(worst.body)} cm)`}. ${thighJoinAdvice(draft, worst.body + need)}`
       : worst.spare > 0.05
-      ? `${label}: snug at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body leaves ${r1(worst.spare)} cm of ease, less than the ${r1(need)} cm it needs to move freely. ${tipLarger}`
-      : `${label}: too tight at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body, so it can't close there. ${tipLarger}`;
+      ? `${label}: snug at ${placeName(worst.d)}: ${r1(worst.circ)} cm of fabric round about ${r1(worst.body)} cm of body leaves ${r1(worst.spare)} cm of ease, less than the ${r1(need)} cm it needs to move freely. ${tipLarger}`
+      : `${label}: too tight at ${placeName(worst.d)}: ${r1(worst.circ)} cm of fabric round about ${r1(worst.body)} cm of body, so it can't close there. ${tipLarger}`;
   } else {
     const where = kind === 'sleeve' ? 'your upper arm' : kind === 'trouser-leg' ? 'your thigh' : 'your hips and thighs';
     const spare = atJoin > 0 ? `, about ${Math.max(0, Math.round(J - atJoin))} cm more than ${where} there` : '';

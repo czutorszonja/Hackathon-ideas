@@ -5,7 +5,7 @@ use: the words name a wearer, occasion, outfit or wardrobe
 credit: fs, od, sz
 ---
 Use only what the visitor gives; never run a questionnaire. Read four things from the words: occasion (day, work, evening, event, travel, stage), vibe, weather or season, time of day. Fill gaps with a stated default.
-Let the context change the garment, not just its colour: a day dress in cotton gets a walkable hem, a washable cloth and a simple opening; evening allows a train, a bare back, a structured collar; a wedding guest look stays clear of all-white and keeps one strong line; travel wants crease-resistant cloth and zip-off lengths.
+Let the context change the garment, not just its colour: a day dress in cotton gets a walkable hem, washable fabric and a simple opening; evening allows a train, a bare back, a structured collar; a wedding guest look stays clear of all-white and keeps one strong line; travel wants crease-resistant fabric and zip-off lengths.
 Layering and proportion:
 - Over a full skirt: a short top ending at the waist, fitted at the shoulder, so the skirt's volume stays visible.
 - Over narrow trousers: a long or voluminous top can carry the volume.

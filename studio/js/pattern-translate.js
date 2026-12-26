@@ -148,7 +148,7 @@ export function sleeveToRecipe(m, fit, rings) {
   return {
     title: `SZUGAR sleeve extension, ${body.label}, join ${join} cm`,
     size: body.label,
-    pieces: [{ name: 'Sleeve', cut: '2x (pair), 2 cloths: face 1 + face 2', allowance: 1, allowances: { [hemIdx]: 2 },
+    pieces: [{ name: 'Sleeve', cut: '2x (pair), 2 fabrics: face 1 + face 2', allowance: 1, allowances: { [hemIdx]: 2 },
       outline, notches: [{ edge: outline.length - 1, t: 0.5 }], grain: [[0, 2], [0, rs.at(-1).d - 2]] }],
     seams,
   };
@@ -176,7 +176,7 @@ export function skirtLengthToRecipe(m, fit, { lengthCm, hemCirc, pleatRatio = 1,
     size: body.label,
     pieces: [
       joinStrip(q),
-      { name: 'Panel', cut: '2x on fold (front, back), 2 cloths', allowance: 1, allowances: { [hemEdge]: 2 }, fold: [foldEdge],
+      { name: 'Panel', cut: '2x on fold (front, back), 2 fabrics', allowance: 1, allowances: { [hemEdge]: 2 }, fold: [foldEdge],
         outline, grain: [[top / 3, 3], [top / 3, lengthCm - 3]] },
     ],
     seams: [['Panel', 'cf_top', 'side_top', 'Join strip', 'cf_low', 'side_low',
@@ -194,7 +194,7 @@ export function tieredSkirtToRecipe(m, fit, { lengthCm, count = 3, ruffle = 1.4 
   const q = r1(join / 4);
   const bandH = Math.min(12, r1(lengthCm * 0.2));
   const tierH = r1((lengthCm - bandH) / count);
-  const pieces = [joinStrip(q), { name: 'Band', cut: '2x on fold (front, back), 2 cloths', allowance: 1, fold: [3],
+  const pieces = [joinStrip(q), { name: 'Band', cut: '2x on fold (front, back), 2 fabrics', allowance: 1, fold: [3],
     outline: [{ name: 'cf_top', p: [0, 0] }, { name: 'side_top', p: [q, 0] }, { name: 'side_low', p: [q, bandH] }, { name: 'cf_low', p: [0, bandH] }],
     grain: [[q / 3, 1], [q / 3, Math.max(2, bandH - 1)]] }];
   const seams = [['Band', 'cf_top', 'side_top', 'Join strip', 'cf_low', 'side_low']];
@@ -203,7 +203,7 @@ export function tieredSkirtToRecipe(m, fit, { lengthCm, count = 3, ruffle = 1.4 
     const w = r1(above.w * ruffle);
     const name = `Tier ${i}`;
     const last = i === count;
-    pieces.push({ name, cut: '2x on fold (front, back), 2 cloths', allowance: 1, ...(last ? { allowances: { 2: 2 } } : {}), fold: [3],
+    pieces.push({ name, cut: '2x on fold (front, back), 2 fabrics', allowance: 1, ...(last ? { allowances: { 2: 2 } } : {}), fold: [3],
       outline: [{ name: 'cf_top', p: [0, 0] }, { name: 'side_top', p: [w, 0] }, { name: 'side_low', p: [w, tierH] }, { name: 'cf_low', p: [0, tierH] }],
       grain: [[w / 3, 2], [w / 3, tierH - 2]] });
     seams.push([name, 'cf_top', 'side_top', above.piece, above.a, above.b, { ease: r1(w / above.w - 1), why: `gathered tier, ratio ${ruffle}` }]);

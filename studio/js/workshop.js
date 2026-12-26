@@ -31,7 +31,7 @@ export const NAMES = Object.freeze({ stylist: "Assistant", cutter: "Cutting room
 // What each robot is doing, in plain words, for the labels under the picture.
 export const DOING = Object.freeze({
   stylist: { idle: "waiting for you", drape: "dressing the figure", swatch: "choosing the colour", read: "reading the outfit", think: "thinking", talk: "on the line" },
-  cutter: { idle: "at the table", measure: "measuring the cloth", cut: "cutting the pattern", read: "reading the outfit", think: "working it out", talk: "on the line" },
+  cutter: { idle: "at the table", measure: "measuring the fabric", cut: "cutting the pattern", read: "reading the outfit", think: "working it out", talk: "on the line" },
   shop: { idle: "minding the shop", browse: "searching the bolts", read: "checking the stock", sew: "matching offcuts to makes", wrap: "wrapping a parcel", think: "thinking", talk: "on the line" },
 });
 
@@ -51,7 +51,7 @@ const TOOLS = {
   set_fit: ["stylist", "drape"],
   set_preview: ["stylist", "drape"],
   set_measurements: ["stylist", "read"],
-  set_cloth: ["stylist", "swatch"],
+  restyle: ["stylist", "swatch"],
   set_fabric: ["stylist", "swatch"],
   get_studio_state: ["stylist", "read"],
   estimate_outfit: ["cutter", "measure"],

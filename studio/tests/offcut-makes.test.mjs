@@ -129,7 +129,7 @@ test("the no-key chat: what is left, the shop is asked, and yes makes it", () =>
   assert.ok(left.asked.includes("remnant_room"), "the shop is asked"); assert.deepEqual(left.picks, p.offcutMakes().best.map((m) => `make:${m.id}`), "one to three, the ones that fit side by side");
   assert.match(left.text, /Say “make the .+?” and I’ll make it/);
   const yes = say("yes please"); assert.equal(p.makes.length, 1, yes.text); assert.match(yes.text, /made from the .+ offcuts/);
-  assert.match(say(`take the ${findMake(p.makes[0].id).short.toLowerCase()} off`).text, /off\. Its cloth is back/); assert.equal(p.makes.length, 0);
+  assert.match(say(`take the ${findMake(p.makes[0].id).short.toLowerCase()} off`).text, /off\. Its fabric is back/); assert.equal(p.makes.length, 0);
   assert.match(say("how do I sew the scarf?").text, /Cut .*12 × 110 cm.*narrow double hem on all four sides/s);
   assert.match(say("I want a handbag").text, /no handbags here\. From this outfit’s own offcuts/);
 });

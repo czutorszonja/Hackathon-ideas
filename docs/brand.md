@@ -23,7 +23,7 @@ pages. The visitor's eye goes to the garment first and the next action second.
 
 The concept did not change: Puzzleware modular pieces that zip on and off, reversible pieces,
 room to grow, the SZUGAR Fit Standard (bands A–F or made to measure; public, so any maker can
-cut to it), deadstock cloth, and agents that work for the visitor. The demo shows one maker (the
+cut to it), deadstock fabric, and agents that work for the visitor. The demo shows one maker (the
 Studio) and one supplier (The Remnant Room); every capsule piece can be made in any fabric and
 colour the supplier stocks, on request.
 
@@ -76,7 +76,7 @@ use the same words, in sentence case:
 | The stage | Front · Side · Back · Clay · Colour · Show joins · Pieces apart · Grows with you |
 | After a move | Same piece, second face. · Same mini, new length. · Same shorts, new legs. · Same top, new sleeves. |
 | Context panels | Size · Sewing patterns · Back to the look · Use these measurements |
-| Cloth | Change cloth · For (one piece or all) · Side 1 · Side 2 · Other fabrics · on request |
+| Fabric | Change fabric · For (one piece or all) · Side 1 · Side 2 · Other fabrics · on request |
 | Status (one line under the look name) | Sample look · no AI key needed · Collection look · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
 | The Remnant Room | Reversible pairs · Crepe · Cotton · Denim · Silk · Velvet · Add both |
 | Everywhere | Ask · Skip to content |
@@ -84,6 +84,8 @@ use the same words, in sentence case:
 - **One way to ask.** A single header control labelled "Ask" on every site opens the assistant as
   a sheet; in the Studio's brief, "Open Ask" opens the same conversation. No competing entry
   labels.
+- **Fabric, never cloth** (26 Dec 2026): in British English a cloth is for wiping up. Both sites, the agents, the
+  demo and the form say fabric. The chat still understands a visitor who says cloth.
 - **Links are named by their destination**: "See compatible pieces", "Fit to my measurements",
   "How the pieces join". Never "Learn more" or "Read more".
 - **Honesty about scope**: the hero carries an "In the studio" note (`#studio-scope`) that says what the tools draft right now; never let copy promise more than the tools do. Demo and fictional notices stay.
@@ -174,7 +176,7 @@ The Illustrator master is kept outside the repository, for reference only.
 
 Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--ground` /
 `--ground-2` / white. The garment colours are a separate set (section 9): the page never borrows
-them, so the cloth carries the colour.
+them, so the fabric carries the colour.
 
 | Token | Hex | Role | Contrast |
 |---|---|---|---|
@@ -274,7 +276,7 @@ them, so the cloth carries the colour.
   stills, the headline "A few pieces. Endless outfits.", one line and the actions. On a 390×844 phone the
   figure, the headline and "Try the sample" are visible together without scrolling. Each section after
   it is a full page (`.spread`, `css/home-pages.css`) that fills the window under the header from edge
-  to edge on its own surface: oxblood cloth and brown (the story), the pixel workshop (the makers),
+  to edge on its own surface: oxblood fabric and brown (the story), the pixel workshop (the makers),
   white cutting-room paper with two real cutting layouts (**What the agents do**), the grey of the
   photographer's wall and ink (How it works). Sizes are in `--u`, the
   page's own unit: about 56 to a page's height.
@@ -341,12 +343,12 @@ them, so the cloth carries the colour.
   capitals, tracking and monospace are overridden in the kit's Ask block (`studio/css/ask.css`,
   identical in the shops' stylesheets). The status reads as a plain sentence.
 
-## 9. Garment imagery: the capsule palette, cloth and figure
+## 9. Garment imagery: the capsule palette, fabric and figure
 
-This section is about cloth and the figure, not the interface.
+This section is about fabric and the figure, not the interface.
 
 ### Palette
-Four colours, each with a swatch hex (the cloth itself: `FACE_COLOURS` in `js/config.js`, The
+Four colours, each with a swatch hex (the fabric itself: `FACE_COLOURS` in `js/config.js`, The
 Remnant Room's swatches, the colour dots in the chart) and a stage hex
 (what the 3D stage draws, through `STAGE_ALBEDO` in `js/preview3d.js`, calibrated so the matte
 crepe under the studio light reads as the swatch: slightly richer than a flat render, never
@@ -362,9 +364,9 @@ faded).
 - One plain matte colour per piece face. No print and no shine on a capsule piece.
 - Colour stories: Pearl over Ink (the opening look), all Ink (the dresses and jumpsuits), Camel
   with Ink, all Camel, and the waistcoat turned to Oxblood once in the collection.
-- The page never takes these colours for its own accents (section 5); they belong to the cloth.
+- The page never takes these colours for its own accents (section 5); they belong to the fabric.
 
-### The cloth: matte wool crepe
+### The fabric: matte wool crepe
 Every face is `finish:'crepe'`, `edges:'clean'`, `drape:'medium'`, reversible: two full layers of
 the same 240 gsm wool crepe, seams enclosed, so each piece turns inside out to its second colour.
 On the stage the crepe reads as matte wool, not rubber or plastic (`CLOTH_CALIBRATION` in
@@ -372,7 +374,7 @@ On the stage the crepe reads as matte wool, not rubber or plastic (`CLOTH_CALIBR
 `drawFabricNormal`, a broad sheen in the face's own colour that dark faces keep, a faint mottle,
 and soft ambient occlusion (`aoShade`) under hems, laps and in seam valleys. No high gloss, no
 iridescence, no clearcoat on a capsule piece. Each piece is self-lined on the stage, so a turned
-edge shows its own cloth, never a pale rim.
+edge shows its own fabric, never a pale rim.
 
 ### The figure
 A dressmaker's dress form covered in linen canvas, `#AC9D87` (`MANNEQUIN_COLOR`; L* about 65, clear of
@@ -413,7 +415,7 @@ and draw on the standard draw path; anything the Studio cannot yet draft as a pa
 and labelled as a 3D concept, never passed off as sewable. The brand's pictures, the collection,
 the pieces and the quick swatches are the capsule's.
 
-## 10. The puzzle on the cloth
+## 10. The puzzle on the fabric
 
 The puzzle is the brand. Every picture and every screen lets the visitor see how the pieces join.
 
@@ -433,7 +435,7 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
    always shown as one piece off and another on: the assistant uses two calls (remove, then
    attach), and says so ("Same shorts, new legs."). The camera never moves on an assembly action.
    With `prefers-reduced-motion` there is no slide, only the highlight.
-4. **Visible waist tabs.** The mini and the shorts carry a tonal tab in the face cloth with two
+4. **Visible waist tabs.** The mini and the shorts carry a tonal tab in the face fabric with two
    self-covered buttons at each side (`ADJUSTERS` in the Fit Standard), low enough to read below a
    top's waist lap. Copy: "Grows with you: each side takes in or lets out 5 cm."
 5. **The lacing close-up.** The tops' side lacing (tonal cord through tonal eyelets) is concealed
@@ -495,18 +497,18 @@ hairline under it: the bobbin glyph and "The Remnant Room", then Bag (`.basket-c
 - Reversible pairs are the capsule's face pairs: Pearl and Ink, Ink and Camel, Camel and Oxblood,
   one crepe for each face of a two-layer piece.
 
-### One cloth language on both sites
+### One fabric language on both sites
 | Studio colour id | Name | The Remnant Room fabric |
 |---|---|---|
 | `black` | Ink | Wool crepe (`wool-crepe`), Ink |
 | `pearl` | Pearl | Wool crepe (`wool-crepe`), Pearl |
 | `caramel` | Camel | Wool crepe (`wool-crepe`), Camel |
-| `oxblood` | Oxblood | Oxblood crepe (`oxblood-crepe`), a 1.2 m remnant of the same cloth |
+| `oxblood` | Oxblood | Oxblood crepe (`oxblood-crepe`), a 1.2 m remnant of the same fabric |
 
 The colour ids mean the same on both sites, and the swatch hexes match the Studio's colours.
 
 Beyond these four, any capsule piece can be made in any other fabric and colour The Remnant Room
-stocks, on either face: **Other fabrics** under **Change cloth** in the Studio, or in words to
+stocks, on either face: **Other fabrics** under **Change fabric** in the Studio, or in words to
 the assistant. The Studio reads the shop's list from `studio/js/fabric-options.js` (generated
 from the shop's catalogue). On the stage such a piece takes the colour's hex and one of four
 finishes (matte, a soft sheen, velvet, denim); no new textures. A colour the shop has run out of
@@ -552,7 +554,7 @@ For future reviewers: none of these may come back without a change to this guide
   wrap-extension kind, the baked Blender drapes and clasp model, the Lode lookbook, the Lode stills
   on Home and How it works, "See the clasp" and the Lode sample. The six earlier example looks
   (Orbit, Comet, Pleat static, Meridian, Half-moon, Fault line) went with it.
-- **The chrome line's cloth** (2 Dec 2026, retired from the brand by the capsule): the print enum
+- **The chrome line's fabric** (2 Dec 2026, retired from the brand by the capsule): the print enum
   on the brand's pictures and partner pieces (liquid thorn, mercury, liquid chrome, pearl holo),
   "one metallic accent per look", the silver / graphite / gunmetal / ice / lilac colour stories,
   the partner shops' thorn, chrome, mercury and holo pieces, gauntlets, parachute and bell-bottoms,
@@ -585,7 +587,7 @@ For future reviewers: none of these may come back without a change to this guide
   `--ed-label`) to `--font`. No new rule may use them.
 - **Pages and motion**: the homepage's editorial chapters, "Puzzleware in four moves", the
   collection pages' mask reveal and rising text, the Remnant Room's roll-rack hero and its strip
-  of decorative cloth swatches, the banner film.
+  of decorative fabric swatches, the banner film.
 - **Marks on pages**: `szugar-mark-print.webp`, and `puzzle-piece.svg` as a badge shape (it stays
   only as the partner icon mask in the assistant). The files stay on disk, unedited.
 
@@ -603,7 +605,7 @@ the agents and the fitting. They are not a release note: a change that breaks on
    designer asks for one shoulder, a diagonal hem or a wrap by name, the design is kept as asked
    (`design.asymmetric: true`) and its note says so. The collective's one-sided records are shown
    levelled (collective-data `LEVELLED`), the makers' originals untouched.
-2. **Comfortable and believable.** A garment sits on the figure as cloth would, with ease where
+2. **Comfortable and believable.** A garment sits on the figure as fabric would, with ease where
    a body moves; nothing pinches, floats or passes through.
 3. **Harmonious automatic outfits.** Whenever the system assembles, recommends or replaces a
    piece on its own, the result is one designer look: monochrome, tonal, a curated palette, or a
@@ -611,27 +613,27 @@ the agents and the fitting. They are not a release note: a change that breaks on
    that form one garment (shorts + legs, mini + extension, bodice + sleeves) read as one.
 4. **Explicit choices win.** A colour, fabric or piece the visitor chose stays until they
    change it. Swapping a component keeps the palette they asked for; editing one piece leaves
-   the others as they were. Who chose each cloth is recorded (maker, stylist, palette, visitor).
+   the others as they were. Who chose each fabric is recorded (maker, stylist, palette, visitor).
 5. **Originals are preserved.** The Marketplace shows a design as its maker presented it, and
    that presentation never changes. “Original design” is always one step away.
 6. **Design and appearance are separate.** Cut, silhouette, construction, length and occasion
-   are the design; colour and cloth are how it is made this time. A cream blouse is a match for
+   are the design; colour and fabric are how it is made this time. A cream blouse is a match for
    “light pink romantic blouse”; a black wide-leg for “beige wide-leg”.
 7. **Discovery supports made-to-order.** A search or try-on in other colours ends in a clear
-   request summary that names the design, the maker, the cloth and the costs, and says plainly
+   request summary that names the design, the maker, the fabric and the costs, and says plainly
    that nothing is bought.
 8. **Real catalogue fabrics only.** Colours, fabrics, stock, widths and prices come from The
    Remnant Room's catalogue (`fabric-shop/js/catalog.js`, built into `studio/js/fabric-options.js`).
    No fabric, lot or price is ever invented.
 9. **Honest about unavailable and approximate.** When a colour is not in the catalogue, say so
-   and name the closest; when a cloth is listed but not stocked, say it is on request; never
+   and name the closest; when a fabric is listed but not stocked, say it is on request; never
    substitute silently.
 10. **Cohesive, interchangeable pieces.** Every piece of a kind shares the attachment geometry,
     so any leg fits the shorts and any sleeve the bodice, from any designer.
 11. **Discreet attachments.** Joins lie flush and are concealed in a seam, a waistband or a
     cuff; the puzzle is shown on request, not worn as decoration.
 12. **Previews are accurate.** A recommendation card, the detail view, the figure, the fitting
-    room and the request summary show the same cloth on the same pattern, rendered as cloth,
+    room and the request summary show the same fabric on the same pattern, rendered as fabric,
     not as a colour filter over a photograph.
-13. **Styling preserves pattern integrity.** A change of colour or cloth never changes the
-    pattern, the designer attribution or the licence; when a cloth would change the hang, say so.
+13. **Styling preserves pattern integrity.** A change of colour or fabric never changes the
+    pattern, the designer attribution or the licence; when a fabric would change the hang, say so.

@@ -1,8 +1,8 @@
-# Cloth surfaces: credits
+# Fabric surfaces: credits
 
 Every file in this folder is baked by `scripts/bake-surfaces.py` from a fabric scan on
 [Poly Haven](https://polyhaven.com), released under **CC0** (public domain: free to use for any
-purpose, no credit required). We credit them anyway. Each file holds only the cloth's relief and its
+purpose, no credit required). We credit them anyway. Each file holds only the fabric's relief and its
 own light and dark; the colour, the prints and the trims are drawn by the Studio.
 
 | File | Poly Haven scan | Source |

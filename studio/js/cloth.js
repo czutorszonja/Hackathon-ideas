@@ -222,18 +222,18 @@ export function suitability(fabricId, construction, madeIn = null) {
   if (!f) return { fit: 'works', why: 'the capsule crepe suits every capsule cut' };
   const own = fabricRecord(madeIn);
   if (own && own.id === f.id) return { fit: 'suits', why: `${f.name} is the maker’s own choice for this cut` };
-  if (/lining/.test(f.id)) return { fit: 'fights', why: `${f.name} is a lining cloth: too thin and slippery for an outer face` };
+  if (/lining/.test(f.id)) return { fit: 'fights', why: `${f.name} is a lining fabric: too thin and slippery for an outer face` };
   const d = classOf(f.drape); const heavy = f.weightGsm > 260; const light = f.weightGsm < 160;
   const c = construction;
   if (c === 'crisp' || c === 'sculpted' || c === 'pressed') {
     if (d === 'crisp') return { fit: 'suits', why: `${f.name} is crisp: it holds the line${c === 'pressed' ? ' and takes a crease' : ''}` };
-    if (d === 'fluid' || f.finish === 'velvet' || f.stretch) return { fit: 'fights', why: `${f.name} is ${d === 'fluid' ? 'fluid' : f.finish === 'velvet' ? 'a pile cloth' : 'a stretch cloth'}: it will not hold a ${c === 'pressed' ? 'crease' : 'sculpted line'}` };
-    return { fit: 'works', why: `${f.name} holds a clean line, softer than a crisp cloth would` };
+    if (d === 'fluid' || f.finish === 'velvet' || f.stretch) return { fit: 'fights', why: `${f.name} is ${d === 'fluid' ? 'fluid' : f.finish === 'velvet' ? 'a pile fabric' : 'a stretch fabric'}: it will not hold a ${c === 'pressed' ? 'crease' : 'sculpted line'}` };
+    return { fit: 'works', why: `${f.name} holds a clean line, softer than a crisp fabric would` };
   }
   if (c === 'fluid') {
     if (d === 'fluid') return { fit: 'suits', why: `${f.name} is fluid: it falls close and moves` };
     if (d === 'crisp') return { fit: 'fights', why: `${f.name} is crisp: it stands away instead of falling` };
-    return { fit: 'works', why: `${f.name} falls softly, with more body than a fluid cloth` };
+    return { fit: 'works', why: `${f.name} falls softly, with more body than a fluid fabric` };
   }
   if (c === 'gathered') {
     if (heavy) return { fit: 'fights', why: `${f.name} is heavy: gathers go bulky` };
@@ -241,7 +241,7 @@ export function suitability(fabricId, construction, madeIn = null) {
     return { fit: 'works', why: `${f.name} gathers with some body` };
   }
   if (c === 'tailored') {
-    if (f.stretch) return { fit: 'works', why: `${f.name} is a stretch cloth: a softer tailoring` };
+    if (f.stretch) return { fit: 'works', why: `${f.name} is a stretch fabric: a softer tailoring` };
     if (light && d === 'fluid') return { fit: 'fights', why: `${f.name} is light and fluid: tailoring needs more body` };
     return { fit: d === 'fluid' ? 'works' : 'suits', why: `${f.name} has the body tailoring wants` };
   }

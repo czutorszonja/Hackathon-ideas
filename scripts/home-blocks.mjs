@@ -142,24 +142,24 @@ export async function orderLay({ root }, facts) {
   const [pearl] = facts.lays;
   let at = null;
   for (let y = Math.floor(pearl.est.lengthCm - h); y > 0 && !at; y--) for (let x = 2; x + w <= facts.widthCm && !at; x += 2) if (empty(pearl, transformCut, { x, y, w, h })) at = { x, y };
-  if (!at) throw new Error('The homepage draws the neck scarf on the pearl cloth, and it no longer fits there.');
+  if (!at) throw new Error('The homepage draws the neck scarf on the pearl fabric, and it no longer fits there.');
   const svg = facts.lays.map((lay, i) => {
     const l = laySvg(lay, transformCut);
     const extra = i ? '' : `<g class="scarf"><path d="M${at.x} ${at.y}h${w}v${h}h-${w}Z"/><text x="${at.x + w / 2}" y="${at.y + h / 2}">Left over: a neck scarf</text></g>`;
     return `<svg class="cloth cloth-${i ? 'ink' : 'pearl'}" viewBox="-3 -4 ${facts.widthCm + 6} ${r1(Number(l.length) + 8)}" aria-hidden="true" focusable="false"><path class="cut" d="${l.cut}"/><path class="fold" d="${l.folds}"/><path class="grain" d="${l.grain}"/><g class="names">${l.names}</g>${extra}</svg>`;
   });
-  return `<div class="order-cloth" role="img" aria-label="Two lengths of cloth with the pattern pieces laid out: the top and long sleeves on pearl, the skirt on ink. A strip between the pieces is marked for a neck scarf.">${svg.join('')}</div>
+  return `<div class="order-cloth" role="img" aria-label="Two lengths of fabric with the pattern pieces laid out: the top and long sleeves on pearl, the skirt on ink. A strip between the pieces is marked for a neck scarf.">${svg.join('')}</div>
         <p class="order-cut">The cutter drafts the pattern and lays it out: <b>${facts.metres} m</b> of ${facts.cloth[0].fabric.toLowerCase()}, <b>${money(facts.price)}</b>. Every piece is cut twice, because the clothes turn inside out.</p>`;
 }
 
 /** What the assistant asks the second site for, and what that site has. */
 export function orderShop(facts) {
   const short = facts.cloth.find((c) => c.stock < c.metres);
-  if (short) throw new Error(`The homepage says the shop has every cloth in stock, and it has too little ${short.colour}.`);
+  if (short) throw new Error(`The homepage says the shop has every fabric in stock, and it has too little ${short.colour}.`);
   const want = facts.cloth.map((c, i) => `${c.metres}&nbsp;m ${i ? '' : `${c.fabric.toLowerCase()} `}${c.colour.toLowerCase()}`).join(', ');
   return `<div class="order-slip">
             <p class="slip-q">Contact The Remnant Room on your behalf?</p>
-            <p class="slip-a">&ldquo;Do you have this deadstock cloth: ${want}?&rdquo;</p>
+            <p class="slip-a">&ldquo;Do you have this deadstock fabric: ${want}?&rdquo;</p>
             <p class="slip-ok"><b>Allow</b><span>Always allow</span><span>Decline</span></p>
           </div>
           <p class="order-note">The assistant asks you first. <a target="_blank" rel="noopener" data-shop-link>The Remnant Room</a> is a second website with an agent of its own.</p>

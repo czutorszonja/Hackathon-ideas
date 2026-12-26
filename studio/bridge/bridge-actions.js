@@ -46,7 +46,7 @@ class BridgeActions {
   static estimateOutfitAction() {
     return {
       name: "estimate_outfit",
-      description: "Work out a SZUGAR Puzzleware outfit from the measurements in the request (cm): the fit band A-F for each garment group (or made to measure), each piece's finished sizes and join circumference, whether the pieces zip together, and the metres of side 1 and side 2 cloth. Changes nothing. Returns ok false with the studio's reason and field.",
+      description: "Work out a SZUGAR Puzzleware outfit from the measurements in the request (cm): the fit band A-F for each garment group (or made to measure), each piece's finished sizes and join circumference, whether the pieces zip together, and the metres of side 1 and side 2 fabric. Changes nothing. Returns ok false with the studio's reason and field.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.PARTNER_SITES,

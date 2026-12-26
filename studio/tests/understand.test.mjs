@@ -304,7 +304,7 @@ test("what a visitor rules out stays out", async () => {
   await shop.say("show me fairy tale designs");
   const shown = await shop.say("no velvet, and I can't stand black");
   assert.match(shown.reply, /^OK, no velvet or black\./);
-  assert.ok(shown.options.length === 3 && shown.calls.every(([name]) => !["set_cloth", "change_outfit"].includes(name)), "a list, and no change to the figure");
+  assert.ok(shown.options.length === 3 && shown.calls.every(([name]) => !["restyle", "change_outfit"].includes(name)), "a list, and no change to the figure");
   assert.doesNotMatch(JSON.stringify(shown.calls.filter(([name]) => name === "render_cruse")), /velvet|Black|Ink/);
   await shop.say("the second one");
   assert.match(shop.wearing(), /Opera maxi/);

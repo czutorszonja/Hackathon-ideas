@@ -23,15 +23,15 @@ panel take the same shade. The new colours are demo lots in the fabric shop.
 ### The stylist (`js/stylist.js`)
 
 A piece fitted without a word about colour is coordinated with what stays on the figure: a
-zip-on panel, leg or sleeve takes the very cloth of the piece it joins (one garment), another
-garment goes with the look (one colour, two quiet cloths, one accent, a shared palette). The
+zip-on panel, leg or sleeve takes the very fabric of the piece it joins (one garment), another
+garment goes with the look (one colour, two quiet fabrics, one accent, a shared palette). The
 figure's own styling is kept: whatever the visitor chose stays until they change it, a swap
 keeps the palette they asked for, and “show the original designer version” (or **Original
-design** in the Marketplace) puts a maker's cloth back. Each piece records who chose its cloth
+design** in the Marketplace) puts a maker's fabric back. Each piece records who chose its fabric
 (`chosen`: `maker`, `stylist`, `palette:<id>` or `visitor`). The Marketplace searches by
 style, cut and occasion with the colours asked for applied on top: it says when a colour is
-the closest the Remnant Room has rather than exact, when a cloth is on request, and what a
-change of cloth does to the hang. The catalogue is the only source of fabrics, colours, stock
+the closest the Remnant Room has rather than exact, when a fabric is on request, and what a
+change of fabric does to the hang. The catalogue is the only source of fabrics, colours, stock
 and prices. docs/brand.md §15 holds the principles.
 
 Choose **Add mini sleeves** or ask “Add the mini
@@ -67,7 +67,7 @@ coloured diagrams show what changes. **Panel only** and **Legs only** keep the c
 base and use the same demo licence as the full set. Studio checks the join before fitting.
 
 Panels and legs start in the outward fabric of the mini or shorts when it is a Remnant
-Room cloth. Choose **Original** for the maker’s sample, or pick another swatch. On the
+Room fabric. Choose **Original** for the maker’s sample, or pick another swatch. On the
 mannequin, open **Change colour** and choose the piece to recolour. Try “Make just the
 panel purple” and “Match the panel to my mini” in Ask. The reverse keeps its own colour.
 The diagrams and mannequin show the fitting. The catalogue photos keep the original styling.
@@ -76,8 +76,8 @@ The diagrams and mannequin show the fitting. The catalogue photos keep the origi
    Alternatively, open **Marketplace**, choose a style example, click **Ask the studio** and send.
 2. Say “Try the first one” and then “Try the second one”. The Vesper bishop sleeves stay on
    when the Axis top replaces the crew top. The existing waistcoat has no sleeve zip, so the
-   same sleeves cannot be fitted to it. Open any photo to change cloth and try the piece.
-3. Ask “How much fabric do I need?” for the cutting room’s estimate. The cloth picker reads the
+   same sleeves cannot be fitted to it. Open any photo to change fabric and try the piece.
+3. Ask “How much fabric do I need?” for the cutting room’s estimate. The fabric picker reads the
    supplier catalogue. Stock enquiries still go through the existing consent flow.
 4. Open **Pattern PDF** or **Create → Make this look**. Select a piece or the outfit and A4 or
    US Letter, then **Download PDF**. Print at actual size. Check the 5 cm square before taping
@@ -87,11 +87,11 @@ The diagrams and mannequin show the fitting. The catalogue photos keep the origi
    for the maker and 20% for Studio. Fabric is separate. This is a local simulation with no
    payment or access control. Listings and licence receipts are kept in the current browser
    and origin (`szugar.collective.v1` and `szugar.licences.v1`). A listing stores a cut and
-   cloth, excluding the maker’s measurement profile, scans, reference photos and chat.
+   fabric, excluding the maker’s measurement profile, scans, reference photos and chat.
 
 Without a provider key, the scripted agent uses the same page tools for discovery and fitting
 as a connected model. Matching uses style synonyms, tags, designer names, garment types and the
-supplier’s cloth list. Browsing doesn’t change the outfit. Fitting a match is a separate action
+supplier’s fabric list. Browsing doesn’t change the outfit. Fitting a match is a separate action
 and can be undone. Neither action publishes a listing or records a licence.
 
 ## The capsule: 12 pieces, 47 garments
@@ -109,7 +109,7 @@ everyday pieces in matte wool crepe that zip and snap into 47 garments.
 A garment is a distinct set of pieces: 5 top states (the crew top alone or with one sleeve
 pair, and the waistcoat) and 7 lower states give 5 + 7 + 5 × 7 = 47 (`garmentCount()`).
 Colourways and reversals are not counted. Any piece can be made in any fabric and colour The
-Remnant Room stocks, on either face (**Change cloth** under **Sewing patterns**). A top with a lower is named a dress, playsuit or
+Remnant Room stocks, on either face (**Change fabric** under **Sewing patterns**). A top with a lower is named a dress, playsuit or
 jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower"
 (`lookName` in `js/copy.js`).
 
@@ -137,7 +137,7 @@ The views (one document, hash views):
    the browser; the fit band A–F per garment group, or made to measure, with the take-in and
    room to grow), **Sewing patterns** (full-size SVG and tiled PDF patterns, print at home on A4/Letter tiles, a
    DIY make list, both faces' metres, the cutting layout, leftovers and a link to The Remnant
-   Room's deadstock, and **Change cloth**: the four capsule colours as quick swatches, or **Other
+   Room's deadstock, and **Change fabric**: the four capsule colours as quick swatches, or **Other
    fabrics**, any fabric and colour The Remnant Room stocks, for one piece or all of them, per
    face; a colour the shop has run out of is marked "on request").
 3. **How it works** (`#how`): Zip on · Snap together · New shape · Turn it inside out · Grows
@@ -148,7 +148,7 @@ The views (one document, hash views):
    functions on `App.page` (`js/app.js`). It changes the outfit the way the buttons do (a new
    shape is a remove then an attach, in separate calls, so the change shows), designs original
    garments from the visitor's words, reference pictures dropped into the chat, or both (see
-   [Designing](#designing)), and it can ask The Remnant Room for deadstock cloth. Without
+   [Designing](#designing)), and it can ask The Remnant Room for deadstock fabric. Without
    a key, the same agent network still runs: the manifest's default router
    (`llm_router.base_url` `/fallback/v1`, `publisher_funded`) is a small script on this site
    (`fallback/script-model.mjs`, served by `fallback/worker.mjs` as the Pages `_worker.js`) that
@@ -193,7 +193,7 @@ a cookie that any local page can read, so use a key with a low spending limit, a
 ### Privacy
 
 The studio uploads nothing, and scan files are measured in the browser. Your figures,
-fit, outfit and cloth are kept in this browser tab (`sessionStorage`, by `js/keep.js`), so
+fit, outfit and fabric are kept in this browser tab (`sessionStorage`, by `js/keep.js`), so
 following a link away and coming back, or reloading, finds your work as you left it; they
 go when the tab is closed, or with **Start again** under the measurements (which you can
 undo straight away). A scan file you chose to use is kept on the device in IndexedDB, one
@@ -230,7 +230,7 @@ refused, an out-of-stock colour is accepted and named "on request"; a face in a 
 is laid at that fabric's own width, and every face the shop sells is bought in its cuts, at least
 0.5 m in 0.1 m steps, so `getState().fabric.perFace` gives each face's `metres`, `widthCm` and
 `priceGBP` as the shop would cut them), `setFabric({widthCm, directional})` (the width of your own
-cloth: the capsule colours and studio prints),
+fabric: the capsule colours and studio prints),
 `setPreview({motion, face, bodyChangeCm, autoRotate, outline, lookbook})`, `getState()`, the
 read `estimateOutfit({measurements, modules, fit?, fabricWidthCm?})`, and the design calls
 `startDesign({mode, request, focus})`, `makeDesign({mode, scope, design})` and
@@ -241,11 +241,11 @@ renders the state and calls these; drafting is `js/garments/index.js` (`draftOut
 
 **Two agents.** The network (`szugar_studio.hocon`) has a front agent, `szugar_studio_assistant`,
 which talks to the visitor, and an internal agent, `szugar_cutting_room`, which the front agent
-asks about patterns and cloth (spec §6: a two-agent network that calls an internal agent and a
+asks about patterns and fabric (spec §6: a two-agent network that calls an internal agent and a
 grounded capability). The cutting room runs in the same browser on the same model, cannot see the
 chat (it gets only the request text), reads the page with `get_studio_state`, may draft a pattern
 when asked, changes nothing else and calls no partner site. Each hand-off costs one more model
-call, so only pattern and cloth questions go there. Each agent lists the website actions it may
+call, so only pattern and fabric questions go there. Each agent lists the website actions it may
 call in its `tools`, and gets no others: the cutting room has those two, and the front agent has
 every action except `draft_pattern`.
 
@@ -255,7 +255,7 @@ It takes no key: a request that carries one is refused. The site actions, the cu
 once the visitor allows it, The Remnant Room run for real. "Add it to my bag" and "order it" use the
 shop's own `add_to_basket`: its window opens for each cut, and cancelling one stops the rest.
 
-- `js/understand.js` reads the sentence: garments, colours, cloths, sizes and measurements by
+- `js/understand.js` reads the sentence: garments, colours, fabrics, sizes and measurements by
   their everyday names, typing slips, parts of the body ("cover my arms"), what was said before
   ("same for the skirt", "the second one", "I meant the top") and questions.
 - `js/themes.js` and the tags in `js/collective-data.js` link an idea to designs: "fairy tale"
@@ -284,7 +284,7 @@ only the request text. The Remnant Room's network names no field to send back ei
 | `set_measurements` | write | `setMeasurements(partial)` |
 | `set_fit` | write | `setFitMode(input)` |
 | `change_outfit` | write | `try` fits a marketplace piece by id or result number. Also `addModule`, `updateModule`, `usePreset` (the six capsule looks and three legacy outfits) and the wearing changes through `assemble` (attach, swap, reverse, remove, undo, save, open); one tool, to keep each model call under the 16,000-character budget |
-| `set_cloth` | write | `setCloth(index, faces)`: a capsule colour or any fabric and colour The Remnant Room stocks, per piece and face ("make the bell sleeves in rust viscose") |
+| `restyle` | write | `setCloth(index, faces)`: a capsule colour or any fabric and colour The Remnant Room stocks, per piece and face ("make the bell sleeves in rust viscose") |
 | `set_fabric` | write | `setFabric(partial)` |
 | `set_preview` | write | `setPreview(partial)` (face, body change, motion, turning, the Lookbook) |
 
@@ -331,13 +331,13 @@ note. One visitor message takes two tool calls:
    - `edit`: patches to the selected look at the narrowest scope (`colour`, `detail`,
      `proportion`, `silhouette`). An edit needs only its `note` and what changes: the brief is
      merged with the look's own and the name stays. A colour edit, by `make_design` or by
-     `set_cloth`, keeps the outfit's own modules and changes only their faces, so every draft is
+     `restyle`, keeps the outfit's own modules and changes only their faces, so every draft is
      identical (a ready-made Standard outfit or pieces added by hand keep their own drafter).
      Whole pieces that drop the look's lower pieces keep them. "Start over" is a create.
    - `options`: 2 or 3 looks that must differ visibly in one colour, on the same model in the
      same pose (`visibleDifferences` in `js/design-spec.js`): a different set of pieces,
      silhouette, length class, neckline outline, shoulder line or sleeve count; 6 cm or more of
-     hem or length; 0.2 or more of flare or ring volume; or crisp against fluid cloth. A 0.5 cm
+     hem or length; 0.2 or more of flare or ring volume; or crisp against fluid fabric. A 0.5 cm
      nudge, a crew against a square neck or a field the style never draws is refused. The same
      test flags a create as `sameOutline` when it looks like the previous or an example look.
      Options are shown side by side in one neutral colour; "develop the second one" is an edit
@@ -359,7 +359,7 @@ instructions at 4,920 of their 4,950 (measured 22 Dec 2026, when `draft_pattern`
 cutting room; the cutting room's own tool adds 450). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
 ledger as a table and re-measures every row: the estimate tool moved to the bridge (-2,278),
 shorter `cruse_rules` (-429) and partner rules (-210), the two retired partner tools (-554), a
-shorter state description (-209), the design block (+390), `set_cloth` with a fabric and colour per
+shorter state description (-209), the design block (+390), `restyle` with a fabric and colour per
 face (+97), `start_design` (633) and `make_design` (696). `draft_pattern` (411) goes only to the cutting room.
 
 ## Credits and licences
@@ -445,8 +445,8 @@ reading carrying an injected order that never reaches the model. After changing 
 - `index.html`, `styles.css` (builder styles, then the assistant styles), `brand/`, `fonts/`.
 - `js/app.js`: `StudioPage` (`App.page`). `js/view.js`: the page view. `js/keep.js`: keeps
   the visitor's work in this tab. `js/config.js`:
-  site settings, cloth colours, presets. `js/fabric-options.js`: The Remnant Room's fabrics and
-  colours for the Cloth control, generated from the shop's catalogue by
+  site settings, fabric colours, presets. `js/fabric-options.js`: The Remnant Room's fabrics and
+  colours for the Fabric control, generated from the shop's catalogue by
   `scripts/build-fabric-options.mjs` (a test fails when it is stale).
 - `js/capsule.js`: the twelve pieces, the 47 garments, the naming tables and the six looks.
   `js/assembly.js`, `js/pieces-panel.js`, `js/copy.js`: the wearing rules, the Pieces panel and

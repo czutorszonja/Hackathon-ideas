@@ -1565,7 +1565,7 @@ function packedText(lo, all = []) {
     const of = !others.length ? '' : others.every((l) => l.boughtMetres === lo.boughtMetres) ? ' of each fabric' : lo.faceName ? ` of ${lo.faceName}` : ' of one of the fabrics';
     return `${how} and use about ${lo.usePctOfBought}% of the ${fmt(lo.boughtMetres)} m${of} you buy.`;
   }
-  return isNum(lo.usePct) ? `${how} and use about ${lo.usePct}% of the cloth.` : `${how}.`;
+  return isNum(lo.usePct) ? `${how} and use about ${lo.usePct}% of the fabric.` : `${how}.`;
 }
 
 /**

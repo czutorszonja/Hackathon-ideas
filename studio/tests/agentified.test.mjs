@@ -50,7 +50,7 @@ const TOOL_CAPS = {start_design: 650, make_design: 700, draft_pattern: 420};
 const BASELINE = {
   prompt: 6905, tools: 9045, instructions: 4856,
   grounding_rules: 1676, partner_rules: 872, cruse_rules: 1270,
-  get_studio_state: 535, estimate_outfit: 2278, change_outfit: 1389, set_cloth: 824, set_preview: 537, set_measurements: 1021,
+  get_studio_state: 535, estimate_outfit: 2278, change_outfit: 1389, restyle: 824, set_preview: 537, set_measurements: 1021,
   // the pipacs and kavics partner tools in the first call, measured at 79ac668 before the retirement (277 + 277)
   retired_partner_tools: 554,
 };
@@ -91,7 +91,7 @@ const BASELINE = {
  * a fictional demo." and "such as The Remnant Room's link" (+103 -> +77). The "How to work" lines
  * lose the Pipacs/Kavics line and gain the §11 line (any piece, either face, in any Remnant Room
  * fabric and colour; not stocked or none left: on request, never ordered) and the fabric and colour
- * ids in the request to remnant_room (other instruction words +218 -> +238). set_cloth (§11) takes a
+ * ids in the request to remnant_room (other instruction words +218 -> +238). restyle (§11) takes a
  * fabric and a colour per face as plain strings in place of two colour enums, and lists the studio
  * colours once in its description (+56 -> +97). Call 14,989, margin 1,011; instructions 4,922.
  *
@@ -106,7 +106,7 @@ const BASELINE = {
  * The grounding rules, which both agents share, say "the design guide" and "the design tool" and
  * name no action the cutting room lacks (+77 -> +60). Call 15,157, margin 843; instructions 4,920.
  *
- * The stylist (23 Dec 2026): set_cloth's palette enum names the seven palettes, mono and tonal, and
+ * The stylist (23 Dec 2026): restyle's palette enum names the seven palettes, mono and tonal, and
  * `original` restores a maker's cloth (+216 -> +537). "How to work" says a fitted piece is styled to the
  * look unless a colour is asked; the browse line, the offcuts, bands and fitNow lines lose a few words
  * to pay for it (other instruction words +290 -> +275).
@@ -130,7 +130,7 @@ const LEDGER = [
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -209],
   ["change_outfit description and new preset ids", 34],
-  ["set_cloth: fabric and colour per face, or whole outfit palette", 537],
+  ["restyle: fabric and colour per face, or whole outfit palette", 537],
   ["set_preview lookbook and page", 235],
   ["set_measurements: a size and shape in the visitor's words", 97],
   ["start_design", 650],
@@ -500,11 +500,11 @@ class AgentifiedSiteTest {
     assert.ok(instructions.includes("The Remnant Room's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
     assert.ok(!/website_(set_preview|change_outfit)/.test(instructions), "How to work names no website_* tools: another site's agent may not have them.");
     // the request carries the cloth the visitor chose: metres, fabric and colour ids, as the shop's add_to_basket takes them (§11)
-    assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres and ids (perFace)"));
+    assert.ok(instructions.includes("Ask remnant_room for deadstock with the state's metres and ids (perFace)"));
     // every fabric and colour, on request when not stocked or none left, never a fake order (§11)
     assert.ok(instructions.includes("Any piece, either face, can be in any Remnant Room fabric and colour (pageFacts.fabrics); one not in stock is on request: say so, never order it."));
     assert.ok(instructions.includes("never push a sale, urgency or extra pieces"));
-    for (const option of ["get_studio_state.browse", "change_outfit try", "set_cloth.palette"]) {
+    for (const option of ["get_studio_state.browse", "change_outfit try", "restyle.palette"]) {
       assert.ok(instructions.includes(option), `Missing fitting option in the studio instructions: ${option}`);
     }
     // What the studio cannot do.
@@ -638,7 +638,7 @@ class AgentifiedSiteTest {
    * The design tools: start_design and draft_pattern are reads with long timeouts (a vision
    * call; a 6 MB download after consent, critique 18), make_design is a write. Each fits its
    * cap; make_design takes the design as one JSON string (critique 1). change_outfit offers
-   * the new looks and the legacy ids and points new designs to make_design; set_cloth offers
+   * the new looks and the legacy ids and points new designs to make_design; restyle offers
    * the design palette; set_preview opens the Lookbook.
    */
   static async testDesignTools() {
@@ -675,9 +675,9 @@ class AgentifiedSiteTest {
     assert.deepEqual(presetEnum.slice(0, 6), ["tee-mini", "midi-dress", "evening", "trousers", "jumpsuit", "bermudas"]);
     assert.deepEqual(presetEnum.slice(6), App.page.presets.filter((p) => p.legacy).map((p) => p.id));
     for (const id of ["orbit", "comet", "pleat-static", "meridian", "half-moon", "fault-line"]) assert.ok(!presetEnum.includes(id), `change_outfit still offers ${id}`);
-    // set_cloth: each face a studio colour or a Remnant Room fabric and colour (§11); the words go to
+    // restyle: each face a studio colour or a Remnant Room fabric and colour (§11); the words go to
     // the site, which reads them and refuses what the shop does not stock, so they are plain strings
-    const cloth = byName.get("set_cloth").inputSchema.properties;
+    const cloth = byName.get("restyle").inputSchema.properties;
     assert.deepEqual(cloth.palette.enum, ["sunset","espresso","cherry","caramel","sorbet","butter","rosewood","mono","tonal"]);
     assert.equal(cloth.original.type, "boolean");
     for (const side of ["side1", "side2"]) {
@@ -685,8 +685,8 @@ class AgentifiedSiteTest {
       assert.deepEqual(cloth[side].properties.fabric, {type: "string", maxLength: 40});
     }
     assert.deepEqual(Object.keys(cloth.side1.properties), ["print", "fabric", "colour"]);
-    assert.ok(byName.get("set_cloth").description.includes(`a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics`));
-    assert.match(byName.get("set_cloth").description, /Orders nothing\.$/);
+    assert.ok(byName.get("restyle").description.includes(`a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics`));
+    assert.match(byName.get("restyle").description, /Orders nothing\.$/);
     assert.equal(COLOUR_IDS.length, 11);
     // change_outfit adds only the studio's own pieces: the designer fields went with the partners
     assert.ok(!("designer" in change.inputSchema.properties) && !("pieceId" in change.inputSchema.properties));
@@ -796,7 +796,7 @@ class AgentifiedSiteTest {
       "estimate_outfit no longer page-registered": tool("estimate_outfit"),
       "get_studio_state description": tool("get_studio_state"),
       "change_outfit description and new preset ids": tool("change_outfit"),
-      "set_cloth: fabric and colour per face, or whole outfit palette": tool("set_cloth"),
+      "restyle: fabric and colour per face, or whole outfit palette": tool("restyle"),
       "set_preview lookbook and page": tool("set_preview"),
       "set_measurements: a size and shape in the visitor's words": tool("set_measurements"),
       "start_design": tool("start_design"),
@@ -871,7 +871,7 @@ class AgentifiedSiteTest {
     // The retired designers' links are gone; the shop's is the one partner link.
     assert.ok(!("collective" in state.pageFacts));
     assert.ok(!("collective" in state));
-    // the fabrics any piece can be made in, by id, as set_cloth and the shop's add_to_basket take them
+    // the fabrics any piece can be made in, by id, as restyle and the shop's add_to_basket take them
     assert.equal(state.pageFacts.fabrics.length, FABRIC_OPTIONS.length);
     assert.ok(state.pageFacts.fabrics.includes("cotton-poplin: white, navy, mustard, sage, coral (on request)"));
     // The pattern shop link is not set, so the agent has none to give.
@@ -1117,13 +1117,13 @@ class AgentifiedSiteTest {
   }
 
   /**
-   * set_cloth changes the studio's cloth or one piece's, set_fabric the width and one-way
+   * restyle changes the studio's cloth or one piece's, set_fabric the width and one-way
    * print, and set_preview the shot, movement and body change with each piece's fit. A piece's
    * face turns with change_outfit reverse, so set_preview has no whole-outfit face.
    */
   static async testClothFabricPreview() {
     AgentifiedSiteTest.resetToCargoSet();
-    const cloth = await AgentifiedSiteTest.caller("set_cloth");
+    const cloth = await AgentifiedSiteTest.caller("restyle");
     const fabric = await AgentifiedSiteTest.caller("set_fabric");
     const preview = await AgentifiedSiteTest.caller("set_preview");
     let r = (await cloth({side1: {print: "flow", colour: "lilac"}, side2: {colour: "gunmetal"}})).result;
@@ -1169,7 +1169,7 @@ class AgentifiedSiteTest {
   }
 
   /**
-   * The assistant path of §11 (every fabric and colour on request): set_cloth takes a Remnant Room
+   * The assistant path of §11 (every fabric and colour on request): restyle takes a Remnant Room
    * fabric and colour per face, in ids or in the visitor's words ("make the bell sleeves in rust
    * viscose", "Camel wide legs", "the skirt in indigo denim"), through App.page.setCloth. A colour
    * with none left is set and named on request. A fabric or colour the shop does not stock is refused
@@ -1180,7 +1180,7 @@ class AgentifiedSiteTest {
   static async testClothFabricAndColour() {
     AgentifiedSiteTest.reset();
     const change = await AgentifiedSiteTest.caller("change_outfit");
-    const cloth = await AgentifiedSiteTest.caller("set_cloth");
+    const cloth = await AgentifiedSiteTest.caller("restyle");
     const index = (uid) => App.page.modules.findIndex((m) => m.uid === uid);
     // "make the bell sleeves in rust viscose": ids as pageFacts.fabrics lists them
     assert.equal((await change({do: "preset", preset: "bermudas"})).result.ok, true);
@@ -1444,7 +1444,7 @@ class AgentifiedSiteTest {
     assert.ok(room.instructions.includes("You cannot see the chat or ask the visitor."));
     assert.ok(room.instructions.includes("Never invent prices, availability, times, IDs, order numbers or statuses."));
     const front = loaded.network.getAgentSpec(loaded.network.findFrontMan());
-    assert.ok(front.instructions.includes("- Patterns and cloth: ask szugar_cutting_room; it cannot see this chat."));
+    assert.ok(front.instructions.includes("- Patterns and fabric: ask szugar_cutting_room; it cannot see this chat."));
     const registry = await AgentifiedSiteTest.registry();
     const model = new ScriptedModel([
       {tool: "szugar_cutting_room", arguments: {request: "How much of each cloth does the outfit on the page need?"}},
@@ -1518,8 +1518,8 @@ test("the state read has the shop's link and an honest privacy fact", Agentified
 test("reads leave the page as it was and estimate_outfit matches the page", AgentifiedSiteTest.testReadsLeaveThePageAsItWas);
 test("set_measurements and set_fit change the bands and refuse each rule", AgentifiedSiteTest.testMeasurementsAndFit);
 test("change_outfit adds, updates, removes and swaps pieces, and refuses each rule", AgentifiedSiteTest.testChangeOutfit);
-test("set_cloth, set_fabric and set_preview change cloth, metres, shot and body change", AgentifiedSiteTest.testClothFabricPreview);
-test("set_cloth takes any Remnant Room fabric and colour, refuses what is not stocked, and the order carries them", AgentifiedSiteTest.testClothFabricAndColour);
+test("restyle, set_fabric and set_preview change cloth, metres, shot and body change", AgentifiedSiteTest.testClothFabricPreview);
+test("restyle takes any Remnant Room fabric and colour, refuses what is not stocked, and the order carries them", AgentifiedSiteTest.testClothFabricAndColour);
 test("no irreversible action, no dialog words, and an honest greeting", AgentifiedSiteTest.testNoDialogsAndAnHonestGreeting);
 test("the page has no template text left and says where the chat goes", AgentifiedSiteTest.testAssistantSectionIsFilledIn);
 test("a partner's action and the page's own actions get the runtime's dialog", AgentifiedSiteTest.testPartnerActionGetsRuntimeDialog);

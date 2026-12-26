@@ -431,8 +431,8 @@ export function draftSkirtBase(input) {
       const nP = 2 * (pleatCount.front + pleatCount.back);
       if (nP) {
         notes.push(PL.style === 'box'
-          ? `${nP} box pleats, ${fmt(PL.depthCm)} cm deep (${fmt(pleatIntake)} cm of cloth each), let in between the darts: on each pleat bring the two fold lines to the centre line on the inside and press. Seen from side 2 they are inverted pleats, so the skirt reads differently on each face.`
-          : `${nP} knife pleats, ${fmt(PL.depthCm)} cm deep (${fmt(pleatIntake)} cm of cloth each), let in between the darts, all facing towards the side seams: bring each fold line to its placement line ('to') and press.`,
+          ? `${nP} box pleats, ${fmt(PL.depthCm)} cm deep (${fmt(pleatIntake)} cm of fabric each), let in between the darts: on each pleat bring the two fold lines to the centre line on the inside and press. Seen from side 2 they are inverted pleats, so the skirt reads differently on each face.`
+          : `${nP} knife pleats, ${fmt(PL.depthCm)} cm deep (${fmt(pleatIntake)} cm of fabric each), let in between the darts, all facing towards the side seams: bring each fold line to its placement line ('to') and press.`,
           `Sew the pleats closed through both layers from the waist down ${fmt(PL.stitchedCm)} cm (the short cross line), then press them below. Fold them closed along the join edge before the zip tape goes on: the join measures exactly ${fmt(J)} cm with the pleats closed, so every SZUGAR skirt length still zips on, and below the stitching the pleats open as you move.`);
         if (nP < 4 * Math.round(PL.count / 4)) warnings.push(`${nP} ${PL.style} pleats fit between the darts at this size, not ${PL.count}: each needs ${fmt((PL.style === 'box' ? 2 : 1) * PL.depthCm + B.pleatSpareCm)} cm of room.`);
       } else warnings.push(`No ${PL.style} pleats fit between the darts at this size; the base is drafted plain.`);
@@ -1016,7 +1016,7 @@ function draftDesignedLength(P, input) {
     straight: `Straight: the hem is ${fmt(hemCirc)} cm, the same as the join${g > 1 ? ' gathered' : ''}.`,
     'a-line': `A-line: slash-and-spread to a circle segment, the hem opening to ${fmt(hemCirc)} cm.`,
     flared: `Flared: slash-and-spread to a circle segment, the hem opening to ${fmt(hemCirc)} cm; CF and CB are seams. Let the panels hang for a day before levelling the hem — the bias drops.`,
-    circle: `Circle skirt, ${fmt(sk.suns, 2)} of a full circle: the top is an arc of radius ${fmt(Math.abs(1 / kappa) / (2 * Math.PI) * 2 * Math.PI, 1)} cm and the hem opens to ${fmt(hemCirc)} cm${gores ? '; each half is cut as two gores so every piece fits the cloth' : ''}. Hang it for a day before levelling the hem.`,
+    circle: `Circle skirt, ${fmt(sk.suns, 2)} of a full circle: the top is an arc of radius ${fmt(Math.abs(1 / kappa) / (2 * Math.PI) * 2 * Math.PI, 1)} cm and the hem opens to ${fmt(hemCirc)} cm${gores ? '; each half is cut as two gores so every piece fits the fabric' : ''}. Hang it for a day before levelling the hem.`,
     godet: godets ? `Godet skirt: straight panels with ${godets.count} godets, each a ${fmt(godets.widthCm)} cm wide fan set ${fmt(godets.depthCm)} cm up into a slit (or an opened seam) from the hem, evenly round the body from CF; the hem opens to ${fmt(hemNominal)} cm. Stitch each side of the godet to its slit edge, pivoting at the point.` : '',
   }[shape];
   notes.unshift(
@@ -1045,7 +1045,7 @@ function draftDesignedLength(P, input) {
         ? `It ties: one tie at the flap's free corner, one at the left side seam; tie them at the left hip over the flap.`
         : `It fastens with two snaps inside the flap (half-way along it and at its free corner) onto their partners on the layer underneath, and a ${fmt(D.ringTab.ringCm)} cm ring on a bagged tab at the free corner, which carries the corner snap.`,
       wrap.showReverse ? `The free edge is folded back ${fmt(D.wrapTurnBackCm)} cm to the outside along the fold line and edge-stitched at the top, so side 2 shows in a band down the overlap edge.` : 'The flap edge is a plain bagged edge.',
-      `The grain runs round the body (the piece is cut railroaded), so the one-piece wrap fits the cloth width; use fabrics as stable crosswise as lengthwise, and cut side 2 the same way.`,
+      `The grain runs round the body (the piece is cut railroaded), so the one-piece wrap fits the fabric width; use fabrics as stable crosswise as lengthwise, and cut side 2 the same way.`,
     );
     if (wrap.side === 'left') notes.push(`A left-over-right front wrap would open on the right, but the SZUGAR join zip starts at the left side seam, so the flap can only lie over the left front: the pattern is that wrap, and the left-over-right wrap is a 3D concept for now.`);
   }

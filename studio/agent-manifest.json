@@ -5,7 +5,7 @@
       "name": "szugar_studio",
       "front_man": "szugar_studio_assistant",
       "hocon": "./szugar_studio.network.json",
-      "description": "Ask me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each cloth to buy, or to ask The Remnant Room for deadstock cloth.",
+      "description": "Ask me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each fabric to buy, or to ask The Remnant Room for deadstock fabric.",
       "tags": [
         "agentified-website"
       ],
@@ -15,7 +15,7 @@
         "Show me three different directions for an evening top with sculptural sleeves.",
         "If I gained 6 cm, would this outfit still fit? Which adjusters would change?",
         "Zip bell sleeves onto my crew top, then make them in rust viscose.",
-        "How many metres of each cloth do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
+        "How many metres of each fabric do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
         "Can you sew this outfit and post it to me?"
       ]
     }
@@ -83,7 +83,7 @@
       "set_measurements",
       "set_fit",
       "change_outfit",
-      "set_cloth",
+      "restyle",
       "set_fabric",
       "set_preview"
     ]

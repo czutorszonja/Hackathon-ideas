@@ -97,7 +97,7 @@ export class SiteActions {
   static readStateAction(pg = APP_PAGE) {
     return {
       name: "get_studio_state",
-      description: "Read fit, outfit, cloth, photos, facts and links. Search with browse. 'Skirt panels' and 'trouser legs' keep the base. Changes nothing.",
+      description: "Read fit, outfit, fabric, photos, facts and links. Search with browse. 'Skirt panels' and 'trouser legs' keep the base. Changes nothing.",
       effect: "read",
       inputSchema: { type: "object", properties: { browse: {type:"string", maxLength:500} }, additionalProperties: false },
       execute: (args) => typeof args?.browse === "string" ? browse(pg(), args.browse) : pg().getState(),
@@ -288,8 +288,8 @@ export class SiteActions {
     const word = { type: "string", maxLength: 40 };
     const face = (extra) => ({ type: "object", additionalProperties: false, properties: { ...extra, fabric: word, colour: word } });
     return {
-      name: "set_cloth",
-      description: `Change cloth only when the visitor asks. Index for one, omit for all. Palette alone styles the whole look (${PALETTES.map((p) => `${p.id} ${p.kind}`).join(", ")}; mono one colour; tonal shades of one). original with index: the maker's own cloth back on that piece. Reset undoes. Face: a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics. onRequest: none in stock. Orders nothing.`,
+      name: "restyle",
+      description: `Change fabric only when the visitor asks. Index for one, omit for all. Palette alone styles the whole look (${PALETTES.map((p) => `${p.id} ${p.kind}`).join(", ")}; mono one colour; tonal shades of one). original with index: the maker's own fabric back on that piece. Reset undoes. Face: a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics. onRequest: none in stock. Orders nothing.`,
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false,
@@ -332,7 +332,7 @@ export class SiteActions {
   }
 
   /**
-   * set_cloth's faces as the page takes them (App.page.setCloth): ids as written, or the visitor's
+   * restyle's faces as the page takes them (App.page.setCloth): ids as written, or the visitor's
    * words ("Camel", "rust viscose", "light wash") read as one studio colour or one Remnant Room
    * fabric and colour. A fabric or colour the shop does not stock is refused here, honestly: it can
    * be asked for at the shop (on request), and nothing is changed or ordered. A colour that several

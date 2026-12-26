@@ -106,7 +106,7 @@ export const LEVELLED = Object.freeze({
   // the point goes: a curved hem, a shirt tail lower behind, the same on both sides
   sirocco: { was: "a point off centre, one side dipping lower", now: "a curved hem, a little lower at the back, the same on both sides",
     parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.hem = { shape: "curve", backCm: 12 }; return c; }),
-    description: "A rust skirt with a curved hem, a little lower at the back. Light cloth and deep folds, so it moves when you do.",
+    description: "A rust skirt with a curved hem, a little lower at the back. Light fabric and deep folds, so it moves when you do.",
     tags: "rust pointed terracotta burnt orange handkerchief midi flowing boho festival earthy" },
   wake: { was: "a high-low hem, short in front and sweeping low behind", now: "a level hem with its fullness kept at the back",
     parts: (parts) => recut(parts, "skirt-length", (c) => { c.hem = { shape: "level" }; return c; }),

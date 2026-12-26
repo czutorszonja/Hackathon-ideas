@@ -382,7 +382,7 @@ function setupMakers() {
     ["stylist", "drape", "The stylist adds the sleeves."],
     ["stylist", "swatch", "The stylist checks the colour."],
     ["stylist", "cutter", "The stylist calls the cutting room."],
-    ["cutter", "measure", "The cutter measures the cloth."],
+    ["cutter", "measure", "The cutter measures the fabric."],
     ["cutter", "cut", "The cutter lays out the pattern."],
     ["cutter", "shop", "The cutter asks the shop about fabric."],
     ["shop", "browse", "The shopkeeper checks the fabric rolls."],

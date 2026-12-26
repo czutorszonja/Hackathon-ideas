@@ -6,7 +6,7 @@ fabric is rescued end-of-roll or mill surplus with a (fictional) origin note, an
 each colour's metres are all there is of that lot. A colour with less than the smallest cut
 left is **on request**: its card, `check_stock` and the bag say so and point to the shop, and
 it never goes in a bag. The grid opens on
-the cloth of the SZUGAR capsule (12 reversible pieces that make 47 garments, in the Studio):
+the fabric of the SZUGAR capsule (12 reversible pieces that make 47 garments, in the Studio):
 matte wool crepe in Ink, Pearl and Camel, and an Oxblood crepe remnant for the waistcoat's
 reverse, in the same colours and hexes as the Studio's pieces. Each of those cards says what it cuts ("0.9 m:
 one crew top"), from `CAPSULE_CUTS` in `js/catalog.js`: the metres per face of every
@@ -69,7 +69,7 @@ codes, order tracking, sewing or alterations, and selling or drafting patterns.
 ## The offcut shelf
 
 `js/shelf.js` and `js/makes.js`: nine small things sewn from what a cut leaves over, one of each, in the same
-bag as the cloth. The Studio can offer the one a visitor made: `#shelf=scarf:cotton-velvet:emerald` puts it at
+bag as the fabric. The Studio can offer the one a visitor made: `#shelf=scarf:cotton-velvet:emerald` puts it at
 the top of the shelf in that browser, with no personal details. The pictures (`media/offcuts/`) come from the
 Studio's own 3D stage (`scripts/accessories/shoot.cjs`).
 

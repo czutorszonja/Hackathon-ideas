@@ -24,7 +24,7 @@ function clock() {
 
 test("site actions put the right robot to the right job", () => {
   assert.deepEqual(beatForTool("website_change_outfit"), { who: "stylist", act: "drape" });
-  assert.deepEqual(beatForTool("website_set_cloth"), { who: "stylist", act: "swatch" });
+  assert.deepEqual(beatForTool("website_restyle"), { who: "stylist", act: "swatch" });
   assert.deepEqual(beatForTool("website_draft_pattern"), { who: "cutter", act: "cut" });
   assert.deepEqual(beatForTool("website_estimate_outfit"), { who: "cutter", act: "measure" });
   assert.deepEqual(beatForTool("website_search_fabrics"), { who: "shop", act: "browse" });

@@ -1709,7 +1709,7 @@ function draftDesignedBodice(input) {
     const oneFace = inp.reversible === false;
     const edges = inp.faces && ['clean', 'contrast'].includes(inp.faces.edges) ? inp.faces.edges : null;
     const lap = !!(ds.body.waistLap && ds.body.length === 'waist');
-    if (oneFace) notes.push(`One face: cut every piece once in the face cloth and once in a lining; the lining is bagged to the face at every edge, so the bodice is worn one way out. Work the eyelets last. Seam allowance ${fmt(SA)} cm on every edge except a fold.`);
+    if (oneFace) notes.push(`One face: cut every piece once in the face fabric and once in a lining; the lining is bagged to the face at every edge, so the bodice is worn one way out. Work the eyelets last. Seam allowance ${fmt(SA)} cm on every edge except a fold.`);
     else notes.push(`Reversible make: sew the darts and shoulders in each layer separately, place the layers right sides together and bag out every edge, turn through a gap in the hem and close it. Work the eyelets last. Seam allowance ${fmt(SA)} cm on every edge except a fold.`);
     if (edges === 'clean') notes.push('Clean edges: the neckline and armholes are self-faced and rolled 2 mm to the inside, so no contrast strip shows on the outside.');
     else if (edges === 'contrast') notes.push('Contrast edges: the lining is rolled 2 mm to the outside along the neckline and armholes, so a fine line of the second face edges them.');

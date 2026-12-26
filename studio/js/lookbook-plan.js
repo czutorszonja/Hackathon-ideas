@@ -116,7 +116,7 @@ function detailShot(F, sideYaw, choice) {
     cutout: () => {
       const c = F.cutouts[0] || {};
       const y = c.at === 'waist-pair' ? REF.waistY + 4 : c.at === 'underbust' ? REF.bustY - 7 : c.at === 'back' ? REF.bustY : REF.bustY + 3;
-      return make('cutout', 'Cut-out', 'The cut-out opens the cloth where the body turns; its edge shows the reverse face.',
+      return make('cutout', 'Cut-out', 'The cut-out opens the fabric where the body turns; its edge shows the reverse face.',
         { yawDeg: c.at === 'back' ? 180 : yawS(15), framing: framing('crop', { yTopCm: y + 16, yBottomCm: y - 14, halfWidthCm: 20 }) });
     },
     hem: () => {
@@ -155,7 +155,7 @@ function movementShot(F, choice) {
   let motion = { walk: 'walk', sway: 'sway', turn: 'turn' }[choice];
   if (!motion) motion = F.slits.length || F.pleats || F.wrap ? 'walk' : F.fluid ? 'sway' : 'turn';
   const label = { walk: 'Walking', sway: 'Moving', turn: 'Turning' }[motion];
-  const caption = { walk: 'Eight steps of a walk: how the cloth moves with the leg.', sway: 'The fluid cloth swings and settles.', turn: 'A full turn: front, side, back and the other side.' }[motion];
+  const caption = { walk: 'Eight steps of a walk: how the fabric moves with the leg.', sway: 'The fluid fabric swings and settles.', turn: 'A full turn: front, side, back and the other side.' }[motion];
   return { id: 'movement', label, caption, yawDeg: motion === 'turn' ? 0 : 20, framing: framing('full'), light: 'studio', motion, phase: 0, frames: MOVEMENT_FRAMES };
 }
 

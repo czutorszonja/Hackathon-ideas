@@ -133,7 +133,7 @@ test("the script never calls a tool the agent was not given", () => {
 });
 
 test("the shop searches its deadstock for the cloth the studio names", () => {
-  const step = scriptedStep({ messages: [{ role: "user", content: "Do you have this deadstock cloth: 0.8 m wool-crepe pearl" }], tools: SHOP });
+  const step = scriptedStep({ messages: [{ role: "user", content: "Do you have this deadstock fabric: 0.8 m wool-crepe pearl" }], tools: SHOP });
   const c = step.toolCalls[0].function;
   assert.equal(c.name, "website_search_fabrics");
   const args = JSON.parse(c.arguments);
@@ -146,8 +146,8 @@ test("the cloth goes in the shop's bag: asked for by the front agent, one confir
   const turn = (id, name, content) => [{ role: "assistant", tool_calls: [{ id, function: { name } }] }, { role: "tool", tool_call_id: id, content }];
   const stock = [{ role: "user", content: "does The Remnant Room have the cloth?" }, { role: "assistant", content: "The Remnant Room says: yes" }];
   const wants = (before, content) => scriptedStep({ tools: FRONT, messages: [...before, { role: "user", content }, ...turn("s", "website_get_studio_state", receipt("get_studio_state", { ...STATE, fabric }))] });
-  const all = "Please add this deadstock cloth to my bag: 0.7 m wool-crepe ink, 0.6 m wool-crepe camel, 0.6 m wool-crepe pearl";
-  for (const [before, words] of [[stock, "Please order it"], [stock, "buy the cloth"], [[], "add it to my bag"], [[], "put these in my basket"]]) {
+  const all = "Please add this deadstock fabric to my bag: 0.7 m wool-crepe ink, 0.6 m wool-crepe camel, 0.6 m wool-crepe pearl";
+  for (const [before, words] of [[stock, "Please order it"], [stock, "buy the cloth"], [stock, "buy the fabric"], [[], "add it to my bag"], [[], "put these in my basket"]]) {
     const c = wants(before, words).toolCalls[0].function;
     assert.equal(c.name, "remnant_room", words);
     assert.equal(JSON.parse(c.arguments).request, all, words);
@@ -161,13 +161,15 @@ test("the cloth goes in the shop's bag: asked for by the front agent, one confir
   const added = (metres, colourName, subtotal) => receipt("add_to_basket", { ok: true, addedToBasket: true, added: { metres, fabricName: "Wool crepe", colourName, price: "£19.60" }, basket: { lineCount: 1, subtotal }, shopUrl: "https://shop.test/#basket=x" });
   const shop = (...results) => scriptedStep({ tools: BAG, messages: [{ role: "user", content: all }, ...results.flatMap((r, i) => turn(`b${i}`, "website_add_to_basket", r))] });
   assert.deepEqual(JSON.parse(shop().toolCalls[0].function.arguments), { fabricId: "wool-crepe", colourId: "ink", metres: 0.7 });
+  // a page opened before the wording changed still says cloth
+  assert.equal(scriptedStep({ tools: BAG, messages: [{ role: "user", content: all.replace("fabric", "cloth") }] }).toolCalls[0].function.name, "website_add_to_basket");
   assert.deepEqual(JSON.parse(shop(added(0.7, "Ink", "£19.60")).toolCalls[0].function.arguments), { fabricId: "wool-crepe", colourId: "camel", metres: 0.6 });
   const done = shop(added(0.7, "Ink", "£19.60"), added(0.6, "Camel", "£36.40"), added(0.6, "Pearl", "£53.20")).content;
   assert.match(done, /comes to £53\.20\. Nothing is ordered or paid: .*\(https:\/\/shop\.test\/\)/);
   // a cancelled window ends it: no more windows, and the answer says so
   const stopped = shop(added(0.7, "Ink", "£19.60"), receipt("add_to_basket", { ok: false, reason: "The visitor cancelled in the shop's window. Nothing was added." }));
   assert.ok(!stopped.toolCalls);
-  assert.match(stopped.content, /so the other cloth was not added/);
+  assert.match(stopped.content, /so the other fabric was not added/);
 });
 
 test("the step is an OpenAI event stream ending in [DONE]", () => {

@@ -63,6 +63,48 @@ test("no line of the copy deck's Before column is left on a page or in the Studi
   }
 });
 
+/** The quoted text in a script: the strings and template parts, without comments, patterns and code. */
+function quoted(src) {
+  const out = [], braces = []; // braces: how deep each open ${ } of a template is
+  let i = 0, last = "";
+  const template = () => { let t = ""; for (; i < src.length; i++) { if (src[i] === "\\") { t += src[i + 1]; i++; } else if (src[i] === "`") { i++; last = "x"; break; } else if (src.startsWith("${", i)) { i += 2; braces.push(0); last = "("; break; } else t += src[i]; } out.push(t); };
+  while (i < src.length) {
+    const c = src[i];
+    if (src.startsWith("//", i)) i = (src.indexOf("\n", i) + 1 || src.length + 1) - 1;
+    else if (src.startsWith("/*", i)) i = src.indexOf("*/", i) + 2;
+    else if (c === '"' || c === "'") { let t = ""; for (i++; src[i] !== c; i++) { if (src[i] === "\\") i++; t += src[i]; } i++; out.push(t); last = "x"; }
+    else if (c === "`") { i++; template(); }
+    else if (c === "/" && (/[(,=:[!&|?{};+\n>]/.test(last) || !last || /\b(?:return|typeof|case)\s*$/.test(src.slice(Math.max(0, i - 8), i)))) { let set = false; for (i++; src[i] !== "/" || set; i++) { if (src[i] === "\\") i++; else if (src[i] === "[") set = true; else if (src[i] === "]") set = false; } i++; last = "x"; }
+    else if (c === "{" && braces.length) { braces[braces.length - 1]++; last = c; i++; }
+    else if (c === "}" && braces.length && braces[braces.length - 1]-- === 0) { braces.pop(); i++; template(); }
+    else { if (!/\s/.test(c)) last = c; i++; }
+  }
+  return out;
+}
+
+test("both sites say fabric, never cloth (the founder, 26 Dec 2026: in British English a cloth wipes up the milk)", async () => {
+  const CLOTH = /(?<![\w#.\/-])cloths?(?![\w=\/-])/i;
+  for (const rel of await pages()) {
+    const html = await read(rel);
+    assert.doesNotMatch(visibleText(html), CLOTH, rel);
+    for (const [, words] of html.matchAll(/\b(?:aria-label|title|alt|placeholder|content)="([^"]*)"/g)) assert.doesNotMatch(words, CLOTH, rel);
+  }
+  for (const rel of ["studio/agent-manifest.json", "fabric-shop/agent-manifest.json", "studio/szugar_studio.hocon", "fabric-shop/remnant_room.hocon", "studio/skills/topics.json", "scripts/demo/steps.mjs", "docs/DEVPOST-FORM.md"]) assert.doesNotMatch(await read(rel), CLOTH, rel);
+  // the starter kit shows the actions by their own names ("Actions: ... restyle"), so no action is called cloth
+  for (const rel of ["studio/szugar_studio.network.json", "fabric-shop/remnant_room.network.json"]) assert.doesNotMatch(await read(rel), /website_\w*cloth/, rel);
+  const scripts = async (dir) => (await readdir(path.join(ROOT, dir), { recursive: true })).filter((f) => /\.m?js$/.test(f)).map((f) => `${dir}/${f}`);
+  const files = [...await scripts("studio/js"), ...await scripts("studio/fallback"), ...await scripts("fabric-shop/js"), "studio/site.js", "studio/site-actions.js", "studio/bridge/bridge-actions.js", "fabric-shop/site.js", "fabric-shop/site-actions.js"];
+  let read1 = 0;
+  for (const rel of files) for (const words of quoted(await read(rel))) {
+    if (!/\s/.test(words.trim())) continue; // a name in the code
+    read1++;
+    // kept: the words the chat understands, and the name of the state's field, which tells the agent to say fabric
+    if (/^poppy happy|\bknee-length full-length\b/.test(words)) continue;
+    assert.doesNotMatch(words.replace(/<svg class="[^"]*/g, "").replace("carries cloth (say fabric to visitors)", ""), CLOTH, rel);
+  }
+  assert.ok(read1 > 2000, `${read1} sentences read`);
+});
+
 test("no bare More, Less or Learn more link or hint: links and disclosures are named by what they open", async () => {
   for (const rel of await pages()) {
     const html = await read(rel);

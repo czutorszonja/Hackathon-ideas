@@ -23,7 +23,7 @@ function sample(wear) {
 
 function ask(page,content) {
   const api=SiteActions.tools(page);
-  const tools=["get_studio_state","set_cloth","change_outfit"].map(name=>({type:"function",function:{name:"website_"+name}}));
+  const tools=["get_studio_state","restyle","change_outfit"].map(name=>({type:"function",function:{name:"website_"+name}}));
   const messages=[{role:"user",content}];
   for (let i=0;i<8;i++) {
     const step=scriptedStep({messages,tools});
@@ -43,7 +43,7 @@ test("a style brief can cross labels, match a single garment type and flag unava
   assert.deepEqual(find("wide trousers"), ["halo","tide","folio","gantry","ray","orchard"]);
   assert.deepEqual(find("Nocturne Lane"), ["vesper","aria"]);
   assert.deepEqual(find("unobtainium"), []);
-  assert.match(matchBrief("silver fringe").note, /no metallic cloth.*separate trim/);
+  assert.match(matchBrief("silver fringe").note, /no metallic fabric.*separate trim/);
 });
 
 test("all 60 additions carry a unique cut and an individual photograph on a local plate", () => {
@@ -408,7 +408,7 @@ test("the assistant styles a whole fitting, including the next caps and zip-on p
   assert.deepEqual(colours(),Array(4).fill("cherry"));
   ask(page,"Make the mini sleeves pink");
   assert.equal(colours()[page.modules.findIndex(m=>m.kind==="sleeve")],"hot-pink");
-  const tool=SiteActions.tools(page).set_cloth;
+  const tool=SiteActions.tools(page).restyle;
   assert.equal(tool.execute({palette:"sunset",index:1}).ok,false);
   assert.equal(tool.execute({palette:"missing"}).ok,false);
 });

@@ -1393,7 +1393,7 @@ function pieceVisible(kind, x, y) {
   const da = design3d(kind, ca, {}, x.drape), db = design3d(kind, cb, {}, y.drape);
   const lab = KIND_LABEL[kind];
   const dra = DRAPES.includes(x.drape) ? x.drape : 'medium', drb = DRAPES.includes(y.drape) ? y.drape : 'medium';
-  if ((dra === 'crisp' && drb === 'fluid') || (dra === 'fluid' && drb === 'crisp')) out.push(`${lab} cloth crisp against fluid`);
+  if ((dra === 'crisp' && drb === 'fluid') || (dra === 'fluid' && drb === 'crisp')) out.push(`${lab} fabric crisp against fluid`);
   if (kind === 'bodice') {
     if (Math.abs(da.lengthCm - db.lengthCm) >= VISIBLE.cm) out.push(`${lab} length`);
     if (Math.abs(da.ease.waistCm - db.ease.waistCm) >= VISIBLE.ease) out.push(`${lab} fit`);
@@ -1450,7 +1450,7 @@ export function visibleDifferences(a, b) {
   return out;
 }
 
-export const VISIBLE_RULE = 'a different set of pieces, silhouette, length class, neckline outline, shoulder line or sleeve count; 6 cm or more of hem or length; 0.2 or more of flare or ring volume; or crisp against fluid cloth';
+export const VISIBLE_RULE = 'a different set of pieces, silhouette, length class, neckline outline, shoulder line or sleeve count; 6 cm or more of hem or length; 0.2 or more of flare or ring volume; or crisp against fluid fabric';
 
 // ---------------------------------------------------------------------------
 // validateOptions (3.6): alternatives must differ in cut, volume, proportion or drape.
