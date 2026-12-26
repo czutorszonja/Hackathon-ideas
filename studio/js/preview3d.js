@@ -3569,7 +3569,7 @@ export function createPreview(container, opts = {}) {
   /**
    * The marketplace's photograph (apart.js): a design on the mannequin, with what zips off coming off.
    * drafts: the whole look it is drafted in (a leg needs its shorts, a sleeve its top); uids: the design's
-   * own pieces, in order; what it zips onto, when that is not part of it, is dimmed inside a dashed line (apart.js ghost).
+   * own pieces, in order; what it zips onto, when that is not part of it, is dimmed, under a grid and inside a dashed line (apart.js ghost).
    * A design with a length or legs is shown twice, side by side: zipped on, and taken off.
    * Gives {url, marks: [[x, y]], cut}: where each piece's number goes beside it, and the height between two pieces
    * (all 0 to 1), or null.

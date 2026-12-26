@@ -43,7 +43,10 @@ open yet.
 
 - `apart.js GHOST`: the top, shorts or skirt a design zips onto is drawn as real cloth in the design's own colour,
   then 54% of it is turned to a warm taupe grey and 13% of the figure shows through (a cooler grey made
-  ivory and white look plain grey). Its dashed line is a darker tone of the same colour. No mesh.
+  ivory and white look plain grey). Its dashed line is a darker tone of the same colour.
+- Founder, 26 December: "less like a continuous fabric color... that gridded thing looks like a pattern cutting paper".
+  Pale squares lie over the dimmed colour, equally clear on ivory and on black (`lift`: a line is always about 52
+  steps lighter than what it is on). The piece for sale never has them.
 - On a phone the picture fills its card, and the maker's label and the dots hang over its lower edge, clear of the
   hems.
 - The pictures drawn live (another cloth, "Shown on" my own size) use the same code. 24 designs have such a piece:

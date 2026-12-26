@@ -413,18 +413,20 @@ test("the assistant styles a whole fitting, including the next caps and zip-on p
   assert.equal(tool.execute({palette:"missing"}).ok,false);
 });
 
-test("what is not for sale looks locked: the colour of the piece for sale, greyed, with a little of the figure behind it", () => {
-  // a picture of 80 by 80: linen (the figure), the garment not for sale in the middle, the piece for sale under it
-  const N = 80, linen = [205, 186, 155], spread = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b), far = (a, b) => Math.hypot(...a.map((v, c) => v - b[c]));
-  const part = (y, x) => (x < 20 || x >= 60 || y < 16 ? 0 : y < 48 ? 1 : y < 72 ? 2 : 0);
+test("what is not for sale looks locked: the colour of the piece for sale, greyed, with a little of the figure behind it, under the squares of cutting paper", () => {
+  // a picture of 176 by 176 (its squares are 4 px): linen (the figure), the garment not for sale in the middle, the piece for sale under it
+  const N = 176, linen = [205, 186, 155], spread = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b), far = (a, b) => Math.hypot(...a.map((v, c) => v - b[c]));
+  const part = (y, x) => (x < 44 || x >= 132 || y < 35 ? 0 : y < 105 ? 1 : y < 158 ? 2 : 0), light = (c) => (c[0] + c[1] + c[2]) / 3;
   for (const [name, dye] of Object.entries({ plum: [105, 40, 90], mustard: [225, 160, 25], red: [205, 20, 40], ivory: [240, 232, 214], black: [28, 25, 24], ice: [205, 232, 238] })) {
     const pic = new Uint8ClampedArray(4 * N * N), where = new Uint8ClampedArray(4 * N * N), behind = new Uint8ClampedArray(4 * N * N), lines = [];
     for (let i = 0; i < N * N; i++) { const at = part(Math.floor(i / N), i % N); pic.set([...(at ? dye : linen), 255], 4 * i); behind.set([...linen, 255], 4 * i); where.set(at === 1 ? [255, 255, 255, 255] : at === 2 ? [255, 0, 0, 255] : [0, 0, 0, 255], 4 * i); }
     const g = new Proxy({ getImageData: () => ({ data: pic }), putImageData() {}, stroke() { lines.push(this.strokeStyle); } }, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
     ghost(g, 0, N, N, where, behind, N);
-    const px = (x, y) => [...pic.slice(4 * (y * N + x), 4 * (y * N + x) + 3)], locked = px(40, 30);
-    assert.deepEqual(px(40, 60), dye, `${name}: the piece for sale keeps its colour`);
-    assert.deepEqual(px(5, 30), linen, `${name}: the figure keeps its own`);
+    const px = (x, y) => [...pic.slice(4 * (y * N + x), 4 * (y * N + x) + 3)], locked = px(90, 66);
+    for (const x of [88, 90]) assert.deepEqual(px(x, 132), dye, `${name}: the piece for sale keeps its colour, with no squares on it`);
+    for (const x of [8, 10]) assert.deepEqual(px(x, 66), linen, `${name}: the figure keeps its own`);
+    for (const [x, y] of [[88, 66], [92, 66], [90, 64], [90, 68]]) assert.ok(light(px(x, y)) > light(locked) + 20, `${name}: the squares show on it (${px(x, y)} on ${locked})`);
+    assert.deepEqual(px(94, 70), locked, `${name}: and between the lines it is one colour`);
     assert.ok(far(locked, dye) > 40, `${name}: never taken for the piece for sale (${locked})`);
     assert.ok(far(locked, linen) > 25, `${name}: seen against the figure (${locked})`);
     if (spread(dye) > 60) assert.ok(spread(locked) > 25 && spread(locked) < 0.7 * spread(dye) && locked.indexOf(Math.max(...locked)) === dye.indexOf(Math.max(...dye)), `${name}: still that colour, but greyed (${locked})`);

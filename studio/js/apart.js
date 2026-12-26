@@ -10,16 +10,20 @@ export const CLEAR = 9;
 export const PAPER = "#f6ecdc";
 /**
  * What the piece for sale is worn with is not for sale here, and shows it the way a game shows what is still locked: there,
- * in the colour of the piece for sale so the two belong together, but greyed and a little see-through, inside a dashed line.
+ * in the colour of the piece for sale so the two belong together, but greyed and a little see-through, under the pale squares
+ * of cutting paper (so it is never taken for cloth) and inside a dashed line. lift: how much lighter a line is than what it is on.
  * g: the picture's 2D context, with those clothes drawn in that colour; x0, w, h: the part of it; where: RGBA of the same view
  * with them white and the piece for sale red; behind: RGBA of the view without either; size: the whole picture's side in px.
  */
-export const GHOST = Object.freeze({ grey: [130, 113, 95], greyed: 0.54, cover: 0.87, line: 0.5 });
+export const GHOST = Object.freeze({ grey: [130, 113, 95], greyed: 0.54, cover: 0.87, line: 0.5, chalk: [252, 246, 233], square: 1 / 44, lift: 52 });
 export function ghost(g, x0, w, h, where, behind, size) {
-  const pic = g.getImageData(x0, 0, w, h), D = pic.data, tone = [0, 0, 0]; let seen = 0;
+  const pic = g.getImageData(x0, 0, w, h), D = pic.data, tone = [0, 0, 0], square = size * GHOST.square, half = size / 1300; let seen = 0;
+  const rule = (v) => Math.max(0, Math.min(1, half + 0.5 - Math.abs(v - square * Math.round(v / square))));
   for (let i = 0; i < D.length; i += 4) {
     const s = where[i + 1] / 255; if (!(s > 0.004)) continue;
-    for (let c = 0; c < 3; c++) { const cloth = D[i + c] + (GHOST.grey[c] - D[i + c]) * GHOST.greyed; D[i + c] += s * (behind[i + c] + (cloth - behind[i + c]) * GHOST.cover - D[i + c]); if (s > 0.99) { tone[c] += D[i + c]; seen += c ? 0 : 1; } }
+    const dim = [0, 1, 2].map((c) => { const cloth = D[i + c] + (GHOST.grey[c] - D[i + c]) * GHOST.greyed; return behind[i + c] + (cloth - behind[i + c]) * GHOST.cover; });
+    const p = i / 4, ruled = Math.max(rule(p % w), rule(Math.floor(p / w))) * Math.min(0.8, GHOST.lift / Math.max(1, GHOST.chalk[1] - (dim[0] + dim[1] + dim[2]) / 3));
+    for (let c = 0; c < 3; c++) { if (s > 0.99) { tone[c] += dim[c]; seen += c ? 0 : 1; } D[i + c] += s * (dim[c] + (GHOST.chalk[c] - dim[c]) * ruled - D[i + c]); }
   }
   g.putImageData(pic, x0, 0);
   g.save(); g.beginPath(); g.rect(x0, 0, w, h); g.clip();

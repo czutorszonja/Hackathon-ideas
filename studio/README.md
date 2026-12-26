@@ -45,7 +45,7 @@ There are 69 sample designs across 12 styles. The original nine and the ten in-h
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
 sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
 Every design has two photographs in `media/collective/`: on the mannequin, with what zips off coming off (`js/apart.js`;
-what is not for sale is dimmed, in the same colour, inside a dashed line),
+what is not for sale is dimmed, in the same colour, under a cutting-paper grid and inside a dashed line),
 and each piece on a hanger of its own (`js/hanger.js`), with the maker's finish (`js/decor.js`). A two-piece design is
 numbered and priced as piece 1, piece 2 or both. Each listing explains which prints, embroidery or trims to
 add separately after drafting. **Shown on** puts every picture on one size: each design was also photographed on
