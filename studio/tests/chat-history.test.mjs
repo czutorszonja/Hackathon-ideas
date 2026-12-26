@@ -268,8 +268,8 @@ test("pictures dropped into the chat stay in the browser; without a key the assi
   asked.length = 0;
   const still = readFileSync(path.join(STUDIO, "media/hero/stills/tee-mini-400.webp")).toString("base64");
   const drop = await page.evaluateHandle((b64) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], "mine.webp", { type: "image/webp" })); return d; }, still);
-  await page.dispatchEvent(".ws-stage", "dragover", { dataTransfer: drop });
-  assert.equal(await page.isVisible(".ask-drop"), true);
+  // looked at in the same moment: the hint hides 0.3 s after the last dragover, sooner than a busy computer answers
+  assert.equal(await page.evaluate((d) => { document.querySelector(".ws-stage").dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: d })); return document.querySelector(".ask-drop").checkVisibility(); }, drop), true);
   await page.dispatchEvent(".ws-stage", "drop", { dataTransfer: drop });
   await page.waitForFunction(() => document.querySelectorAll("#ask-tray img").length === 1);
   await page.click("#ns-send");
