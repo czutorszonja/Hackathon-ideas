@@ -20,6 +20,9 @@ import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './disp
 import { pieceByUid } from './capsule.js';
 import { gradeOf } from './grade.js';
 import { recipeFor, studioRecipe, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
+import { needlework, trims as sewnTrims } from './needlework.js';
+import { decorFor } from './decoration.js';
+import { Kit, lerp } from './decor-kit.js';
 import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
 import { WORN, buildAccessory, clothOfFaces, notionsFor } from './accessories.js';
@@ -1820,7 +1823,10 @@ export function createPreview(container, opts = {}) {
   /** A module's index among the drafts it was built from (its faces and uid are the draft's). */
   const draftIdx = (mod) => (Number.isInteger(mod && mod.draftIndex) ? mod.draftIndex : mod.index);
   const MATTE_SPEC = Object.freeze({ print: 'plain', colors: [MATTE_HEX], color: MATTE_HEX });
-  const trimShows = (om, m, lines = outline) => !lines && (om.decor.on || m.material === om.decor.clothMat);
+  /** What lies on a piece's cloth: a marketplace design's trims (om.decor) and the design's own embroidery and trims (om.work). */
+  const sewnOn = (om) => [om.decor, om.work].filter(Boolean);
+  const onCloths = (om) => sewnOn(om).flatMap((d) => d.meshes);
+  const trimShows = (d, m, lines = outline) => !lines && (d.on || m.material === d.clothMat);
   /** Point one module's materials at its faces (and its edge band at side 1, BUILD C1). */
   let selfLined = false;
   function applyModuleFaces(om, specOf = faceSpec, matte = false) {
@@ -1837,7 +1843,7 @@ export function createPreview(container, opts = {}) {
     // the matte view, it is the plain cut (with the parts made of its own cloth: waistband, caps, collar)
     const dec = om.decor && !matte && outer === 'side1' ? om.decor : null;
     applyFaces(om.front.userData.faceMat || om.front.material, so, si, dec);
-    if (om.decor) { if (om.decor.clothMat) applyFaces(om.decor.clothMat, so, so, dec && { recipe: dec.recipe }); om.decor.on = !!dec; for (const m of om.decor.meshes) m.visible = trimShows(om, m); }
+    for (const d of sewnOn(om)) { if (d.clothMat) applyFaces(d.clothMat, so, so, dec && { recipe: dec.recipe }); d.on = !matte && outer === 'side1'; for (const m of d.meshes) m.visible = trimShows(d, m); }
     // group 1, the edge band: always side 1 (a rolled edge shows a fine side-1 edge when side 2
     // is out); drawn with side 1 on both of its surfaces, so on the side-2 surface too
     // (selfLined: the face that is out, so a turned piece has no contrast rim at its cuffs)
@@ -1864,7 +1870,7 @@ export function createPreview(container, opts = {}) {
   function disposeModuleMesh(om, group = outfitGroup) {
     if (om.glow) setGlow(om, 0);
     group.remove(om.front);
-    if (om.decor) { for (const m of om.decor.meshes) { om.front.remove(m); m.geometry.dispose(); } if (om.decor.clothMat) om.decor.clothMat.dispose(); if (om.decor.tex) om.decor.tex.dispose(); om.decor = null; }
+    for (const d of sewnOn(om)) { for (const m of d.meshes) { om.front.remove(m); m.geometry.dispose(); if (m.userData.own) { m.material.map.dispose(); m.material.dispose(); } } if (d.clothMat) d.clothMat.dispose(); if (d.tex) d.tex.dispose(); } om.decor = om.work = null;
     if (om.hull) { om.front.remove(om.hull); om.hull = null; }
     om.geo.dispose();
     om.front.userData.faceMat.dispose(); // its textures are shared (chrome-prints.js cache)
@@ -1917,7 +1923,11 @@ export function createPreview(container, opts = {}) {
         u.decorBox.value.set(d.art.half, d.art.y0, d.art.y1 - d.art.y0, d.art.round); u.decorFx.value.set(d.art.metal, d.art.relief, d.art.rough, 1);
       }
     }
-    for (const p of d.pieces) {
+    sewOn(om, decor, d.pieces, under);
+  }
+  /** Trims made by the decoration kit, as children of their cloth. */
+  function sewOn(om, decor, pieces, under = null) {
+    for (const p of pieces) {
       const n = p.pos.length / 3; const geo = new THREE.BufferGeometry(); const flat = Float32Array.from(p.pos); const pos = (under && tucked(flat, under, 0.15, 0.3)) || flat; // (a waistband lies under the top worn over it)
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(p.nrm), 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(p.uv), 2)); geo.setIndex(p.idx);
@@ -1928,11 +1938,34 @@ export function createPreview(container, opts = {}) {
       om.front.add(m); decor.meshes.push(m);
     }
   }
+  /**
+   * The design's own decoration (decoration.js): embroidery, sequins and beads on a sheet laid over the cloth
+   * (needlework.js), and trims sewn along its edges. base: the fabric's colour.
+   */
+  function embellish(om, items, base) {
+    const work = om.work = { meshes: [], clothMat: null, tex: null, on: true }; const mod = om.module; const mesh = om.mesh;
+    const small = globalThis.matchMedia && globalThis.matchMedia('(pointer: coarse)').matches;
+    try {
+      const kit = new Kit({ mod: { ...mod, mesh }, positions: mesh.positions, normals: mesh.normals, THREE });
+      for (const w of needlework({ kind: mod.kind, mesh }, items, { kit, base, budget: small ? 2e6 : 6e6 })) {
+        const n = mesh.positions.length / 3; const geo = new THREE.BufferGeometry(); const pos = new Float32Array(3 * n); const side = new Int8Array(n);
+        for (let i = 0; i < 3 * n; i++) pos[i] = mesh.positions[i] + 0.05 * mesh.normals[i]; if (mod.kind === 'sleeve') for (let i = 0; i < n; i++) side[i] = mesh.positions[3 * i] < 0 ? -1 : 1;
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(mesh.normals), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(w.uv, 2)); geo.setIndex(new THREE.BufferAttribute(w.indices, 1));
+        const ao = aoShadeOf(mesh); if (ao) { const c = new Float32Array(3 * n); for (let i = 0; i < n; i++) c[3 * i] = c[3 * i + 1] = c[3 * i + 2] = 0.35 + 0.65 * ao[i]; geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+        const map = new THREE.CanvasTexture(w.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso();
+        const mat = new THREE.MeshPhysicalMaterial({ map, transparent: true, alphaTest: 0.04, depthWrite: false, side: THREE.FrontSide, metalness: 0.88 * w.metal, roughness: w.item.work === 'embroidery' ? lerp(0.62, 0.36, w.metal) : 0.24, vertexColors: !!ao, bumpMap: map, bumpScale: 1.4, envMapIntensity: 1.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        if (w.metal < 1 && w.item.work === 'embroidery') { mat.sheen = 0.35; mat.sheenRoughness = 0.5; }
+        const m = new THREE.Mesh(geo, mat); m.name = 'decor'; m.receiveShadow = true; m.renderOrder = 2 + work.meshes.length; m.userData = { own: true, uid: om.uid, rest: pos.slice(), side, anchors: om.prep ? Int32Array.from({ length: n }, (_, i) => i) : null };
+        om.front.add(m); work.meshes.push(m);
+      }
+      const build = sewnTrims(items, { base }); if (build) sewOn(om, work, dressing(mod, { id: `sewn-${mod.kind}`, build }, THREE).pieces);
+    } catch (e) { console.warn('Decoration skipped:', e); }
+  }
   /** Trims go where their cloth goes: with its swing, and apart with each arm (Pieces apart). */
   function placeTrims(om) {
-    if (!om.decor) return;
+    if (!om.decor && !om.work) return;
     const P = om.mesh.positions; const R = om.prep && om.prep.rest; const sp = om.split || NO_SPLIT;
-    for (const m of om.decor.meshes) {
+    for (const m of onCloths(om)) {
       const { rest, side, anchors } = m.userData; const Q = m.geometry.attributes.position.array;
       for (let i = 0, v = 0; i < Q.length; i += 3, v++) {
         const a = anchors && R ? 3 * anchors[v] : -1;
@@ -1942,7 +1975,7 @@ export function createPreview(container, opts = {}) {
     }
   }
 
-  function makeOutfitMeshes(res, group, { drafts = [], reuse = [] } = {}) {
+  function makeOutfitMeshes(res, group, { drafts = [], reuse = [], list = drafts } = {}) {
     const meshes = []; const trims = [];
     const trimSinks = {};
     // ids over every draft (as setOutfit names them); a module carries its draft's index
@@ -1966,12 +1999,16 @@ export function createPreview(container, opts = {}) {
         const worn = reuse.find((om) => om.uid === uid && om.cut === key && om.module.again && om.module.above === (tops.get(recipe.id) || null));
         mod = worn ? worn.module.again(mod) : shaped(mod, recipe, THREE, tops.get(recipe.id) || null, grade && grade.part(n)); if (mod.topAt) tops.set(recipe.id, mod.topAt);
       }
-      made.push({ mod, uid, explicit, key: mod.made ? `${key}#${mod.made}` : key, cut: key, recipe });
+      // (the design's own embroidery and trims: a base with something zipped on under it keeps its lower edge plain)
+      const d = list[draftIdx(mod)]; const work = d && d.decor ? decorFor(mod.kind, d.decor, { below: res.modules.some((m) => ({ 'skirt-base': ['skirt-length'], 'shorts-base': ['trouser-leg'], bodice: ['skirt-base', 'shorts-base'] }[mod.kind] || []).includes(m.kind)) }) : [];
+      const base = d && d.faces && d.faces.side1 && d.faces.side1.colors ? d.faces.side1.colors[0] : '#888888';
+      const sewn = work.length ? `+${JSON.stringify(work)}${work.some((w) => w.colour === 'tonal' || w.accent === 'tonal' || /\btonal\b/.test(w.draw || '')) ? base : ''}` : '';
+      made.push({ mod, uid, explicit, key: (mod.made ? `${key}#${mod.made}` : key) + sewn, cut: key, recipe, work, base });
     }
     // a decorated top goes over the skirt or trousers (a plain top's hem already lies on the waist)
     const over = made.find((m) => m.mod.kind === 'bodice');
     if (over && over.recipe) for (const m of made) if (/-base$/.test(m.mod.kind)) { const P = tucked(m.mod.mesh.positions, over.mod.mesh); m.under = over.mod.mesh; if (P) m.mod = { ...m.mod, mesh: { ...m.mod.mesh, positions: P } }; m.key += `|${over.uid}|${over.key}`; }
-    for (const { mod, uid, explicit, key, cut, recipe, under } of made) {
+    for (const { mod, uid, explicit, key, cut, recipe, under, work, base } of made) {
       for (const [k, t] of Object.entries(mod.trims || {})) { if (t && t.positions) (trimSinks[k] = trimSinks[k] || []).push({ t, uid }); }
       const old = [...free].find((om) => om.uid === uid && om.key === key);
       if (old) {
@@ -2036,6 +2073,7 @@ export function createPreview(container, opts = {}) {
       const prep = prepareMotion(mesh);
       const om = { geo, front, prep, module: mod, mesh, uid, explicitUid: explicit, key, cut };
       if (recipe) dress(om, recipe, { under });
+      if (work.length) embellish(om, work, base);
       meshes.push(om);
     }
     for (const om of free) disposeModuleMesh(om, group);
@@ -3190,7 +3228,7 @@ export function createPreview(container, opts = {}) {
   const whiteBg = new THREE.Color(0xffffff);
   let toneBefore = renderer.toneMapping;
   function applyOutline(on, lists = [outfitMeshes], trimsLists = [trimMeshes]) {
-    for (const list of lists) for (const om of list) { om.front.material = on ? outlineMats.black : clothMats(om); if (om.decor) for (const m of om.decor.meshes) m.visible = !on && trimShows(om, m, false); }
+    for (const list of lists) for (const om of list) { om.front.material = on ? outlineMats.black : clothMats(om); for (const d of sewnOn(om)) for (const m of d.meshes) m.visible = !on && trimShows(d, m, false); }
     for (const list of trimsLists) {
       if (on) for (const m of list) m.material = outlineMats.black;
       else applyTrimMaterials(list, list === trimMeshes && materialMode === 'matte');
@@ -3534,7 +3572,7 @@ export function createPreview(container, opts = {}) {
     const group = new THREE.Group(); group.name = 'look-offscreen';
     figure.add(group);
     // o.keepUids: the pieces keep their drafts' uids (so the stage's face out per piece applies)
-    const made = makeOutfitMeshes(res, group, o.keepUids ? { drafts: list } : {});
+    const made = makeOutfitMeshes(res, group, o.keepUids ? { drafts: list } : { list });
     if (o.bare) group.visible = false; // the figure alone (judging the form)
     // the figure's contact shade follows the pieces shot (the stage's own come back after)
     updateFigureShade(o.bare ? [] : made.meshes);
@@ -3589,7 +3627,7 @@ export function createPreview(container, opts = {}) {
     // (sewn once: the halves of a picture share the clothes, and each puts back what it moved)
     const group = new THREE.Group(); group.name = 'pieces'; figure.add(group);
     const made = makeOutfitMeshes(buildOutfit(list, bodyProfile, { girths: currentGirths(), display: displayMode }), group, { drafts: list });
-    const all = (om) => [om.front, ...(om.decor ? om.decor.meshes : [])];
+    const all = (om) => [om.front, ...onCloths(om)];
     const cloths = made.meshes.flatMap(all).map((m) => [m, m.geometry]);
     const one = (away, side, w, x0, frame) => {
       const zips = []; let body = null;
@@ -3685,7 +3723,7 @@ export function createPreview(container, opts = {}) {
     const group = new THREE.Group(); group.name = 'hung'; figure.add(group);
     const made = makeOutfitMeshes(res, group, { drafts: list });
     const shown = uids.map((u) => made.meshes.find((om) => om.uid === u)).filter(Boolean);
-    const cloths = made.meshes.map((om) => [om.front, om.front.geometry]).concat(made.meshes.flatMap((om) => (om.decor ? om.decor.meshes : []).map((m) => [m, m.geometry])));
+    const cloths = made.meshes.map((om) => [om.front, om.front.geometry]).concat(made.meshes.flatMap((om) => onCloths(om).map((m) => [m, m.geometry])));
     const seen = [mannequin, extrasGroup, floor, contact, outfitGroup, accessoryGroup].map((m) => [m, m.visible]); const field = backdrop.getColours();
     let rig = null;
     try {
@@ -3694,7 +3732,7 @@ export function createPreview(container, opts = {}) {
       const baseOf = (kind) => (made.meshes.find((om) => om.module.kind === (kind === 'trouser-leg' ? 'shorts-base' : 'skirt-base')) || {}).front || null;
       for (const om of made.meshes) om.front.visible = shown.includes(om);
       for (const m of made.trims) m.visible = false;
-      rig = hang(THREE, shown.map((om) => ({ kind: om.module.kind, front: om.front, trims: om.decor ? om.decor.meshes : [], base: baseOf(om.module.kind) })));
+      rig = hang(THREE, shown.map((om) => ({ kind: om.module.kind, front: om.front, trims: onCloths(om), base: baseOf(om.module.kind) })));
       group.add(rig.group);
       for (const [m] of seen) m.visible = false;
       const tall = rig.top - rig.bottom; const perCm = (size * 0.96) / Math.max(tall, 2 * rig.half); const w = Math.round(2 * rig.half * perCm); const h = Math.round(tall * perCm);
@@ -3745,7 +3783,7 @@ export function createPreview(container, opts = {}) {
   function dressAccessories(list) {
     if (!accessoryList.length || !bodyProfile || !mannequin.geometry.index || (scanMesh && scanMesh.visible)) return null;
     const mesh = (geo, more) => ({ pos: geo.attributes.position.array, idx: geo.index.array, ...more });
-    const clothes = list.flatMap((om) => [om.front, ...(om.decor ? om.decor.meshes : [])].filter((m) => m.geometry.index).map((m) => mesh(m.geometry, { kind: om.module.kind })));
+    const clothes = list.flatMap((om) => [om.front, ...onCloths(om)].filter((m) => m.geometry.index && !m.userData.own).map((m) => mesh(m.geometry, { kind: om.module.kind })));
     const got = wearAccessories(accessoryList.map((a) => a.id), { profile: bodyProfile, body: mesh(mannequin.geometry, { parts: mannequin.geometry.userData.parts }), clothes });
     const group = new THREE.Group(); group.name = 'accessories-worn';
     for (const a of accessoryList) if (got[a.id]) group.add(accessoryMeshes(got[a.id], a.faces, a.design));

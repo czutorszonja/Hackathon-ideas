@@ -47,6 +47,7 @@ import { titleOf } from "./design-names.js";
 import { bodyIn, cleanBody, figureFor, mergeBody, sayBody, tipsFor, SHAPE_IDS, TRAIT_IDS } from "./body-types.js";
 import { joinSideFacts, pairFacts } from "./join-facts.js";
 import { findMake, makesFrom } from "./offcut-makes.js";
+import { checkDecor, decorFor, decorWords, placesFor, shareDecor } from "./decoration.js";
 import { clothOfFace as hangOfFace, suitability as clothSuits, constructionWord, fabricRecord, weightBand } from "./cloth.js";
 import {
   CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, CAPSULE_GARMENTS, pieceByUid, lookById,
@@ -282,6 +283,34 @@ function withShopCloth(faces, cloth) {
   return out;
 }
 
+/**
+ * The Remnant Room fabrics a design names in its pieces' faces ({fabric, colour}, as restyle takes them), read out
+ * before the design is checked: {ok, design, cloth: Map(kind -> {side1?, side2?})}. In the design itself each
+ * becomes the nearest studio colour, as in the look history (designFaces).
+ */
+function designFabrics(design, pieces) {
+  const cloth = new Map(), same = { ok: true, design, cloth };
+  if (typeof design !== "string" || !design.includes('"fabric"')) return same;
+  let d; try { d = JSON.parse(design); } catch { return same; }
+  if (!isPlainObject(d)) return same;
+  for (const [name, list] of [["pieces", d.pieces], ["patches", d.patches], ...(Array.isArray(d.looks) ? d.looks.map((l, i) => [`looks[${i}].pieces`, l && l.pieces]) : [])]) {
+    for (const [i, p] of (Array.isArray(list) ? list : []).entries()) {
+      if (!isPlainObject(p) || !isPlainObject(p.faces)) continue;
+      for (const side of FACE_SIDES) {
+        const f = p.faces[side];
+        if (!isPlainObject(f) || f.fabric === undefined) continue;
+        const word = (x) => (typeof x === "string" ? x.trim().toLowerCase().replace(/[\s_]+/g, "-") : x);
+        const got = fabricChoice({ fabric: word(f.fabric), ...(f.colour !== undefined ? { colour: word(f.colour) } : {}) }, null, side);
+        if (!got.ok) return { ok: false, field: `design.${name}[${i}].faces.${side}`, reason: got.reason };
+        const face = got.face, kind = p.kind || (pieces[p.index] || {}).kind;
+        if (kind && face.fabric && !name.startsWith("looks")) cloth.set(kind, { ...(cloth.get(kind) || {}), [side]: { fabric: face.fabric, colour: face.colour } });
+        p.faces[side] = designFaces({ [side]: face })[side];
+      }
+    }
+  }
+  return { ok: true, design: JSON.stringify(d), cloth };
+}
+
 /** A face choice {print, colour} or {fabric, colour} -> what the preview and the page show {name, print, colors}. */
 export function faceSpec(choice, side) {
   if (choice && typeof choice.fabric === "string") {
@@ -349,10 +378,18 @@ function checkFaceChoice(faces, current, { design = false } = {}) {
   }
   const next = { side1: { ...current.side1 }, side2: { ...current.side2 } };
   if (current.edges) next.edges = current.edges;
+  if (current.decor) next.decor = current.decor;
   for (const key of Object.keys(faces)) {
     if (design && key === "edges") {
       if (faces.edges !== "clean" && faces.edges !== "contrast") return refuse("faces.edges", C.PAGE_REFUSE.edges);
       next.edges = faces.edges;
+      continue;
+    }
+    // embroidery, beads and trims (decoration.js): the list replaces the piece's own; [] takes them off
+    if (key === "decor") {
+      const d = checkDecor(faces.decor);
+      if (!d.ok) return refuse(`faces.${d.path}`, d.reason);
+      if (d.decor.length) next.decor = d.decor; else delete next.decor;
       continue;
     }
     if (key !== "side1" && key !== "side2") return refuse(`faces.${key}`, C.PAGE_REFUSE.notAFace(key));
@@ -1342,6 +1379,8 @@ export class StudioPage {
       } : null,
       madeBy: C.PAGE.madeByYou,
       faces: { side1: faces.side1.name, side2: faces.side2.name, ownCloth: !!m.faces },
+      // the design's own embroidery, beads and trims (decoration.js): the list restyle and make_design take, and in words
+      ...((m.faces || this.faces).decor ? { decor: (m.faces || this.faces).decor, decoration: (m.faces || this.faces).decor.map(decorWords) } : {}),
       // who chose the cloth: "visitor", "palette:<id>", "stylist", "maker" or "sample" (js/stylist.js)
       chosen: m.chosen || "sample",
       // a marketplace design: its maker, the cloth they made it in, whether that is what is worn, and the
@@ -1903,6 +1942,7 @@ export class StudioPage {
 
   /** Cloth for the studio's pieces (index null) or for one piece (faces null resets it); setCloth says more. */
   setFaces(index, faces) {
+    if (isPlainObject(faces) && faces.decor !== undefined) return this.decorate(index, faces);
     if (index === null || index === undefined) {
       const c = checkFaceChoice(faces, this.faces);
       if (!c.ok) return c;
@@ -1927,6 +1967,44 @@ export class StudioPage {
     const modules = this.modules.map((x, j) => (j === index ? { ...x, faces: own } : x));
     if (m.look && m.look === this.lookId) return this.commitLookEdit(modules, { scope: "colour", extra: { assemblyUndo: this.undoWith("colour") } });
     return this.try({ modules });
+  }
+
+  /**
+   * Embroidery, sequins, beads and trims (decoration.js) on one piece, or shared out over the whole outfit
+   * (index null): what repeats goes on every piece that has the place, one large motif or a bow on one piece.
+   * decor is the piece's full list afterwards ([] takes it all off); faces may change the fabric in the same step.
+   * A marketplace piece is its maker's finished design and keeps the maker's own work.
+   */
+  decorate(index, { decor, ...faces }) {
+    const d = checkDecor(decor);
+    if (!d.ok) return refuse(`faces.${d.path}`, d.reason);
+    const all = index === null || index === undefined;
+    if (!all) { const i = this.checkIndex(index); if (!i.ok) return i; }
+    if (!this.modules.length) return refuse("index", C.DECOR.empty);
+    const made = (m) => /^mk-/.test(m.uid || "");
+    const on = this.modules.map((m, i) => i).filter((i) => (all ? true : i === index));
+    const free = on.filter((i) => !made(this.modules[i]));
+    if (!free.length) return refuse("index", C.DECOR.maker(this.nameOf(this.modules[on[0]])));
+    const kinds = free.map((i) => this.modules[i].kind);
+    const lists = all ? shareDecor(kinds, d.decor) : [d.decor.filter((x) => decorFor(kinds[0], [x]).length)];
+    if (d.decor.length && !lists.some((x) => x.length)) return refuse("decor", all ? C.DECOR.nowhere : C.DECOR.noPlace(this.nameOf(this.modules[index]), placesFor(kinds[0])));
+    let studio = this.faces;
+    const cloth = Object.keys(faces).length > 0;
+    if (cloth) { const c = checkFaceChoice(faces, this.faces); if (!c.ok) return c; if (all) studio = c.faces; }
+    const cur = this.currentLook();
+    const modules = this.modules.map((m, i) => {
+      const k = free.indexOf(i);
+      const recolour = cloth && on.includes(i) && !made(m);
+      if (k < 0 && !recolour) return m;
+      const base = recolour ? checkFaceChoice(faces, m.faces || this.faces).faces : { ...(m.faces || this.faces) };
+      if (lists[k].length) base.decor = lists[k]; else delete base.decor;
+      return { ...m, faces: base };
+    });
+    const extra = { assemblyUndo: this.undoWith("colour"), ...(all && cloth ? { faces: studio } : {}) };
+    const r = cur && cur.look.id ? this.commitLookEdit(modules, { scope: "colour", extra }) : this.try({ modules, ...extra });
+    if (!r.ok) return r;
+    const kept = on.filter((i) => made(this.modules[i])).map((i) => this.nameOf(this.modules[i]));
+    return { ...r, decorated: free.map((i, k) => ({ index: i, piece: this.nameOf(this.modules[i]), now: lists[k].map(decorWords) })), ...(kept.length ? { leftAlone: C.DECOR.kept(kept) } : {}) };
   }
 
   /** Fabric width and one-way print, used for the metres of both faces. */
@@ -2415,8 +2493,11 @@ export class StudioPage {
   makeDesign(input = {}) {
     if (!isPlainObject(input)) return refuse("design", C.PAGE_REFUSE.designInput);
     for (const k of Object.keys(input)) if (!["mode", "scope", "design"].includes(k)) return refuse(k, C.PAGE_REFUSE.designField(k));
-    const { mode, scope, design } = input;
+    const { mode, scope } = input;
     const cur = this.currentLook();
+    const shop = designFabrics(input.design, cur ? cur.look.pieces : []);
+    if (!shop.ok) return refuse(shop.field, shop.reason);
+    const design = shop.design;
     const ctx = {
       current: cur ? { pieces: cur.look.pieces } : null,
       currentModules: this.modules.map((m, i) => ({ index: i, kind: m.kind })),
@@ -2509,6 +2590,12 @@ export class StudioPage {
       }
     }
     if (modules.length > MAX_MODULES) return refuse("design.pieces", C.PAGE_REFUSE.designTooMany(MAX_MODULES, modules.length));
+    // the Remnant Room fabrics the design named: a base added under a length comes in the length's fabric
+    if (shop.cloth.size) modules = modules.map((m) => {
+      const own = m.look === look.id ? shop.cloth.get(m.kind) || (mode === "create" ? shop.cloth.get({ "skirt-base": "skirt-length", "shorts-base": "trouser-leg", bodice: "sleeve" }[m.kind]) : null) : null;
+      const c = own ? checkFaceChoice(own, m.faces || this.faces, { design: true }) : null;
+      return c && c.ok ? { ...m, faces: c.faces } : m;
+    });
     const r = this.compute({ modules });
     if (!r.ok) return refuse(r.field && r.field !== "modules" ? r.field : "design", r.reason);
     // the history keeps the look's fabrics beside its palette faces, so it comes back in them (selectLook)
@@ -3334,7 +3421,7 @@ export class StudioPage {
     if (modules) { const r = this.compute({ modules }); d = r.ok ? r.derived : null; }
     if (!d) return [];
     // (madeIn: a marketplace design's maker's cloth, so the cloth model draws it as designed in that cloth and moves it in another; cloth.js)
-    return d.worn.map((i) => { const mk = this.makerOf(mods[i]); return { ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1", hang: this.hangOf(mods[i], d.drafts[i]), madeIn: mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null }; });
+    return d.worn.map((i) => { const mk = this.makerOf(mods[i]); return { ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1", decor: ((mods[i].faces || this.faces).decor) || null, hang: this.hangOf(mods[i], d.drafts[i]), madeIn: mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null }; });
   }
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }

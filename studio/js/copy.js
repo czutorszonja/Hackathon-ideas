@@ -479,3 +479,12 @@ export const PAGE_REFUSE = Object.freeze({
   nothingToDraft: "The outfit is empty, so there is no pattern to draft.",
   engineFailed: "The pattern engine could not draft these pieces.",
 });
+
+/** Embroidery, beads and trims on the design (decoration.js, StudioPage.decorate). */
+export const DECOR = {
+  empty: "There is nothing on the figure to decorate yet. Put a piece on first.",
+  maker: (name) => `${name} is its maker's finished design, so its decoration stays as the maker made it. Decorate a piece designed here instead.`,
+  nowhere: "None of the pieces on the figure has that place.",
+  noPlace: (name, places) => `${name} takes work at: ${places.join(", ")}.`,
+  kept: (names) => `${names.join(" and ")} ${names.length > 1 ? "keep" : "keeps"} the maker's own decoration.`,
+};

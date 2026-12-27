@@ -1123,7 +1123,7 @@ export class PageView {
     const drafts = page.previewDrafts();
     // the garments by uid (the stage diffs by it and keeps its camera); a piece only turned
     // inside out changes its face on the stage, nothing else is rebuilt
-    const geoKey = JSON.stringify(drafts.map((d) => [d.uid ?? d.index, d.kind, d.band, d.fitMode, d.shape3d, d.faces]));
+    const geoKey = JSON.stringify(drafts.map((d) => [d.uid ?? d.index, d.kind, d.band, d.fitMode, d.shape3d, d.faces, d.decor]));
     const faces = drafts.map((d) => [d.uid ?? d.index, d.faceOut || "side1"]);
     const oKey = `${geoKey}|${JSON.stringify(faces)}`;
     if (oKey !== this.lastOutfitKey) {

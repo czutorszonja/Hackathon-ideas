@@ -23,6 +23,7 @@
 // sculptural extras, S stretch. Units: cm. Angles: degrees round the body, 0 = centre
 // front, 90 = the wearer's left, 180 = centre back.
 
+import { WORKS, MOTIFS, PLACES, SIZES, THREAD_IDS, MAX_DECOR, DRAW_CHARS, checkDecor, decorFor, decorWords, placesFor } from './decoration.js';
 import { checkSchema, validateData } from '../runtime/actions.js';
 import { MODULE_KINDS, DERIVED, joinCircumference } from './standard.js';
 import { FACE_COLOURS, SIDE1_PRINTS } from './config.js';
@@ -346,6 +347,8 @@ export const FACES_SCHEMA = sObj({
   side1: sObj({ print: sEnum(PRINTS), colour: sEnum(COLOUR_IDS), finish: sEnum(FINISH_IDS) }),
   side2: sObj({ colour: sEnum(COLOUR_IDS), finish: sEnum(FINISH_IDS) }),
   edges: sEnum(EDGES),
+  // embroidery, sequins, beads and trims (decoration.js checkDecor says the same in words)
+  decor: sArr(sObj({ work: sEnum(WORKS), motif: sEnum(MOTIFS), place: sEnum(PLACES), colour: sEnum(THREAD_IDS), accent: sEnum(THREAD_IDS), size: sEnum(SIZES), draw: sStr(DRAW_CHARS) }, ['work']), MAX_DECOR),
 });
 // reversible: false for a one-faced piece (its lining is side 2; its hardware sits on one face only)
 const PIECE_SCHEMA = sObj({ kind: sEnum(DESIGN_KINDS), cut: CUT_SCHEMA, faces: FACES_SCHEMA, drape: sEnum(DRAPES), reversible: { type: 'boolean' } }, ['kind']);
@@ -361,7 +364,7 @@ const LOOKBOOK_SCHEMA = sObj({ detail: sEnum(LOOKBOOK_DETAILS), movement: sEnum(
 // Paths `unset` may name: every cut field, plus drape and the face fields.
 const UNSET_PATHS = new Set((() => {
   const out = ['drape', 'faces', 'faces.side1', 'faces.side1.print', 'faces.side1.colour', 'faces.side2', 'faces.side2.colour',
-    'faces.side1.finish', 'faces.side2.finish', 'faces.edges'];
+    'faces.side1.finish', 'faces.side2.finish', 'faces.edges', 'faces.decor'];
   for (const [sub, def] of Object.entries(VOCAB)) {
     out.push(sub);
     if (def.t === 'list' || isScalar(sub)) continue;
@@ -1213,6 +1216,14 @@ export function validateLook(pieces, ctx = {}) {
         clamps.push(`${at}.faces.side2.finish set to matte: side 2 is a plain colour in ${SIDE2_FINISHES.join(', ')}.`);
         p.faces.side2.finish = 'matte';
       }
+    }
+    // embroidery, beads and trims: checked, and kept where this kind of piece has the place for them
+    if (isObj(p.faces) && p.faces.decor !== undefined) {
+      const d = checkDecor(p.faces.decor);
+      if (!d.ok) return refuse(`${at}.faces.${d.path}`, `${at}.faces.${d.path}: ${d.reason}`);
+      const kept = d.decor.filter((x) => decorFor(kind, [x]).length);
+      if (kept.length < d.decor.length) warnings.push(`${at}.faces.decor: ${A_KIND[kind]} takes work at ${placesFor(kind).join(', ')}; ${d.decor.filter((x) => !kept.includes(x)).map(decorWords).join('; ')} was left out.`);
+      if (kept.length) p.faces.decor = kept; else delete p.faces.decor;
     }
     // tidy combinations
     if (kind === 'sleeve' && isObj(cut.sleeve) && isObj(cut.sleeve.shape)) {
