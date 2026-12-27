@@ -20,8 +20,8 @@ import { sizeElsewhere, suitsFigure, tipsFor } from "../js/body-types.js";
 import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
 import { coloursIn, fabricIn, farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { draft, own as wordsFor, recut } from "../js/designer.js";
-import { DECOR_OF_KIND, decorAsk } from "../js/decor-words.js";
-import { MAX_DECOR, decorFor, decorWords, placesFor } from "../js/decoration.js";
+import { DECOR_OF_KIND, decorAsk, decorNext } from "../js/decor-words.js";
+import { MAX_DECOR, checkDecor, decorFor, decorWords, placesFor, shareDecor } from "../js/decoration.js";
 import { titleOf } from "../js/design-names.js";
 import { HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
 import { hasPictureNote, PICTURE_BY_WORDS, PICTURE_NO_KEY, PICTURE_ONLY, PICTURE_TELL_ME, withoutPictureNote } from "../js/picture-note.js";
@@ -906,7 +906,21 @@ function* front(steps, talk, text, buttons = false) {
         for (const m of worked) { const r = take(yield ["website_restyle", { index: m.index, decor: JSON.stringify(has(m).map((d) => (same(d) ? { ...d, colour: s.recolour } : d))) }]); if (failed(r)) return said(r); }
         return `The ${s.works.includes("any") ? "decoration" : list(s.works)} is now in ${s.recolour.replace("-", " ")}.`;
       }
-      const fits = s.decor.filter((d) => on.some((m) => decorFor(m.kind, [d]).length));
+      // "only on the hem", "bigger flowers": the work that is there, moved or in another size
+      if (s.next) {
+        const all = own.filter((m) => has(m).some(same)); if (!all.length) return "There is no embroidery on the figure now. Say “add gold embroidery all over”.";
+        const once = (list, key) => list.filter((d, i, l) => l.findIndex((x) => key(x) === key(d)) === i), there = all.flatMap((m) => has(m).filter(same));
+        let size = s.resize, moved = once(there.map((d) => (s.move ? { ...d, place: s.move } : d)), (d) => `${d.work} ${d.motif} ${s.move || d.place}`);
+        // "more": first over everything, then larger
+        if (s.move === "all-over" && own.every((m) => has(m).some((d) => same(d) && d.place === "all-over"))) { if (there.every((d) => d.size === "large")) return "It is over every piece already, at its largest. Try another motif, such as “add silver stars”."; size = "large"; }
+        let share = shareDecor(on.map((m) => m.kind), moved);
+        // (one large motif has no place on a sleeve: there it spreads over the piece)
+        if (!size && !share.some((l) => l.length)) { moved = once(there.map((d) => ({ ...d, place: "all-over" })), (d) => `${d.work} ${d.motif}`); share = shareDecor(on.map((m) => m.kind), moved); }
+        for (const m of own) { const next = size ? has(m).map((d) => (same(d) ? { ...d, size } : d)) : [...has(m).filter((d) => !same(d)), ...(share[on.indexOf(m)] || [])]; if (JSON.stringify(next) === JSON.stringify(has(m))) continue; const r = take(yield ["website_restyle", { index: m.index, decor: JSON.stringify(next.slice(-MAX_DECOR)) }]); if (failed(r)) return said(r); }
+        return size ? `The ${s.works.includes("any") ? "decoration" : list(s.works)} is ${size === "large" ? "larger" : "finer"} now. Say “undo” to have it back.` : `Now it is ${list(moved.map((d) => decorWords(d)))}${s.kind && !s.move ? `, on the ${{ sleeve: "sleeves", skirt: "skirt", legs: "trousers", bodice: "top" }[s.kind]} only` : ""}. Say “undo” to have it back.`;
+      }
+      const wanted = checkDecor(s.decor).decor || [];
+      const fits = wanted.filter((d) => on.some((m) => decorFor(m.kind, [d]).length));
       if (!fits.length) return `That has no place on ${list(on.map((m) => lower(shortName(m))))}. Try ${placesFor(on[0].kind).slice(0, 4).join(", ").replace(/, ([^,]+)$/, " or $1")}.`;
       if (!worked.length && on.length === own.length) { const r = take(yield ["website_restyle", { decor: JSON.stringify(fits) }]); if (failed(r)) return said(r); }
       else {
@@ -1850,12 +1864,14 @@ function shop(text, results, tools) {
 }
 
 function frontStep(text, pick, results, before, has, pictured = false) {
-  const talk = talkSoFar(before.map((m) => { const d = m.role === "user" && decorAsk(m.text); return d ? { ...m, text: d.rest || "ok" } : m; }));
+  // what was asked about embroidery and trims so far is read apart from the rest of the talk
+  let sewn = null;
+  const talk = talkSoFar(before.map((m) => { if (m.role !== "user") return m; sewn = decorAsk(m.text) || decorNext(m.text, sewn); return sewn ? { ...m, text: sewn.rest || "ok" } : m; }));
   // a marketplace button sends its design and cloth: fit:<id>:<fabric/colour>
   const chosen = /^fit:([\w-]{1,60}):([a-z0-9-]+\/[a-z0-9-]+)?$/.exec(pick || "");
   const small = /^make:([a-z-]{2,20})$/.exec(pick || "");
   // embroidery, beads and trims are read first; the rest of the message is a request of its own
-  const sew = chosen || small || pick ? null : decorAsk(text), rest = sew ? sew.rest : text;
+  const sew = chosen || small || pick ? null : decorAsk(text) || decorNext(text, sewn), rest = sew ? sew.rest : text;
   const other = sew && !rest ? [] : null;
   const steps = other || (chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(rest, talk).filter((s) => !sew || !["unknown", "lost", "ok"].includes(s.do)));
   if (sew) steps.push({ do: "sew", ...sew });

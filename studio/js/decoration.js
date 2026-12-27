@@ -146,7 +146,7 @@ export function decorFor(kind, decor, { below = false } = {}) {
   }).filter(Boolean);
 }
 
-const PLACE_WORDS = { "all-over": "all over", rising: "rising from the lower edge", falling: "falling from the top edge", neckline: "at the neckline", waist: "at the waist", hem: "at the hem", cuff: "at the cuffs", front: "on the front", back: "on the back", edge: "at the edge" };
+const PLACE_WORDS = { "all-over": "all over", rising: "rising from the lower edge", falling: "falling from the top edge", neckline: "at the neckline", waist: "at the waist", hem: "at the hem", cuff: "at the cuffs", front: "on the front", back: "on the back", edge: "along the edges" };
 const MOTIF_WORDS = { vine: "vines", blossom: "blossom", rose: "roses", leaf: "leaves", scroll: "scrolls", star: "stars", moon: "moons and stars", sun: "suns", butterfly: "butterflies", heart: "hearts", dot: "dots", fan: "fans", lattice: "a lattice", own: "its own motif" };
 /** One decoration in a few words: "gold embroidery, vines all over". */
 export function decorWords(d) {

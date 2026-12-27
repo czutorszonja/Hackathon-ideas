@@ -141,6 +141,14 @@ const TALKS = [
   ["add gold embroidery all over >> undo", /^Undone: the decoration\./, (worn) => assert.ok(worn.every((d) => d === ""))],
   ["embroider a swan on the back", /^Without an AI key I can’t draw a swan/, (worn) => assert.ok(worn.some((d) => /embroidery .* back/.test(d)))],
   ["add silver stars to the sleeves", /has no sleeves/, (worn) => assert.ok(worn.every((d) => d === ""))],
+  // said the way people say it: a garment nobody made yet, two works in one breath, and short follow-ups
+  ["I'd like a black skirt with silver stars", /^Here is your flared skirt.*I added silver embroidery, stars all over/s, (worn, cloths) => { assert.ok(worn.every((d) => /silver embroidery star/.test(d))); assert.ok(cloths.slice(1).every((c) => c === "wool-crepe/ink"), cloths.join()); }],
+  ["design me a wedding dress with lace and pearls", /I added ivory lace, at the hem and ivory pearls, at the neckline/, (worn) => assert.match(worn.join(" | "), /pearls neckline.*lace hem/)],
+  ["design me a black evening gown with silver stars and pearls on the neckline", /silver embroidery, stars all over and ivory pearls, at the neckline/, () => {}],
+  ["design me a navy skirt >> gold stars please >> bigger stars", /^The embroidery is larger now/, (worn, cloths) => { assert.ok(worn.every((d) => d === "gold embroidery star all-over")); assert.equal(cloths.at(-1), "ponte-roma/navy"); }],
+  ["design me a green dress >> add gold embroidery >> only on the hem", /^Now it is gold embroidery, vines at the hem/, (worn) => assert.ok(worn.every((d) => d === "gold embroidery vine hem"))],
+  ["design me a green dress with sleeves >> add gold embroidery on the front >> just on the sleeves", /on the sleeves only/, (worn) => assert.deepEqual(worn, ["", "gold embroidery vine all-over", "", ""])],
+  ["design me a red dress >> longer >> bigger", /^I redrew your flared skirt/, (worn) => assert.ok(worn.every((d) => d === ""), "a shape wish stays a shape wish")],
   // a garment to look for is still looked for
   ...["show me tops with embroidery", "a dress with ruffles", "the lace sleeves", "sequins", "do you have anything with beads?"].map((said) => [said, /^(?!I added)/, (worn) => assert.ok(worn.every((d) => d === ""), said)]),
 ];

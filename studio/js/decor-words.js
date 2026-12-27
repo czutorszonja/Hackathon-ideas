@@ -48,24 +48,27 @@ const wishOf = (t) => { const m = new RegExp(`\\bembroider(?:ed)? (?:an?|some|th
  *   take work off, works: which works were named, recolour: only a new colour for what is there, wish: a drawing no motif has}.
  */
 export function decorAsk(text) {
-  const t = ` ${String(text || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[!?]+/g, " ").replace(/\s+/g, " ").trim()} `;
+  let t = ` ${String(text || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[!?]+/g, " ").replace(/\s+/g, " ").trim()} `;
+  // "I'd like a black skirt with silver stars" names a garment nobody has made yet: it is designed
+  t = t.replace(new RegExp(`\\b(?:i want|i need|i'd like|i would like|i'd love|can i (?:have|get)|could i (?:have|get)|give me|make me) (?=(?:an?|some) (?:[\\w-]+ ){0,4}(?:${GARMENT})\\b.*\\b(?:with|in|covered)\\b.*(?:\\b(?:embroider|sequin|bead|pearl)|\\b(?:${COLOUR}) (?:(?:little|small|big|tiny) )?(?:${MOTIF})\\b))`), "design me ");
   const named = WORK_WORDS.filter(([, re]) => new RegExp(`\\b(?:${re})\\b`).test(t)).map(([id]) => id);
   const fresh = NEW.test(t);
   // "add gold stars", "cover it in little flowers": a motif is enough where something is added
   const motifOnly = !named.length && new RegExp(`\\b(?:add|sew|embroider|decorate|cover|scatter|put|with)\\b[^.]*?\\b(?:${COLOUR}|some|little|small|big|tiny|lots of|a few|in|with) (?:${COLOUR} )?(?:little |small |big |tiny )?(?:${MOTIF})\\b(?! (?:puff |bell |bodice|${GARMENT}))`).test(t);
-  if (!named.length && !motifOnly) return null;
+  const bare = !named.length && new RegExp(`^(?:some |more |little |small |big |tiny )*(?:${COLOUR}) (?:little |small |big |tiny )?(?:${MOTIF})(?: please| all over| everywhere| on (?:it|the|my) ?\\w*| too)*$`).test(t.trim()); // "gold stars please"
+  if (!named.length && !motifOnly && !bare) return null;
   // "sequins" on its own is a search, as every single word is
   if (SEE.test(t.trim()) || new RegExp(`^(?:${WORK})$`).test(t.trim())) return null;
   if (!fresh && /\b(?:something|anything|an outfit|a look) (?:\w+ ){0,2}(?:with|in)\b/.test(t)) return null;
   if (OFF.test(t)) return { decor: [], kind: partOf(t.split(/,|\band (?=make|change|put|add)/)[0]), works: named, off: true, rest: rid(t, OFF) };
   // "the lace sleeves", "a sequin top": a garment to look for, not work to sew, unless a new one is designed
   const ofGarment = new RegExp(`\\b(?:${WORK})(?: \\w+)? (?:${GARMENT.replace("|designs?", "")})\\b`).test(t);
-  const does = new RegExp(`\\b(?:add|sew|stitch|embroider|decorate|embellish|cover|trim|edge|finish|scatter|give|need|needs|want|like|love|have|make|put|change|do|can you|could you|how about|what about|more|with|in)\\b`).test(t) || new RegExp(`^ ?(?:(?:some|${COLOUR}) )*(?:${WORK})\\b`).test(t.trim());
+  const does = new RegExp(`\\b(?:add|sew|stitch|embroider|decorate|embellish|cover|trim|edge|finish|scatter|give|need|needs|want|like|love|have|make|put|change|do|can you|could you|how about|what about|more|with|in)\\b`).test(t) || bare || new RegExp(`^ ?(?:(?:some|${COLOUR}) )*(?:${WORK})\\b`).test(t.trim());
   if (!fresh && ((ofGarment && !/\b(?:add|sew|stitch|embroider|decorate|embellish)\b/.test(t)) || !does)) return null;
   // trims that are also a shape or a style ("a dress with ruffles") are looked for, unless they are sewn on to something
   const sews = /\b(?:add|sew|stitch|embroider|decorate|embellish|cover|trim|edge|scatter|give (?:it|this|the|my)|put|can you|could you|how about|i (?:want|need|would like|'d like) (?:some )?)\b/.test(t) || new RegExp(`\\bmake (?:it|this|the [a-z]+) (?:more )?(?:${WORK})\\b`).test(t) || new RegExp(`\\b(?:make|change|turn) (?:the |my )?(?:${WORK})\\b`).test(t) || new RegExp(`\\b(?:make|turn) (?:it|this|the \\w+)\\b.* with\\b.*\\b(?:${WORK}|${MOTIF})\\b`).test(t)
     || new RegExp(`^ ?(?:(?:some|and|a|now|with|${COLOUR}) )*(?:${WORK}) (?:on|at|around|round|along|down|over|to)\\b`).test(t);
-  if (!fresh && !sews && !/\bembroider|\bsequin|\bbead/.test(t)) return null;
+  if (!fresh && !sews && !bare && !/\bembroider|\bsequin|\bbead/.test(t)) return null;
   if (!fresh && !sews && new RegExp(`\\b(?:an?|some) (?:\\w+ ){0,3}(?:${GARMENT})\\b`).test(t)) return null;
 
   const phrase = phraseOf(t), said = phrase.words;
@@ -98,7 +101,9 @@ export function decorAsk(text) {
     };
     const trim = (work) => {
       const c = own || { pearls: "ivory", lace: "ivory", ruffle: "tonal", bow: "tonal" }[work] || last || "gold";
-      const at = places.filter((q) => ["neckline", "waist", "hem", "cuff"].includes(q));
+      // with no place named each trim goes where a dressmaker puts it; piping and braid run along every edge
+      const usual = partOf(one) === "sleeve" ? { pearls: "cuff", lace: "cuff", ruffle: "cuff", fringe: "cuff" }[work] : { pearls: "neckline", lace: "hem", ruffle: "hem", fringe: "hem" }[work];
+      let at = places.filter((q) => ["neckline", "waist", "hem", "cuff"].includes(q)); if (!at.length && usual) at = [usual];
       return at.length ? at.map((place) => ({ work, place, colour: c, size })) : [{ work, colour: c, size }];
     };
     for (const work of names.length ? names : ["embroidery"]) {
@@ -131,11 +136,25 @@ function phraseOf(t) {
       if (m && !new RegExp(`\\b(?:${WORK})\\b`).test(m[1])) { mine.push(m[2]); if (NEW.test(c) || /\b(?:make|change|turn|wear|try|put on)\b/.test(m[1])) { rest.push(m[1]); on = m[1]; } else mine.push(m[1]); continue; }
       if (NEW.test(c)) { mine.push(c); rest.push(c.replace(new RegExp(`(?:\\b(?:${COLOUR}) )?\\b(?:${WORK})(?:[- ](?:embroidered|beaded))?\\b`, "g"), " ")); continue; }
       mine.push(c);
-    } else if (!/^\s*(?:but )?i (?:can|could)(?:n't|not| not) see\b|\bthere(?:'s| is) no\b/.test(c)) rest.push(c); // "I couldn't see any gold" is why, not a request
+    } else if (new RegExp(`^\\s*(?:(?:some|more|little|small|big|tiny) )*(?:${COLOUR}) (?:\\w+ )?(?:${MOTIF})\\b`).test(c)) mine.push(c);
+    else if (!/^\s*(?:but )?i (?:can|could)(?:n't|not| not) see\b|\bthere(?:'s| is) no\b/.test(c)) rest.push(c); // "I couldn't see any gold" is why, not a request
   }
   const words = mine.join(" ");
   return { words, where: `${words} ${on}`, rest: tidyRest(rest.join(" , ")) };
 }
 
-/** What was sewn, in the visitor's words: "gold embroidery, vines all over". */
+/**
+ * A short follow-up to decoration already asked for: "only on the hem", "bigger flowers", "more". `before` is what the
+ * visitor's message before this one asked for; null when that was something else, or when this is a request of its own.
+ */
+export function decorNext(text, before) {
+  const t = String(text || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[!?.,]+/g, " ").replace(/\s+/g, " ").trim(); if (!before || before.off) return null;
+  const same = { works: before.works, kind: null, off: false, recolour: null, fresh: false, wish: null, rest: "", next: true };
+  const only = /^(?:(?:no|actually|but|please|can you|make it|put it|have it|i want it) )*(?:just|only) (?:on|at|around|along) (?:the |my )?(.+?)(?: please)?$/.exec(t);
+  if (only) { const place = PLACE_WORDS.filter(([id, re]) => id !== "all-over" && new RegExp(`\\b(?:${re})\\b`).test(only[1])).map(([id]) => id)[0], kind = partOf(only[1]); return place || kind ? { ...same, move: place || null, kind } : null; }
+  const size = new RegExp(`^(?:(?:make|can you make|please|with|a bit|much|even|the|them|it|${MOTIF}) )*(bigger|larger|bolder|smaller|finer|tinier)(?: (?:please|${MOTIF}|${WORK}|ones))*$`).exec(t);
+  if (size && !new RegExp(`\\b(?:${GARMENT})\\b`).test(t)) return { ...same, resize: /big|larg|bold/.test(size[1]) ? "large" : "small" };
+  return /^(?:(?:a (?:lot|bit|little)|even|some|much|add|please) )*more(?: (?:of it|please|gold|silver|everywhere|all over))*$/.test(t) ? { ...same, move: "all-over" } : null;
+}
+/** The kinds of piece each word means. */
 export const DECOR_OF_KIND = { sleeve: ["sleeve"], skirt: ["skirt-base", "skirt-length"], legs: ["shorts-base", "trouser-leg"], bodice: ["bodice"] };
