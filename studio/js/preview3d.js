@@ -1948,14 +1948,14 @@ export function createPreview(container, opts = {}) {
     try {
       const kit = new Kit({ mod: { ...mod, mesh }, positions: mesh.positions, normals: mesh.normals, THREE });
       for (const w of needlework({ kind: mod.kind, mesh }, items, { kit, base, budget: small ? 2e6 : 6e6 })) {
-        const n = mesh.positions.length / 3; const geo = new THREE.BufferGeometry(); const pos = new Float32Array(3 * n); const side = new Int8Array(n);
-        for (let i = 0; i < 3 * n; i++) pos[i] = mesh.positions[i] + 0.05 * mesh.normals[i]; if (mod.kind === 'sleeve') for (let i = 0; i < n; i++) side[i] = mesh.positions[3 * i] < 0 ? -1 : 1;
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(mesh.normals), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(w.uv, 2)); geo.setIndex(new THREE.BufferAttribute(w.indices, 1));
-        const ao = aoShadeOf(mesh); if (ao) { const c = new Float32Array(3 * n); for (let i = 0; i < n; i++) c[3 * i] = c[3 * i + 1] = c[3 * i + 2] = 0.35 + 0.65 * ao[i]; geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
-        const map = new THREE.CanvasTexture(w.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso();
+        const from = w.from || Int32Array.from({ length: mesh.positions.length / 3 }, (_, i) => i); const n = from.length; const geo = new THREE.BufferGeometry(); const pos = new Float32Array(3 * n); const nor = new Float32Array(3 * n); const side = new Int8Array(n);
+        for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { nor[3 * i + k] = mesh.normals[3 * from[i] + k]; pos[3 * i + k] = mesh.positions[3 * from[i] + k] + 0.05 * nor[3 * i + k]; } if (mod.kind === 'sleeve') for (let i = 0; i < n; i++) side[i] = pos[3 * i] < 0 ? -1 : 1;
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(w.uv, 2)); geo.setIndex(new THREE.BufferAttribute(w.indices, 1));
+        const ao = aoShadeOf(mesh); if (ao) { const c = new Float32Array(3 * n); for (let i = 0; i < n; i++) c[3 * i] = c[3 * i + 1] = c[3 * i + 2] = 0.35 + 0.65 * ao[from[i]]; geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+        const map = new THREE.CanvasTexture(w.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso(); if (w.from) map.wrapS = THREE.MirroredRepeatWrapping;
         const mat = new THREE.MeshPhysicalMaterial({ map, transparent: true, alphaTest: 0.04, depthWrite: false, side: THREE.FrontSide, metalness: 0.88 * w.metal, roughness: w.item.work === 'embroidery' ? lerp(0.62, 0.36, w.metal) : 0.24, vertexColors: !!ao, bumpMap: map, bumpScale: 1.4, envMapIntensity: 1.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
         if (w.metal < 1 && w.item.work === 'embroidery') { mat.sheen = 0.35; mat.sheenRoughness = 0.5; }
-        const m = new THREE.Mesh(geo, mat); m.name = 'decor'; m.receiveShadow = true; m.renderOrder = 2 + work.meshes.length; m.userData = { own: true, uid: om.uid, rest: pos.slice(), side, anchors: om.prep ? Int32Array.from({ length: n }, (_, i) => i) : null };
+        const m = new THREE.Mesh(geo, mat); m.name = 'decor'; m.receiveShadow = true; m.renderOrder = 2 + work.meshes.length; m.userData = { own: true, uid: om.uid, rest: pos.slice(), side, anchors: om.prep ? from : null };
         om.front.add(m); work.meshes.push(m);
       }
       const build = sewnTrims(items, { base }); if (build) sewOn(om, work, dressing(mod, { id: `sewn-${mod.kind}`, build }, THREE).pieces);

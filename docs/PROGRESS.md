@@ -44,6 +44,8 @@ gold embroidery on an emerald velvet dress and had no tool for it (it answered w
   pearls, lace, fringe, ruffle, buttons, bow), each with a motif, a place, a thread (metals shine as metal), a size, or
   the agent's own drawing as short vector shapes. `needlework.js` draws it on the shared figure as stitches, so every
   view and picture has it. The work of one piece never runs across a join, and never along the mirror line.
+  On a skirt it is placed by the length of the fabric round the body, not by the angle seen from above, so it is not
+  pulled thin over the sides of deep folds; the two halves meet in mirrored repeat, so a flower on the middle line is whole.
 - The agents reach it through the tools they had: `make_design` (each piece's `faces.decor`) and `restyle` (`decor`).
   The grammar travels in `start_design`'s guide and the topic `decoration`, not in the front agent's instructions, which
   are at their tested cap. A design may also name a Remnant Room fabric for a face (velvet, denim, silk).

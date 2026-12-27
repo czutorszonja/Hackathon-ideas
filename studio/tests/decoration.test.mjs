@@ -8,6 +8,7 @@ import { SiteActions } from "../site-actions.js";
 import { recolour, recolourAll, wornCloth } from "../js/swatches.js";
 import { PRESETS } from "../js/config.js";
 import { NoKeyChat } from "./helpers/no-key-chat.mjs";
+import { panelOf } from "../js/needlework.js";
 
 const VINE = { work: "embroidery", motif: "vine", place: "all-over", colour: "gold" };
 const SWAN = "ivory M20 70 C22 88 50 92 74 84 Z | gold line 2 M8 90 L96 92";
@@ -159,4 +160,24 @@ test("without a key: the wish is sewn on, the thread's colour is not the dress's
     assert.match(r.reply, reply, talk);
     check(chat.page.modules.map((m) => ((m.faces || chat.page.faces).decor || []).map((d) => [d.colour, d.work, d.motif, d.place].filter(Boolean).join(" ")).join("; ")), chat.page.modules.map((m) => wornCloth(chat.page, m)?.key), r);
   }
+});
+
+test("on a skirt in deep folds the work lies on the fabric: not pulled thin over the sides of a fold, nor at a wavy hem", () => {
+  // a ring with twelve deep folds and a hem that dips under each, no point of it exactly in the middle of the front
+  const NR = 180, ROWS = 16, P = [], N = [], I = [];
+  for (let j = 0; j <= ROWS; j++) for (let i = 0; i < NR; i++) {
+    const a = ((i + 0.5) / NR) * Math.PI * 2, deep = 7 * (j / ROWS), r = 24 + 12 * (j / ROWS) + deep * Math.sin(12 * a + 0.7), y = 80 - 50 * (j / ROWS) - (j === ROWS ? 2 * Math.sin(12 * a) : 0);
+    P.push(Math.sin(a) * r, y, Math.cos(a) * r - 0.8); N.push(Math.sin(a), 0, Math.cos(a));
+  }
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < NR; i++) { const a = j * NR + i, b = j * NR + ((i + 1) % NR); I.push(a, a + NR, b, b, a + NR, b + NR); }
+  const p = panelOf({ kind: "skirt-length", mesh: { positions: Float32Array.from(P), normals: Float32Array.from(N), indices: Uint32Array.from(I) } });
+  let worst = 0, n = 0;
+  for (let j = 4; j <= ROWS; j++) for (let i = 0; i < NR; i++) {
+    const a = j * NR + i, b = j * NR + ((i + 1) % NR); if (p.left[a] !== p.left[b]) continue;
+    const real = Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 2] - P[3 * b + 2]), sheet = Math.abs(p.A[a] - p.A[b]) * p.sx(p.A[a], p.D[a]), k = real / sheet;
+    if (j < ROWS) worst = Math.max(worst, k, 1 / k); else n = Math.max(n, k, 1 / k);
+  }
+  assert.ok(worst < 1.45, `a flower is at most a little wider or narrower on a fold: ${worst.toFixed(2)} times`);
+  assert.ok(n < 1.9, `and at the hem: ${n.toFixed(2)} times`);
+  assert.ok(Math.min(...p.A) < 0.02 && Math.max(...p.A) > 0.98, "from the middle of the front to the middle of the back");
 });

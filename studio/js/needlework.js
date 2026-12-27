@@ -15,21 +15,52 @@ const SCALE = { small: 0.72, medium: 1, large: 1.45 };
 
 // ---------------------------------------------------------------- the piece laid flat
 const NA = 96;
+/**
+ * Where round a skirt each point lies, measured along the fabric and not by the angle seen from above: in a deep fold
+ * much fabric lies at one angle, and work placed by angle would be pulled thin over the sides of the fold. Level cuts
+ * through the piece give the fabric's length from the middle of the front to the middle of the back, on each side.
+ */
+function alongFabric(P, I, D, t0, H, level) {
+  const NB = 180, RT = max(3, ceil(H / 3)), len = [0, 1].map(() => new Float32Array(NB * RT)), at = (j) => t0 + ((j + 0.5) / RT) * H, turn = (x, z) => atan2(abs(x), z + 0.8) / PI;
+  for (let k = 0; k < I.length; k += 3) {
+    const T = [I[k], I[k + 1], I[k + 2]], d = T.map((i) => D[i]), lo = min(...d), hi = max(...d); if (level(T[0])) continue;
+    for (let j = max(0, ceil(((lo - t0) / H) * RT - 0.5)); j < RT && at(j) < hi; j++) {
+      const c = []; for (let e = 0; e < 3; e++) { const a = d[e], b = d[(e + 1) % 3], y = at(j); if ((a <= y) === (b <= y)) continue; const q = (y - a) / (b - a), i = 3 * T[e], n = 3 * T[(e + 1) % 3]; c.push([lerp(P[i], P[n], q), lerp(P[i + 2], P[n + 2], q)]); }
+      if (c.length < 2) continue;
+      const [[x, z], [v, w]] = c, l = hypot(x - v, z - w), side = x + v < 0 ? 0 : 1, a = turn(x, z) * NB, b = turn(v, w) * NB, from = min(a, b), to = max(a, b), one = clamp(floor(from), 0, NB - 1), two = clamp(floor(to), 0, NB - 1);
+      for (let f = one; f <= two; f++) len[side][j * NB + f] += one === two ? l : (l * (min(to, f + 1) - max(from, f))) / (to - from);
+    }
+  }
+  // a wavy hem, or a slit, leaves gaps in a level cut: there the fabric is as long as in the nearest cut that has some
+  for (const L of len) { const own = L.slice(); for (let f = 0; f < NB; f++) for (let j = 0; j < RT; j++) if (!own[j * NB + f]) for (let q = 1; q < RT; q++) { const v = own[(j - q) * NB + f] || own[(j + q) * NB + f]; if (v) { L[j * NB + f] = v; break; } } }
+  const sums = len.map((L) => {
+    // (evened out down the piece, and never quite nothing: a slit has no fabric in it)
+    const S = new Float32Array((NB + 1) * RT); for (let j = 0; j < RT; j++) { const row = Array.from({ length: NB }, (_, f) => (L[max(0, j - 1) * NB + f] + 2 * L[j * NB + f] + L[min(RT - 1, j + 1) * NB + f]) / 4), mean = row.reduce((x, y) => x + y, 0) / NB; for (let f = 0; f < NB; f++) S[j * (NB + 1) + f + 1] = S[j * (NB + 1) + f] + max(row[f], mean * 0.12, 1e-4); }
+    return S;
+  });
+  const down = (t) => { const y = clamp(((t - t0) / H) * RT - 0.5, 0, RT - 1.001), j = floor(y); return [j, y - j]; }, whole = (S, j) => S[j * (NB + 1) + NB];
+  return {
+    round(x, z, t) { const S = sums[x < 0 ? 0 : 1], [j, v] = down(t), y = clamp(turn(x, z) * NB, 0, NB - 1e-3), f = floor(y), get = (r) => lerp(S[r * (NB + 1) + f], S[r * (NB + 1) + f + 1], y - f) / whole(S, r); return clamp(lerp(get(j), get(j + 1), v)); },
+    girth(t) { const [j, v] = down(t); return lerp(whole(sums[0], j) + whole(sums[1], j), whole(sums[0], j + 1) + whole(sums[1], j + 1), v) / 2; },
+  };
+}
 export function panelOf(mod) {
-  const { positions: P, normals: M, indices: I, frames: F } = mod.mesh, n = P.length / 3, A = new Float32Array(n), D = new Float32Array(n), R = new Float32Array(n), arm = mod.kind === "sleeve", leg = /^(trouser|shorts)/.test(mod.kind);
+  const { positions: P, normals: M, indices: I, frames: F } = mod.mesh, n = P.length / 3, A = new Float32Array(n), D = new Float32Array(n), R = new Float32Array(n), left = new Uint8Array(n), arm = mod.kind === "sleeve", leg = /^(trouser|shorts)/.test(mod.kind);
   let o = [20, 132, -1], e = [0.866, 0.5, 0]; if (arm && F && F[9] !== undefined) { o = [abs(F[0]), F[1], F[2]]; e = [abs(F[3]), F[4], 0]; }
   const out = vec.unit(e), down = vec.unit([out[1], -out[0], 0]), near = new Map();
   if (leg) for (let i = 0; i < n; i++) { const k = floor(P[3 * i + 1] / 4), x = abs(P[3 * i]), b = near.get(k) || near.set(k, [Infinity, -Infinity]).get(k); if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; }
   const mid = (y) => { const at = (k) => { const b = near.get(k); return b ? (b[0] + b[1]) / 2 : null; }, u = y / 4 - 0.5, k = floor(u), p = at(k) ?? at(k + 1) ?? 9, q = at(k + 1) ?? p; return lerp(p, q, u - k); };
   for (let i = 0; i < n; i++) {
     const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let u, w;
-    if (arm) { const s = x < 0 ? -1 : 1, d = [s * x - o[0], y - o[1], z - o[2]]; u = vec.dot(d, out); w = abs(d[2]); D[i] = vec.dot(d, down); }
-    else if (leg) { u = abs(x) - mid(y); w = abs(z + 0.8); D[i] = -y; }
-    else { u = z + 0.8; w = abs(x); D[i] = -y; }
+    if (arm) { const s = x < 0 ? -1 : 1, d = [s * x - o[0], y - o[1], z - o[2]]; u = vec.dot(d, out); w = abs(d[2]); left[i] = d[2] < 0; D[i] = vec.dot(d, down); }
+    else if (leg) { u = abs(x) - mid(y); w = abs(z + 0.8); left[i] = z + 0.8 < 0; D[i] = -y; }
+    else { u = z + 0.8; w = abs(x); left[i] = x < 0; D[i] = -y; }
     A[i] = atan2(w, u) / PI; R[i] = hypot(u, w);
   }
   const facing = (i) => (arm ? (P[3 * i] < 0 ? -M[3 * i] : M[3 * i]) * down[0] + M[3 * i + 1] * down[1] : M[3 * i + 1]);
   let t0 = Infinity, t1 = -Infinity; for (let i = 0; i < I.length; i++) { const t = D[I[i]]; if (t < t0) t0 = t; if (t > t1) t1 = t; }
+  const skirt = /^skirt/.test(mod.kind) ? alongFabric(P, I, D, t0, max(1, t1 - t0), (i) => abs(facing(i)) > 0.8) : null;
+  if (skirt) for (let i = 0; i < n; i++) A[i] = skirt.round(P[3 * i], P[3 * i + 2], D[i]);
   const H = max(1, t1 - t0), NT = max(4, ceil(H)), has = new Uint8Array(NA * NT);
   // how far from its middle line the piece lies, in fields of 1/24 round by about 3 cm down
   const RA = 24, RT = max(3, ceil(H / 3)), sum = new Float32Array(RA * RT), lean = new Float32Array(RA * RT), cnt = new Uint32Array(RA * RT);
@@ -48,11 +79,11 @@ export function panelOf(mod) {
   }
   const row = (t) => floor(((t - t0) / H) * NT), there = (a, t) => { const j = row(t); return a >= 0 && a <= 1 && j >= 0 && j < NT && has[min(NA - 1, floor(a * NA)) * NT + j] === 1; };
   const rim = (from, step) => { const f = new Float32Array(NA); for (let a = 0; a < NA; a++) { let j = from; while (j >= 0 && j < NT && !has[a * NT + j]) j += step; f[a] = t0 + ((j + (step > 0 ? 0 : 1)) / NT) * H; } return (a) => { const x = clamp(a * NA - 0.5, 0, NA - 1.001), i = floor(x); return lerp(f[i], f[i + 1], x - i); }; };
-  const sx = (a, t) => { const r = field(a, t), d = (field(min(1, a + 0.02), t) - field(max(0, a - 0.02), t)) / 0.04; return max(4, hypot(PI * r, d)); }, sy = (a, t) => field(a, t, steep);
+  const sx = (a, t) => { if (skirt) return max(4, skirt.girth(t)); const r = field(a, t), d = (field(min(1, a + 0.02), t) - field(max(0, a - 0.02), t)) / 0.04; return max(4, hypot(PI * r, d)); }, sy = (a, t) => field(a, t, steep);
   let wide = 0; for (let t = t0; t <= t1; t += H / 12) { let w = 0; for (let k = 0; k < 24; k++) w += sx((k + 0.5) / 24, t) / 24; wide = max(wide, w); }
   let area = 0; for (let a = 0; a < NA; a += 2) for (let j = 0; j < NT; j++) if (has[a * NT + j]) { const t = t0 + ((j + 0.5) / NT) * H; area += (sx((a + 0.5) / NA, t) * 2 / NA) * sy((a + 0.5) / NA, t) * (H / NT); }
-  const at = (p) => { let u, w, t; if (arm) { const s = p[0] < 0 ? -1 : 1, d = [s * p[0] - o[0], p[1] - o[1], p[2] - o[2]]; u = vec.dot(d, out); w = abs(d[2]); t = vec.dot(d, down); } else if (leg) { u = abs(p[0]) - mid(p[1]); w = abs(p[2] + 0.8); t = -p[1]; } else { u = p[2] + 0.8; w = abs(p[0]); t = -p[1]; } return [atan2(w, u) / PI, t]; };
-  return { kind: mod.kind, A, D, t0, t1, H, sx, sy, there, top: rim(0, 1), low: rim(NT - 1, -1), wide, area, at, arm, leg };
+  const at = (p) => { let u, w, t; if (arm) { const s = p[0] < 0 ? -1 : 1, d = [s * p[0] - o[0], p[1] - o[1], p[2] - o[2]]; u = vec.dot(d, out); w = abs(d[2]); t = vec.dot(d, down); } else if (leg) { u = abs(p[0]) - mid(p[1]); w = abs(p[2] + 0.8); t = -p[1]; } else { u = p[2] + 0.8; w = abs(p[0]); t = -p[1]; } return [skirt ? skirt.round(p[0], p[2], t) : atan2(w, u) / PI, t]; };
+  return { kind: mod.kind, A, D, left, t0, t1, H, sx, sy, there, top: rim(0, 1), low: rim(NT - 1, -1), wide, area, at, arm, leg };
 }
 
 // ---------------------------------------------------------------- how thread, sequins and beads fill a shape
@@ -311,11 +342,24 @@ export function needlework(mod, decor, { kit, base = "#888888", budget = 5e6 } =
       out.push({ canvas: got.canvas, uv, indices: Uint32Array.from(idx), metal: metal(item), item }); continue;
     }
     const s = new Sheet(panel, item, { base, seed: 40 + i * 13 + mod.kind.length, budget: budget / work.length }); if (item.place === "front" || item.place === "back") s.high = -headOf(kit, -panel.t1, -panel.t0, item.place === "back" ? -1 : 1);
-    s.avoid = avoid; if (compose(s, kit)) out.push({ canvas: s.c, uv: uvOf(panel, n), indices: I, metal: metal(item), item });
+    s.avoid = avoid; if (compose(s, kit)) out.push({ canvas: s.c, ...laid(panel, n, I), metal: metal(item), item });
   }
   return out;
 }
-const uvOf = (p, n) => { const uv = new Float32Array(2 * n); for (let i = 0; i < n; i++) { uv[2 * i] = p.A[i]; uv[2 * i + 1] = 1 - (p.D[i] - p.t0) / p.H; } return uv; };
+/**
+ * Where each point of the piece lies on the sheet. The left half is the mirror image: it lies at -a, and the picture is
+ * repeated mirrored (THREE.MirroredRepeatWrapping), so a flower on the middle line is whole whether or not the mesh has
+ * a point there. A triangle across the middle of the back takes its left points at 2 - a, as points of its own:
+ * from[i] is the point of the piece that point i is.
+ */
+function laid(p, n, I) {
+  const u = Array.from({ length: n }, (_, i) => (p.left[i] ? -p.A[i] : p.A[i])), from = Array.from({ length: n }, (_, i) => i), indices = Uint32Array.from(I), over = new Map();
+  for (let k = 0; k < I.length; k += 3) {
+    const T = [I[k], I[k + 1], I[k + 2]], l = T.filter((i) => p.left[i]).length; if (!l || l === 3 || T.reduce((s, i) => s + p.A[i], 0) < 1.5) continue;
+    for (let e = 0; e < 3; e++) { const i = T[e]; if (!p.left[i]) continue; if (!over.has(i)) { over.set(i, u.length); u.push(2 - p.A[i]); from.push(i); } indices[k + e] = over.get(i); }
+  }
+  const uv = new Float32Array(2 * u.length); for (let i = 0; i < u.length; i++) { uv[2 * i] = u[i]; uv[2 * i + 1] = 1 - (p.D[from[i]] - p.t0) / p.H; } return { uv, indices, from: Int32Array.from(from) };
+}
 
 // ---------------------------------------------------------------- trims
 /** Sews a piece's trims with the decoration kit: a recipe's build(kit) for decor.js dressing. base: the fabric's colour. */
