@@ -47,7 +47,7 @@ import { titleOf } from "./design-names.js";
 import { bodyIn, cleanBody, figureFor, mergeBody, sayBody, tipsFor, SHAPE_IDS, TRAIT_IDS } from "./body-types.js";
 import { joinSideFacts, pairFacts } from "./join-facts.js";
 import { findMake, makesFrom } from "./offcut-makes.js";
-import { checkDecor, decorFor, decorWords, placesFor, shareDecor } from "./decoration.js";
+import { DECOR_TEXT, checkDecor, decorFor, decorWords, placesFor, shareDecor } from "./decoration.js";
 import { clothOfFace as hangOfFace, suitability as clothSuits, constructionWord, fabricRecord, weightBand } from "./cloth.js";
 import {
   CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, CAPSULE_GARMENTS, pieceByUid, lookById,
@@ -908,6 +908,8 @@ function fitStartDesign(result, max, { refsCount = 0 } = {}) {
     for (const im of pd.images) { captions[im.n - 1] = im.caption || ""; roles[im.n - 1] = im.role || ""; }
     result.photoData = sanitisePhotoData(pd, { captions, roles, max: Math.max(floor, max - others) });
   };
+  // the decoration words wait when nobody asked for any (a refused decor says them too)
+  if (len() > max && !notes.some((n) => n.id === "decoration")) delete result.guide.decor;
   while (len() > max && dropNote(keep)) { /* keyword notes first */ }
   if (len() > max) shrinkPhotos(1500);
   if (len() > max && result.selected) for (const p of result.selected.pieces) delete p.describe;
@@ -1977,7 +1979,7 @@ export class StudioPage {
    */
   decorate(index, { decor, ...faces }) {
     const d = checkDecor(decor);
-    if (!d.ok) return refuse(`faces.${d.path}`, d.reason);
+    if (!d.ok) return refuse(d.path, `${d.reason} ${DECOR_TEXT}`);
     const all = index === null || index === undefined;
     if (!all) { const i = this.checkIndex(index); if (!i.ok) return i; }
     if (!this.modules.length) return refuse("index", C.DECOR.empty);
@@ -2000,7 +2002,7 @@ export class StudioPage {
       if (lists[k].length) base.decor = lists[k]; else delete base.decor;
       return { ...m, faces: base };
     });
-    const extra = { assemblyUndo: this.undoWith("colour"), ...(all && cloth ? { faces: studio } : {}) };
+    const extra = { assemblyUndo: this.undoWith(d.decor.length || !cloth ? "decor" : "colour"), ...(all && cloth ? { faces: studio } : {}) };
     const r = cur && cur.look.id ? this.commitLookEdit(modules, { scope: "colour", extra }) : this.try({ modules, ...extra });
     if (!r.ok) return r;
     const kept = on.filter((i) => made(this.modules[i])).map((i) => this.nameOf(this.modules[i]));
@@ -2260,7 +2262,7 @@ export class StudioPage {
     const checkList = (list, max = MAX_SHELF) => (Array.isArray(list) ? list.slice(0, max).map((x) => this.checkSavedModule(x)).filter(Boolean) : []);
     change.available = checkList(snap.available);
     change.assemblyUndo = Array.isArray(snap.assemblyUndo)
-      ? snap.assemblyUndo.slice(-MAX_UNDO).filter((e) => isPlainObject(e) && (VERBS.includes(e.op) || e.op === "colour" || e.op === "design") && isPlainObject(e.before))
+      ? snap.assemblyUndo.slice(-MAX_UNDO).filter((e) => isPlainObject(e) && (VERBS.includes(e.op) || ["colour", "decor", "design"].includes(e.op)) && isPlainObject(e.before))
         .map((e) => ({ op: e.op, uid: typeof e.uid === "string" ? e.uid : null, before: { modules: checkList(e.before.modules, MAX_MODULES), available: checkList(e.before.available), ...(Array.isArray(e.before.makes) ? { makes: this.checkMakes(e.before.makes) } : {}), ...(e.before.lookId === null || /^[\w-]{1,48}$/.test(e.before.lookId || "") ? { lookId: e.before.lookId } : {}) } }))
       : [];
     change.makes = this.checkMakes(snap.makes);
@@ -2452,6 +2454,7 @@ export class StudioPage {
       method: pack ? methodFor({ request, refsCount }, pack) : "",
       notes: pack ? pickTopics({ mode, request, refsCount, extra: this.body ? ["body"] : [] }, pack) : [],
       vocab: VOCAB_TEXT,
+      decor: C.DECOR.guide(DECOR_TEXT),
       rules: JOIN_RULES_TEXT,
     };
     let photoData;

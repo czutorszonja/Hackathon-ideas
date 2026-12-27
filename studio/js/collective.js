@@ -54,7 +54,7 @@ export const zipsOn = item => !!item.set && !!baseOf(item.parts[0].kind);
 export const moduleId = (item,index=0) => item.set ? "mk-"+item.set.id+"-"+item.set.parts.indexOf(item.parts[0]) : "mk-"+item.id+"-"+index;
 
 export function matchingCloth(page,kind) {
-  const base=baseOf(kind);
+  const base=kind && baseOf(kind);
   return base && page ? wornCloth(page,page.modules.find(m=>m.kind===base)) : null;
 }
 export function choices(item) {

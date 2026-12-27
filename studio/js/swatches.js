@@ -48,6 +48,27 @@ export function wornCloth(page,m) {
 }
 export const asFace = f => ({fabric:f.fabric,colour:f.colour});
 
+/** One fabric for every piece on the mannequin, on the side facing out: one change, so one Undo. */
+export function recolourAll(page,key) {
+  const f=cloth(key);
+  if (!f || !page.modules.length) return {ok:false,reason:"Choose a piece on the mannequin and a listed colour."};
+  const changed=page.modules.filter(m=>wornCloth(page,m)?.key!==key).map(m=>m.uid);
+  if (!changed.length) return {ok:true,changed,message:"Every piece already uses "+f.name+"."};
+  const modules=page.modules.map(m=>{
+    const side=m.faceOut || "side1";
+    const faces={...(m.faces || page.faces),[side]:{...asFace(f),...(side==="side1" ? {print:"plain"} : {})}};
+    return page.checkSavedModule({...m,faces,chosen:"visitor"});
+  });
+  if (modules.some(m=>!m?.faces)) return {ok:false,reason:"This fabric could not be fitted."};
+  // a design made here keeps the change in its history (commitLookEdit); a fitting only in its Undo
+  const result=page.lookId && page.currentLook()
+    ? page.commitLookEdit(modules,{scope:"colour",extra:{assemblyUndo:page.undoWith("colour")}})
+    : page.commitAssembly("colour",{modules,available:page.available});
+  if (!result.ok) return result;
+  return {ok:true,changed,message:"Every piece now uses "+f.name+".",
+    ...(!f.stock ? {onRequest:FABRIC.onRequest([f.name],SITE.fabricShopName)} : {})};
+}
+
 // A fitting is a styling change. Keep the pattern, the reverse and the existing
 // assembly history, so one Undo restores the previous colour, not a different cut.
 // `by` records who chose the cloth (js/stylist.js CHOSEN): the visitor, unless the stylist says so.

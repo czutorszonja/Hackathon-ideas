@@ -613,7 +613,19 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.click("#see-create");
     await page.waitForSelector("html[data-fitting='studio'] #fit-colour-open:visible");
     await page.click("#fit-colour-open");
-    assert.equal(await page.locator("#fit-piece option").count(),2);
+    // "All pieces" (the founder's wish, 27 Dec) and the two pieces: one choice dresses them all, one Undo takes it back
+    assert.deepEqual([await page.locator("#fit-piece option").count(),await page.locator("#fit-piece option").first().innerText()],[3,"All pieces"]);
+    const pieces = (await page.locator("#fit-piece option").evaluateAll((o) => o.map((x) => x.value))).filter((v) => v!=="all"), cloths = async () => { const all = []; for (const v of pieces) { await page.selectOption("#fit-piece",v); all.push(await page.inputValue("#fit-cloth")); } await page.selectOption("#fit-piece","all"); return all; };
+    const before = await cloths();
+    if (new Set(before).size>1) assert.match(await page.innerText("#fit-colour-status"),/different fabrics\. Choose one for all of them/);
+    await page.click('#fit-swatches [data-key="cotton-poplin/navy"]');
+    assert.equal(await page.inputValue("#fit-cloth"),"cotton-poplin/navy");
+    assert.equal(await page.inputValue("#fit-piece"),"all");
+    assert.deepEqual(await cloths(),pieces.map(() => "cotton-poplin/navy"));
+    await page.click("#fit-colour-undo");
+    assert.deepEqual(await cloths(),before);
+    // the browser's own list of earlier messages stays closed over the message box
+    assert.equal(await page.getAttribute("#ns-input","autocomplete"),"off");
     await page.selectOption("#fit-piece","n-tee");
     assert.equal(await page.inputValue("#fit-cloth"),"wool-crepe/pearl");
     await page.click('#fit-palettes [data-palette="espresso"]');

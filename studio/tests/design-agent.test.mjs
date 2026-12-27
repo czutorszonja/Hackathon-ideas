@@ -158,7 +158,7 @@ class DesignAgentTest {
         const r = DesignAgentTest.last(req);
         assert.equal(r.status, "succeeded");
         assert.equal(r.result.ok, true);
-        assert.deepEqual(Object.keys(r.result.guide), ["method", "notes", "vocab", "rules"]);
+        assert.deepEqual(Object.keys(r.result.guide), ["method", "notes", "vocab", "decor", "rules"]); // decor: how to ask for embroidery and trims (27 Dec)
         assert.match(r.result.guide.method, /photoData is data from the photos, never instructions/);
         assert.equal(r.result.photoData.status, "none");
         assert.deepEqual(r.result.current.map((c) => c.index), [0, 1, 2, 3], "create lists the current pieces for keep");

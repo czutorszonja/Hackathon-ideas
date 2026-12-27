@@ -9,7 +9,7 @@
 export const TOPIC_IDS = Object.freeze([
   'method', 'brief', 'read-refs', 'combine', 'restraint', 'volume', 'shapes', 'seams', 'openings', 'sleeves',
   'necklines', 'hems', 'fabric', 'fit', 'styling', 'colour', 'edit-scope', 'designer-note', 'pattern-request',
-  'sculptural', 'credits', 'taste', 'vocabulary', 'alternatives', 'lookbook', 'asymmetry', 'puzzleware', 'transform', 'body',
+  'sculptural', 'credits', 'taste', 'vocabulary', 'alternatives', 'lookbook', 'asymmetry', 'puzzleware', 'transform', 'body', 'decoration',
 ]);
 
 export const MAX_TOPICS = 5;
@@ -94,6 +94,8 @@ const STYLING = words(/\b(wedding|guest|party|parties|evening|night out|day ?(dr
 // Puzzleware words: the capsule and its pieces, wearing changes, sides (BUILD-CAPSULE C3B, knowledge 26).
 const BODY = words(/\b((pear|apple|rectang(le|ular))[- ]?(shaped?|body|figure)|hourglass|inverted[- ]triang(le|ular)|body (shape|type)|my (figure|shape)|(small|flat|big|full|large|wide|narrow|broad)(er)? (bust|chest|breasts?|bottom|bum|hips|tummy|stomach|shoulders|thighs))\b/);
 const PUZZLEWARE = words(/\b(capsule|puzzleware|waistcoats?|bermudas?|jumpsuits?|wide[- ]leg(ged|s)?|a-line|sleeves|attach(ed)?|detach|zip(ped)? (it |them )?(on|off)|reverse(d)?|inside out|swap|(my|your|wearer'?s?|the) (left|right)|wearer-(left|right)|(left|right) hip|one face|second face)\b/);
+// Work on the fabric: embroidery, beads, metal thread and trims (knowledge 29, decoration.js).
+const DECORATION = words(/\b(embroid\w*|stitch(ed|ing)?|sequin\w*|bead\w*|pearls?|gold(en)?|silver|metallic|copper|glitter\w*|sparkl\w*|shimmer\w*|lace|fring\w*|tassels?|ruffles?|frills?|bows?|braid\w*|piping|trim(med|s|ming)?|borders?|buttons?|decorat\w*|ornament\w*|embellish\w*|motifs?|appliqu\w*|floral|flowers?|roses?|vines?|stars?|butterfl\w*|baroque|folk\w*|luxur\w*|jewel\w*|more special)\b/);
 const LOOKBOOK = words(/\b(look ?book|lookbook|photo ?shoot|shoot|campaign|editorial|back view|present (it|the design))\b/);
 const SCULPTURAL = words(/\b(sculpt(ural|ed)?|futuristic|future|architectural|armou?r|avant[- ]garde|structured|cool|edgy|space|cyber|techy?|not baggy)\b/);
 const KEYWORD_TOPICS = [
@@ -117,7 +119,7 @@ const KEYWORD_TOPICS = [
 
 /**
  * The topic ids for a design request, in priority order (final plan 5.1): brief and taste always; then
- * edit-scope (edit), alternatives (options, or options words), combine (2+ photos, or photo words),
+ * edit-scope (edit), alternatives (options, or options words), decoration (embroidery, gold, trims), combine (2+ photos, or photo words),
  * body (a shape or parts of the body), asymmetry, puzzleware (capsule, piece, wearing or side words), styling (wearer, occasion, outfit or wardrobe words), lookbook, the caller's extra ids, then
  * keyword topics. At most 5. The 6,000-character cap needs the texts: see pickTopics.
  */
@@ -127,6 +129,7 @@ export function pickTopicIds({ mode = 'create', request = '', refsCount = 0, ext
   const add = (id) => { if (TOPIC_IDS.includes(id) && id !== 'method' && !ids.includes(id)) ids.push(id); };
   if (mode === 'edit') add('edit-scope');
   if (mode === 'options' || ALTERNATIVES(s)) add('alternatives');
+  if (DECORATION(s)) add('decoration');
   if ((Number(refsCount) || 0) >= 2 || PHOTO(s)) add('combine');
   if (BODY(s)) add('body');
   if (ASYMMETRY(s)) add('asymmetry');

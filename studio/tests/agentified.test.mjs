@@ -120,6 +120,10 @@ const BASELINE = {
  *
  * 25 December 2026: reference pictures are dropped into the chat, so the grounding line says who reads
  * them (+60 -> +52); nothing else in the call changed.
+ *
+ * 27 December 2026, embroidery, beads and trims: restyle takes `decor`, a JSON list whose words travel in
+ * start_design's guide and in the refusal, not in every call (+537 -> +591). The cutting room's own description
+ * says it more shortly to pay for it (+450 -> +394).
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
@@ -130,7 +134,7 @@ const LEDGER = [
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -209],
   ["change_outfit description and new preset ids", 34],
-  ["restyle: fabric and colour per face, or whole outfit palette", 537],
+  ["restyle: fabric and colour per face, or whole outfit palette", 591],
   ["set_preview lookbook and page", 235],
   ["set_measurements: a size and shape in the visitor's words", 97],
   ["start_design", 650],
@@ -138,7 +142,7 @@ const LEDGER = [
   ["draft_pattern: the cutting room's alone", 0],
   ["Pipacs and Kavics retired (two partner tools)", -554],
   ["tools in the list beyond twelve (separators)", 0],
-  ["szugar_cutting_room: the internal agent's tool", 450],
+  ["szugar_cutting_room: the internal agent's tool", 394],
 ];
 
 // Page scripts touch the DOM when they load, so give them a stand-in first.

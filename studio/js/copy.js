@@ -147,7 +147,7 @@ export const ASSEMBLY = Object.freeze({
   firstReverse: (kind) => { void kind; return SAMPLE_NOTES.firstReverse; },
   reverse: (faceName) => `${faceName} out.`,
   undo: (what) => (what ? `Undone: ${what}.` : "Undone."),
-  undoWhat: { attach: "the piece you added is off again", remove: "the piece you took off is back on", swap: "the last swap", reverse: "the last turn inside out", open: "opening the look", colour: "the colour change", design: "the new design" },
+  undoWhat: { attach: "the piece you added is off again", remove: "the piece you took off is back on", swap: "the last swap", reverse: "the last turn inside out", open: "opening the look", colour: "the colour change", decor: "the decoration", design: "the new design" },
   undoRequest: (n) => `Undone: your last request, ${n} changes.`,
   save: SAMPLE_NOTES.save,
   open: (name) => `Opened ${name}.`,
@@ -482,6 +482,8 @@ export const PAGE_REFUSE = Object.freeze({
 
 /** Embroidery, beads and trims on the design (decoration.js, StudioPage.decorate). */
 export const DECOR = {
+  guide: (words) => `${words}. In a design it goes in each piece's faces; on the outfit already on the figure use website_restyle decor (no index = the whole outfit). A face may also be a shop fabric: {"fabric":"cotton-velvet","colour":"emerald"} from pageFacts.fabrics.`,
+  json: "decor is a JSON list, such as [{\"work\":\"embroidery\",\"motif\":\"vine\",\"place\":\"all-over\",\"colour\":\"gold\"}].",
   empty: "There is nothing on the figure to decorate yet. Put a piece on first.",
   maker: (name) => `${name} is its maker's finished design, so its decoration stays as the maker made it. Decorate a piece designed here instead.`,
   nowhere: "None of the pieces on the figure has that place.",

@@ -553,6 +553,8 @@ export class AskPanel {
     for (const [id, mark] of Object.entries(MARKS)) {
       const el = this.doc.getElementById(id);
       if (el && el.getAttribute("data-agent-check") !== mark) el.setAttribute("data-agent-check", mark);
+      // the browser's own list of sentences typed before lies over the model button and Send
+      if (el && mark === "input" && el.getAttribute("autocomplete") !== "off") el.setAttribute("autocomplete", "off");
     }
   }
 

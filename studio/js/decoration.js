@@ -53,7 +53,7 @@ export const placesFor = (kind) => TAKES[kind] || [];
 /** The edge a trim sits on when none is named. */
 const EDGE = Object.freeze({ bodice: "neckline", sleeve: "cuff", "skirt-base": "hem", "skirt-length": "hem", "shorts-base": "hem", "trouser-leg": "hem" });
 
-/** The words above in one line, for the design vocabulary (design-spec.js vocabText). */
+/** The words above in one line, for the design agent (App.startDesign guide.decor, and what a refused decor answers). */
 export const DECOR_TEXT = `faces.decor[{work ${WORKS.join("|")} motif ${MOTIFS.join("|")} place ${PLACES.join("|")} colour/accent ${THREAD_IDS.join("|")} size small|[medium]|large}]<=${MAX_DECOR}: real embroidery, beads and trims on any fabric, velvet too. motif own + draw "ivory M20 70 C.. Z | gold line 2 M8 90 L..": your own drawing, a thread colour and an SVG path in a 0-100 box per shape, filled or line wide`;
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -83,9 +83,11 @@ export function checkDecor(list) {
   if (!Array.isArray(list)) return no("decor", "decor is a list of decorations; [] takes them off.");
   if (list.length > MAX_DECOR) return no("decor", `A piece takes at most ${MAX_DECOR} decorations.`);
   const out = [];
-  for (const [i, x] of list.entries()) {
+  for (const [i, given] of list.entries()) {
     const at = `decor[${i}]`;
-    if (!isObj(x)) return no(at, "A decoration is an object {work, motif, place, colour}.");
+    if (!isObj(given)) return no(at, "A decoration is an object {work, motif, place, colour}.");
+    // "All over", "rose gold", "color": the same words, written another way
+    const x = Object.fromEntries(Object.entries(given).map(([k, v]) => [k === "color" ? "colour" : k, k === "draw" || typeof v !== "string" ? v : v.trim().toLowerCase().replace(/[\s_]+/g, "-")]));
     for (const k of Object.keys(x)) if (!["work", "motif", "place", "colour", "accent", "size", "draw"].includes(k)) return no(`${at}.${k}`, `A decoration has no "${k}": use work, motif, place, colour, accent, size, draw.`);
     const pick = (k, list2, def) => (x[k] === undefined ? def : list2.includes(x[k]) ? x[k] : undefined);
     const work = pick("work", WORKS, x.motif || x.draw ? "embroidery" : undefined);
@@ -95,7 +97,7 @@ export function checkDecor(list) {
       d.motif = pick("motif", MOTIFS, x.draw ? "own" : "vine");
       if (!d.motif) return no(`${at}.motif`, `motif is one of: ${MOTIFS.join(", ")}. For anything else use own, with draw.`);
     } else if (x.motif !== undefined && !MOTIFS.includes(x.motif)) return no(`${at}.motif`, `motif is one of: ${MOTIFS.join(", ")}.`);
-    d.place = pick("place", PLACES, surface ? (d.motif === "own" ? "front" : "all-over") : "edge");
+    d.place = !surface && x.place === "edge" ? "edge" : pick("place", PLACES, surface ? (d.motif === "own" ? "front" : "all-over") : "edge");
     if (!d.place) return no(`${at}.place`, `place is one of: ${PLACES.join(", ")}.`);
     d.colour = pick("colour", THREAD_IDS, "gold");
     if (!d.colour) return no(`${at}.colour`, `colour is one of: ${THREAD_IDS.join(", ")}.`);

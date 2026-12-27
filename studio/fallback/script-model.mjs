@@ -20,6 +20,8 @@ import { sizeElsewhere, suitsFigure, tipsFor } from "../js/body-types.js";
 import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
 import { coloursIn, fabricIn, farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { draft, own as wordsFor, recut } from "../js/designer.js";
+import { DECOR_OF_KIND, decorAsk } from "../js/decor-words.js";
+import { MAX_DECOR, decorFor, decorWords, placesFor } from "../js/decoration.js";
 import { titleOf } from "../js/design-names.js";
 import { HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
 import { hasPictureNote, PICTURE_BY_WORDS, PICTURE_NO_KEY, PICTURE_ONLY, PICTURE_TELL_ME, withoutPictureNote } from "../js/picture-note.js";
@@ -884,6 +886,45 @@ function* front(steps, talk, text, buttons = false) {
       }
       return `${lines.join(" ")} Say “reverse it” to wear that side out.`;
     },
+    /** "Add gold embroidery": sewn on what is on the figure (decor-words.js reads it, website_restyle sews it). */
+    * sew(s) {
+      yield* read();
+      const own = modules().filter((m) => !/^mk-/.test(m.uid || ""));
+      if (!modules().length) return "The mannequin has nothing on yet, so there is nothing to sew on. Say “design me an evening dress”, then ask for the embroidery.";
+      if (!own.length) return "These are their makers’ finished designs, so their decoration stays as the makers made it. Say “design me a dress” for one I can embroider.";
+      const kinds = s.kind && DECOR_OF_KIND[s.kind], on = own.filter((m) => !kinds || kinds.includes(m.kind));
+      if (!on.length) return `The figure has no ${{ sleeve: "sleeves", skirt: "skirt", legs: "trousers", bodice: "top" }[s.kind]} I can sew on. It is wearing ${list([...new Set(own.map((m) => lower(shortName(m))))])}.`;
+      const has = (m) => m.decor || [], worked = on.filter((m) => has(m).length);
+      const same = (d) => s.works.includes(d.work) || s.works.includes("any");
+      if (s.off) {
+        if (!worked.some((m) => has(m).some(same))) return "There is no such work on these pieces, so nothing came off.";
+        for (const m of worked) { const left = has(m).filter((d) => !same(d)); if (left.length < has(m).length) { const r = take(yield ["website_restyle", { index: m.index, decor: JSON.stringify(left) }]); if (failed(r)) return said(r); } }
+        return `I took the ${s.works.includes("any") ? "decoration" : list(s.works)} off. Say “undo” to have it back.`;
+      }
+      // "make the embroidery silver": the same work in another thread
+      if (s.recolour && worked.some((m) => has(m).some(same))) {
+        for (const m of worked) { const r = take(yield ["website_restyle", { index: m.index, decor: JSON.stringify(has(m).map((d) => (same(d) ? { ...d, colour: s.recolour } : d))) }]); if (failed(r)) return said(r); }
+        return `The ${s.works.includes("any") ? "decoration" : list(s.works)} is now in ${s.recolour.replace("-", " ")}.`;
+      }
+      const fits = s.decor.filter((d) => on.some((m) => decorFor(m.kind, [d]).length));
+      if (!fits.length) return `That has no place on ${list(on.map((m) => lower(shortName(m))))}. Try ${placesFor(on[0].kind).slice(0, 4).join(", ").replace(/, ([^,]+)$/, " or $1")}.`;
+      if (!worked.length && on.length === own.length) { const r = take(yield ["website_restyle", { decor: JSON.stringify(fits) }]); if (failed(r)) return said(r); }
+      else {
+        const one = (d) => d.place === "front" || d.place === "back" || d.work === "bow" || d.work === "buttons";
+        const first = (d) => on.find((m) => decorFor(m.kind, [d]).length);
+        for (const m of on) {
+          const add = fits.filter((d) => decorFor(m.kind, [d]).length && (!one(d) || first(d) === m));
+          if (!add.length) continue;
+          const kept = has(m).filter((d) => !add.some((x) => x.work === d.work && (x.place === d.place || !x.place || x.place === "all-over" || d.place === "all-over")));
+          const r = take(yield ["website_restyle", { index: m.index, decor: JSON.stringify([...kept, ...add].slice(-MAX_DECOR)) }]);
+          if (failed(r)) return said(r);
+        }
+      }
+      const where = kinds ? ` on the ${{ sleeve: "sleeves", skirt: "skirt", legs: "trousers", bodice: "top" }[s.kind]}` : "";
+      const name = s.works[0] === "any" ? "decoration" : s.works[0];
+      const what = list(fits.map((d) => decorWords({ size: "medium", ...d })));
+      return `${s.wish ? `Without an AI key I can’t draw ${/s$/.test(s.wish) ? s.wish : `a ${s.wish}`}, so I used one of my own motifs. With your own AI connected, the designer draws it for you. ` : ""}I sewed on ${what}${where}. ${fits.length && !kinds && own.length < modules().length ? `${list(modules().filter((m) => /^mk-/.test(m.uid || "")).map((m) => shortName(m)).filter((n, i, all) => all.indexOf(n) === i))} ${modules().length - own.length > 1 ? "keep their makers’" : "keeps its maker’s"} own work. ` : ""}Say “make the ${name} ${fits[0].colour === "silver" ? "gold" : "silver"}”, “${fits.some((d) => d.work === "pearls") ? "add gold embroidery all over" : "add pearls on the neckline"}” or “take the ${name} off”.`;
+    },
     * undo(s) { yield* read(); const r = yield* change({ do: "undo" }); return s.quiet ? "" : failed(r) && !modules().length ? "There is nothing to undo: the mannequin has nothing on yet. Say “surprise me” for a look to start from, or “show me skirts”." : `${said(r)}${s.back && !failed(r) ? " I go back one change at a time: say “undo” again to go further." : ""}`; },
     * nolist() { return ["outfit", "dress"].includes(talk.last) ? "Which one? That was one look, not a list. Say “another one” for a different look, or “show me party tops” for a list to pick from." : "Which one? Ask for something first, such as “show me party tops”, then say “try the first one”."; },
     /** "I don't know", "not sure": a look to start from, where there is nothing on yet. */
@@ -1621,6 +1662,7 @@ function* front(steps, talk, text, buttons = false) {
     if (failed(r) || !r.data || !Array.isArray(r.data.pieces)) return { ok: false, said: "I couldn’t draft that shape. Name a garment and a style, such as “a flared skirt” or “bell sleeves”." };
     return { ok: true, pieces: r.data.pieces };
   };
+  const sewn = (m) => (m && m.decor && m.decor.length ? { decor: JSON.stringify(m.decor) } : {}); // a piece cut again keeps its embroidery
   /** "Longer", "a square neck": the piece designed here, cut again. The rest of the outfit and its cloth stay. */
   const redraw = function* (s, on) {
     const PART = { bodice: "bodice", sleeve: "sleeve", skirt: "skirt-length", legs: "trouser-leg" }, out = [];
@@ -1629,7 +1671,7 @@ function* front(steps, talk, text, buttons = false) {
       if (m && /^pc-/.test(m.uid || "") && cut && ["none", "cap"].includes((cut.shoulder || {}).style)) {
         const next = { ...cut, shoulder: { style: "set" } };
         const r = yield* drawn(titleOf("bodice", next), { mood: null, says: [{ line: "a shoulder that sleeves zip to" }], pieces: [{ kind: "bodice", cut: next, drape: m.design.drape || "medium" }] }, on.filter((x) => x !== m));
-        if (r.ok && !failed(take(yield ["website_restyle", { index: r.pieces[0].outfitIndex, ...(m.cloth || {}) }]))) out.push(`I redrew your ${lowerOwn(shortName(m))} with a shoulder that sleeves zip to.`);
+        if (r.ok && !failed(take(yield ["website_restyle", { index: r.pieces[0].outfitIndex, ...(m.cloth || {}), ...sewn(m) }]))) out.push(`I redrew your ${lowerOwn(shortName(m))} with a shoulder that sleeves zip to.`);
       }
       s = { ...s, kinds: [], pre: out.splice(0) };
     }
@@ -1654,8 +1696,8 @@ function* front(steps, talk, text, buttons = false) {
       if (!r.ok) { out.push("That change doesn’t work on this cut, so I left it as it was."); continue; }
       const old = (m.cloth || {}), key = s.cloths ? (inCloth(s.cloths)(keyOf(m), null, m.kind) || {}).key : null;
       for (const p of r.pieces) {
-        const was = p.kind === (both && both.kind) ? both.cloth || {} : old;
-        const c = take(yield ["website_restyle", { index: p.outfitIndex, ...(was.side1 ? { side1: was.side1 } : {}), ...(was.side2 ? { side2: was.side2 } : {}), ...(key && cloth(key) ? { side1: asFace(cloth(key)) } : {}) }]);
+        const from = p.kind === (both && both.kind) ? both : m, was = from === m ? old : both.cloth || {};
+        const c = take(yield ["website_restyle", { index: p.outfitIndex, ...(was.side1 ? { side1: was.side1 } : {}), ...(was.side2 ? { side2: was.side2 } : {}), ...(key && cloth(key) ? { side1: asFace(cloth(key)) } : {}), ...sewn(from) }]);
         if (failed(c)) return said(c);
       }
       last = kind;
@@ -1678,7 +1720,7 @@ function* front(steps, talk, text, buttons = false) {
     if (e !== UNREAD) throw e;
     return `I could not read the studio just now. ${HELP}`;
   }
-  const out = lines.join(lines.some((l) => l.includes("\n")) ? "\n\n" : " ").replace(/ · base\b/g, "").replace(/ · extension\b/g, " zip-on part");
+  const out = lines.join(lines.some((l) => l.includes("\n")) || steps.some((s) => s.do === "sew") ? "\n\n" : " ").replace(/ · base\b/g, "").replace(/ · extension\b/g, " zip-on part");
   const quiet = steps.every((s) => ["answer", "ok", "which"].includes(s.do)) || talk.noted || /no AI key used\.$/.test(out);
   if (!out.trim()) return "That step gave no answer. Please ask again.";
   return quiet ? airy(out) : `${airy(out)}\n\n${NOTE}`;
@@ -1808,16 +1850,20 @@ function shop(text, results, tools) {
 }
 
 function frontStep(text, pick, results, before, has, pictured = false) {
-  const talk = talkSoFar(before);
+  const talk = talkSoFar(before.map((m) => { const d = m.role === "user" && decorAsk(m.text); return d ? { ...m, text: d.rest || "ok" } : m; }));
   // a marketplace button sends its design and cloth: fit:<id>:<fabric/colour>
   const chosen = /^fit:([\w-]{1,60}):([a-z0-9-]+\/[a-z0-9-]+)?$/.exec(pick || "");
   const small = /^make:([a-z-]{2,20})$/.exec(pick || "");
-  const steps = chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(text, talk);
+  // embroidery, beads and trims are read first; the rest of the message is a request of its own
+  const sew = chosen || small || pick ? null : decorAsk(text), rest = sew ? sew.rest : text;
+  const other = sew && !rest ? [] : null;
+  const steps = other || (chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(rest, talk).filter((s) => !sew || !["unknown", "lost", "ok"].includes(s.do)));
+  if (sew) steps.push({ do: "sew", ...sew });
   if (pictured && !text) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
   if (pictured && steps.every((s) => ["unknown", "lost", "ok"].includes(s.do))) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
   // the same search again ("show me more") keeps to the kind its transformation kept to
   for (const s of steps) if (s.do === "browse" && !s.keep && talk.keeps && s.query === talk.keeps.query) s.keep = talk.keeps.kind;
-  const out = drive(front(steps, talk, text, has.has("render_cruse")), results, has);
+  const out = drive(front(steps, talk, rest, has.has("render_cruse")), results, has);
   return pictured && out.content ? { ...out, content: `${PICTURE_BY_WORDS}\n\n${out.content}` } : out;
 }
 

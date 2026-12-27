@@ -194,8 +194,10 @@ function grow(s, places, { up = true, roots }) {
     if (!best) continue; const len = s.far(best.q, q); if (len < 1) continue;
     const v = [(q[0] - best.q[0]) * s.p.sx(q[0], q[1]), (q[1] - best.q[1]) * s.p.sy(q[0], q[1])], to = atan2(v[1], v[0]); let off = to - best.dir; while (off > PI) off -= TAU; while (off < -PI) off += TAU;
     // (a stem leaves the one it grows from gently and swings round to its flower: an S, not a straight line)
-    const bend = off || (s.rand() - 0.5), start = best.dir + clamp(off * 0.4, -0.95, 0.95), end = to + clamp(bend * 0.75, -1.15, 1.15), P1 = s.go(best.q, cos(start) * len * 0.42, sin(start) * len * 0.42), P2 = s.go(q, -cos(end) * len * 0.4, -sin(end) * len * 0.4), m = max(6, ceil(len / 0.35)), path = [], me = { path, len, from: best.from, load: 1 };
-    for (let i = 0; i <= m; i++) { const u = i / m, c = [(1 - u) ** 3, 3 * u * (1 - u) ** 2, 3 * u * u * (1 - u), u ** 3], w = [0, 1].map((x) => c[0] * best.q[x] + c[1] * P1[x] + c[2] * P2[x] + c[3] * q[x]); w[0] = clamp(w[0]); path.push(w); }
+    const bend = off || (s.rand() - 0.5), start = best.dir + clamp(off * 0.4, -0.95, 0.95), end = to + clamp(bend * 0.75, -1.15, 1.15), P1 = s.go(best.q, cos(start) * len * 0.42, sin(start) * len * 0.42), P2 = s.go(q, -cos(end) * len * 0.4, -sin(end) * len * 0.4), m = max(6, ceil(len / 0.35)), bow = min(len * 0.3, L * 0.75), path = [], me = { path, len, from: best.from, load: 1 };
+    for (let i = 0; i <= m; i++) { const u = i / m, c = [(1 - u) ** 3, 3 * u * (1 - u) ** 2, 3 * u * u * (1 - u), u ** 3], w = [0, 1].map((x) => c[0] * best.q[x] + c[1] * P1[x] + c[2] * P2[x] + c[3] * q[x]); 
+      // (never along the middle line, where its mirror image would cut every leaf in half: it bows out and back)
+      const wide = s.p.sx(clamp(w[0]), w[1]), out = (x) => hypot(x * wide, bow * sin(PI * u)) / wide; w[0] = w[0] < 0.5 ? out(w[0]) : 1 - out(1 - w[0]); w[0] = clamp(w[0]); path.push(w); }
     stems.push(me); for (let g = me.from; g; g = g.from) g.load++; ends.set(o, end);
     for (let i = 3; i <= m; i += 3) { const a = path[i - 1], b = path[i]; nodes.push({ q: b, from: me, dir: atan2((b[1] - a[1]) * s.p.sy(...b), (b[0] - a[0]) * s.p.sx(...b)) }); }
   }

@@ -107,9 +107,9 @@ How to work:
 - New visitor: explain from pageFacts.site. Seeks a garment, no size: first ask, create or marketplace? Open it (set_preview.page).
 - Clothes and this site only: decline the rest; never push a sale, urgency or extra pieces.
 - Take design wishes from the chat and photos: no questionnaire.
-- Bands, joins, adjusters: from the state.
-- Search: get_studio_state.browse; fit: change_outfit try; palette: restyle.palette alone.
-- Simulate body changes; read each fitNow.
+- Bands, joins, adjusters: the state
+- Search: get_studio_state.browse; fit: change_outfit try; palette: restyle.palette; embroidery: restyle.decor
+- Body changes: simulate, read fitNow
 - Any piece, either face, can be in any Remnant Room fabric and colour (pageFacts.fabrics); one not in stock is on request: say so, never order it.
 - Ask remnant_room for deadstock with the state's metres and ids (perFace). Leftovers: send fabric.leftovers.offcutsCm.
 - The Remnant Room's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details.
@@ -153,7 +153,7 @@ Wearing changes (attach, remove, swap, reverse, undo, save): change_outfit, neve
             # see the chat and calls no partner site.
             "name": "szugar_cutting_room",
             "function": {
-                "description": "The studio's cutting room: drafts the patterns and works out the cutting plan and fabric for the outfit on the page. It cannot see the chat, so give the pieces, fabrics and widths the visitor gave.",
+                "description": "The cutting room: patterns, the cutting plan and fabric for the outfit on the page. Give it the pieces, fabrics and widths the visitor gave.",
                 "parameters": {
                     "type": "object",
                     "properties": {

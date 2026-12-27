@@ -16,6 +16,8 @@ import { App, presetFaces } from "./js/app.js";
 import { MODULES, KINDS } from "./js/garments/index.js";
 import { SIDE1_PRINTS, PRESETS, FACE_COLOURS, SITE } from "./js/config.js";
 import { FABRIC_OPTIONS } from "./js/fabric-options.js";
+import { DECOR } from "./js/copy.js";
+import { DECOR_TEXT } from "./js/decoration.js";
 import { COLOUR_IDS, MODES, SCOPES, DESIGN_MAX_CHARS } from "./js/design-spec.js";
 
 // The six capsule looks (BUILD-CAPSULE §1.7, K10), in capsule.js CAPSULE_LOOKS order; config.js
@@ -285,11 +287,12 @@ export class SiteActions {
   static setClothAction(pg = APP_PAGE) {
     // a face is a studio colour (the design spec's palette) or a Remnant Room fabric and one of its
     // colours (fabric-options.js, ids as pageFacts.fabrics lists them); clothFaces reads loose words
+    // decor: the embroidery, beads and trims as decoration.js reads them (its words: start_design's guide.decor)
     const word = { type: "string", maxLength: 40 };
     const face = (extra) => ({ type: "object", additionalProperties: false, properties: { ...extra, fabric: word, colour: word } });
     return {
       name: "restyle",
-      description: `Change fabric only when the visitor asks. Index for one, omit for all. Palette alone styles the whole look (${PALETTES.map((p) => `${p.id} ${p.kind}`).join(", ")}; mono one colour; tonal shades of one). original with index: the maker's own fabric back on that piece. Reset undoes. Face: a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics. onRequest: none in stock. Orders nothing.`,
+      description: `Change fabric only when the visitor asks. Index for one, omit for all. decor: embroidery, beads, trims, a JSON list as in guide.decor. Palette alone styles the whole look (${PALETTES.map((p) => `${p.id} ${p.kind}`).join(", ")}; mono; tonal). original with index: the maker's fabric back. Reset undoes. Face: a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics. onRequest: none in stock. Orders nothing.`,
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false,
@@ -299,17 +302,18 @@ export class SiteActions {
           original: { type: "boolean" },
           side1: face({ print: { type: "string", enum: SIDE1_PRINTS } }),
           side2: face({}),
+          decor: { type: "string" },
           reset: { type: "boolean" },
         },
       },
-      execute: ({ index, reset, palette, original, ...faces }) => {
+      execute: ({ index, reset, palette, original, decor, ...faces }) => {
         const page = pg();
         if (palette!==undefined) {
-          if (index!=null || reset || original || Object.keys(faces).length) return {ok:false,field:"palette",reason:"Use a palette on its own."};
+          if (index!=null || reset || original || decor!==undefined || Object.keys(faces).length) return {ok:false,field:"palette",reason:"Use a palette on its own."};
           return styleOutfit(page,palette);
         }
         if (original) {
-          if (reset || Object.keys(faces).length) return {ok:false,field:"original",reason:"Use original on its own, with the piece's index."};
+          if (reset || decor!==undefined || Object.keys(faces).length) return {ok:false,field:"original",reason:"Use original on its own, with the piece's index."};
           const m = Number.isInteger(index) && page.modules[index];
           if (!m) return {ok:false,field:"index",reason:"Say which piece: original needs the index of a marketplace piece on the figure."};
           const change = restoreOriginal(page, m.uid);
@@ -318,6 +322,12 @@ export class SiteActions {
         if (reset) return page.setFaces(index ?? null, index == null ? presetFaces(page.presets[0]) : null);
         const c = SiteActions.clothFaces(faces, page, index);
         if (!c.ok) return c;
+        if (decor !== undefined) {
+          let list;
+          try { list = JSON.parse(decor); } catch { return { ok: false, field: "decor", reason: `${DECOR.json} ${DECOR_TEXT}` }; }
+          const done = page.setFaces(index ?? null, { ...c.faces, decor: Array.isArray(list) ? list : [list] });
+          return done.ok ? { ...page.getState(), ...done } : done;
+        }
         const m = Number.isInteger(index) && page.modules[index];
         const sides = m ? Object.entries(c.faces) : [];
         if (m && (m.uid?.startsWith("mk-") || m.origin==="capsule" || isMini(m)) && sides.length===1 &&
