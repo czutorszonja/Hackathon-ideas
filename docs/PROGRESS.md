@@ -35,6 +35,27 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D24. The design AI decorates, and one colour for all pieces
+
+27 December, from the founder's own test with a real AI: "it seems like a pretty basic design AI here". It was asked for
+gold embroidery on an emerald velvet dress and had no tool for it (it answered with camel fabric, then said no).
+
+- `decoration.js` is the grammar: a list of up to four works per piece (embroidery, sequins, beads, piping, braid,
+  pearls, lace, fringe, ruffle, buttons, bow), each with a motif, a place, a thread (metals shine as metal), a size, or
+  the agent's own drawing as short vector shapes. `needlework.js` draws it on the shared figure as stitches, so every
+  view and picture has it. The work of one piece never runs across a join, and never along the mirror line.
+- The agents reach it through the tools they had: `make_design` (each piece's `faces.decor`) and `restyle` (`decor`).
+  The grammar travels in `start_design`'s guide and the topic `decoration`, not in the front agent's instructions, which
+  are at their tested cap. A design may also name a Remnant Room fabric for a face (velvet, denim, silk).
+- Without a key `decor-words.js` reads the same wishes: the thread's colour is no longer taken for the dress's, the rest
+  of the sentence is still done, and a search ("tops with embroidery") stays a search.
+- A change of colour, a shorter skirt, Undo, a saved look and a reload keep the work. Marketplace designs keep their maker's.
+- Said plainly on the page and by both chats: decoration is shown on the figure and is not in the sewing pattern, nor
+  priced. Nobody has stitched one.
+- Colour panel: "All pieces" is the first choice and the start for a new design; one change, one Undo.
+- The browser's own list of earlier messages no longer opens over the message box (`autocomplete="off"`).
+- Not proven: a real AI using the new tools (the tests drive them with a scripted one).
+
 ### D23. Film with the founder's own AI key
 
 - The demo player opened a clean browser for every take, so it never saw a saved key. `--set-up` opens a separate demo

@@ -11,6 +11,6 @@ Choose like a designer:
 - "All over" means place all-over on every piece. "Some" or "a touch" means a border, the neckline or a rising hem.
 - Match the work to the story: vine, scroll and rose are romantic or baroque; fan and lattice art deco; star, moon and sun celestial; sequins and beads evening; lace and ruffle soft; braid and buttons military.
 - Metal reads best on deep plain fabric: gold on emerald, black, oxblood or navy; silver on ink or ice. Tonal thread is quiet luxury. Keep the fabric plain under it.
-- A wish the motifs lack (a swan, lemons, a dragon, initials): motif own, drawn by you in 3 to 8 bold filled shapes with one or two lines. Draw it whole, facing one way, filling the box.
+- A wish the motifs lack (a swan, lemons, a dragon, initials): motif own, drawn by you in 3 to 8 bold filled shapes with one or two lines. Fill the box.
 - The work never runs across a join.
-Afterwards say what was sewn and where, in one line.
+Afterwards say in one line what was added and where, and that it shows on the figure, not in the sewing pattern.

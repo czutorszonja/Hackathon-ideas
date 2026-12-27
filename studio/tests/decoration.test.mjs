@@ -131,18 +131,18 @@ test("All pieces: one fabric for the whole outfit is one change and one Undo, an
 
 // Without a key the same wishes are read by decor-words.js; the first two are the founder's own (27 Dec).
 const TALKS = [
-  ["design me an emerald velvet dress >> can you add some gold decoration, and make the bottom of the skirt less full?", /I redrew your flared skirt.*\n\nI sewed on gold embroidery/s, (worn, cloths) => { assert.ok(worn.every((d) => /embroidery scroll/.test(d)), worn.join(" | ")); assert.deepEqual([...new Set(cloths)], ["cotton-velvet/emerald"], "gold is the thread, not the dress"); }],
-  ["design me an emerald velvet dress >> I couldn't see any gold. Can you do a gold embroidered design all over the green dress?", /^I sewed on gold embroidery, vines all over\./, (worn, cloths) => { assert.ok(worn.every((d) => d === "gold embroidery vine all-over"), worn.join(" | ")); assert.deepEqual([...new Set(cloths)], ["cotton-velvet/emerald"]); }],
-  ["design me an emerald velvet dress with gold embroidery all over", /^Here is your dress: .*emerald cotton velvet.*I sewed on gold embroidery, vines all over/s, (worn) => assert.ok(worn.every((d) => d === "gold embroidery vine all-over"))],
+  ["design me an emerald velvet dress >> can you add some gold decoration, and make the bottom of the skirt less full?", /I redrew your flared skirt.*\n\nI added gold embroidery/s, (worn, cloths) => { assert.ok(worn.every((d) => /embroidery scroll/.test(d)), worn.join(" | ")); assert.deepEqual([...new Set(cloths)], ["cotton-velvet/emerald"], "gold is the thread, not the dress"); }],
+  ["design me an emerald velvet dress >> I couldn't see any gold. Can you do a gold embroidered design all over the green dress?", /^I added gold embroidery, vines all over\./, (worn, cloths) => { assert.ok(worn.every((d) => d === "gold embroidery vine all-over"), worn.join(" | ")); assert.deepEqual([...new Set(cloths)], ["cotton-velvet/emerald"]); }],
+  ["design me an emerald velvet dress with gold embroidery all over", /^Here is your dress: .*emerald cotton velvet.*I added gold embroidery, vines all over/s, (worn) => assert.ok(worn.every((d) => d === "gold embroidery vine all-over"))],
   ["design me an emerald velvet dress with gold embroidery all over >> make the skirt shorter >> a square neck", /^I redrew your/, (worn, cloths) => { assert.ok(worn.every((d) => d === "gold embroidery vine all-over"), `cut again, the work stays: ${worn.join(" | ")}`); assert.deepEqual([...new Set(cloths)], ["cotton-velvet/emerald"]); }],
   ["add gold embroidery all over >> make the embroidery silver", /embroidery is now in silver/, (worn) => assert.ok(worn.every((d) => d === "silver embroidery vine all-over"))],
-  ["add gold embroidery all over >> add pearls on the neckline", /^I sewed on ivory pearls, at the neckline/, (worn) => assert.equal(worn.filter((d) => /pearls neckline/.test(d)).length, 1)],
+  ["add gold embroidery all over >> add pearls on the neckline", /^I added ivory pearls, at the neckline/, (worn) => assert.equal(worn.filter((d) => /pearls neckline/.test(d)).length, 1)],
   ["add gold embroidery all over >> take the embroidery off", /^I took the embroidery off/, (worn) => assert.ok(worn.every((d) => d === ""))],
   ["add gold embroidery all over >> undo", /^Undone: the decoration\./, (worn) => assert.ok(worn.every((d) => d === ""))],
   ["embroider a swan on the back", /^Without an AI key I can’t draw a swan/, (worn) => assert.ok(worn.some((d) => /embroidery .* back/.test(d)))],
   ["add silver stars to the sleeves", /has no sleeves/, (worn) => assert.ok(worn.every((d) => d === ""))],
   // a garment to look for is still looked for
-  ...["show me tops with embroidery", "a dress with ruffles", "the lace sleeves", "sequins", "do you have anything with beads?"].map((said) => [said, /^(?!I sewed)/, (worn) => assert.ok(worn.every((d) => d === ""), said)]),
+  ...["show me tops with embroidery", "a dress with ruffles", "the lace sleeves", "sequins", "do you have anything with beads?"].map((said) => [said, /^(?!I added)/, (worn) => assert.ok(worn.every((d) => d === ""), said)]),
 ];
 test("without a key: the wish is sewn on, the thread's colour is not the dress's, and a search stays a search", async () => {
   for (const [talk, reply, check] of TALKS) {
