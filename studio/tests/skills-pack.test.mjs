@@ -3,6 +3,7 @@
 // founder's reference photos anywhere in the studio.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, extname } from 'node:path';
@@ -117,9 +118,12 @@ test('the Fashionpedia vocabulary file: notice, credit, size, and every term des
   assert.deepEqual(fashionpediaTerms([{ kind: 'bodice', cut: { neck: { style: 'halter' } } }]).filter((t) => !terms.has(t)), []);
 });
 
-test('the vocabulary file regenerates byte for byte from the Fashionpedia source (when FASHIONPEDIA_JSON is set)', { skip: !FP_CLONE && 'set FASHIONPEDIA_JSON to category_attributes_descriptions.json' }, () => {
-  const out = buildFashionpediaVocab(JSON.parse(readFileSync(FP_CLONE, 'utf8')));
-  assert.equal(out, readFileSync(join(SKILLS, 'vocab/fashionpedia-terms.json'), 'utf8'));
+test('the vocabulary file is the one checked, byte for byte, against the Fashionpedia source', () => {
+  const file = readFileSync(join(SKILLS, 'vocab/fashionpedia-terms.json'), 'utf8');
+  // regenerated from the source at commit 1ef732050e15 on 27 Dec 2026 and identical; after a rebuild of the list
+  // (scripts/build-skills.mjs --fashionpedia), run this with FASHIONPEDIA_JSON set to the source and update the sum
+  assert.equal(createHash('sha256').update(file).digest('hex'), 'ae108f274779085238184352457789ebd32d6600b2b4791ba7517238523781cb');
+  if (FP_CLONE) assert.equal(buildFashionpediaVocab(JSON.parse(readFileSync(FP_CLONE, 'utf8'))), file);
 });
 
 test('loadTopics reads the pack under Node; node:fs only through a guarded dynamic import', async () => {
