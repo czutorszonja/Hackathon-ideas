@@ -388,6 +388,27 @@
     requestAnimationFrame(() => reveal(line, { block: "nearest" }));
   }
   /**
+   * Keep the visitor's key out of the settings' password box. A filled password box makes the
+   * browser offer to save it as a password after every message, over the page. The runtime still
+   * reads and sets the box's value as before; only the box itself stays empty.
+   */
+  function holdKey(box) {
+    const own = typeof HTMLInputElement === "function" && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    if (!box || !own || box.dataset.held !== undefined) return;
+    const empty = box.placeholder;
+    let held = "";
+    const keep = (value) => {
+      held = String(value ?? "");
+      own.set.call(box, "");
+      box.placeholder = held ? "Your key is in use. Paste another to change it" : empty;
+    };
+    box.dataset.held = "";
+    keep(own.get.call(box));
+    Object.defineProperty(box, "value", { configurable: true, get: () => own.get.call(box) || held, set: keep });
+    // what someone types or clears takes its place
+    box.addEventListener("input", (e) => { if (e.isTrusted || own.get.call(box)) held = ""; }, true);
+  }
+  /**
    * Idempotent: mark the assistant as mounted (CSS then hides the page's own status line),
    * close the runtime's provider settings once on mount (with or without a provider: they open
    * when someone sends without one, with ask.connectLine), and hide the runtime's repeated
@@ -400,6 +421,7 @@
     const badge = app.querySelector(".ns-llmbadge");
     if (!badge) return;
     section.classList.add("is-mounted");
+    holdKey(app.querySelector("#ns-key"));
     const needsKey = badge.classList.contains("error");
     section.classList.toggle("needs-key", needsKey);
     const settings = app.querySelector("details.ns-settings");

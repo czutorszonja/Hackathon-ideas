@@ -61,6 +61,30 @@ npm install --prefix "<home>/szugar-demo-tools" playwright-core ffmpeg-static
 Use that folder as `--tools` in every command below. On a Mac, the first recording needs
 System Settings > Privacy & Security > Screen Recording turned on for the app that runs you.
 
+### With their own AI key (suggest this)
+
+Every take opens a clean browser, so it cannot see the key the founder saved in their own one. For a
+take with a real AI, keep a separate browser for the demo and let **them** give it the key, once:
+
+`node scripts/demo/record.mjs --set-up --tools <folder>`
+
+It opens **AI setup** in that browser. They paste the key, choose the model, press **Save and use it**
+and close the window. Never ask for the key, never type it for them, never read the folder it is kept
+in (`szugar-demo-browser` in their home folder), and never record this part.
+
+Then add `--with-my-ai` to every rehearse and record command below. What is different:
+
+- The answers and their length change every time. The player prints them at the end: read them with the
+  founder and keep a take only when every step did what it should (a `?` marks one to check).
+- Waits are marked on the picture, "The AI is working. This part is sped up.", and only those parts are
+  played faster. The video to use is `<name>-short.mp4`; the take as it happened stays beside it.
+- Their voice is recorded afterwards, over the short video, not at the same time.
+- It uses a little of their credit each time, so rehearse the sentences first without the key.
+
+Record one take without the key as well (the same commands without `--with-my-ai`). It is the spare one.
+If that is the one they use, they say once, near the start, that a small script stands in for the AI.
+When the video is done, tell them they can delete `szugar-demo-browser`; do not delete it for them.
+
 ## 4. Rehearse
 
 1. Ask them to close anything private, turn on Do Not Disturb, plug the laptop in and leave the
@@ -69,6 +93,7 @@ System Settings > Privacy & Security > Screen Recording turned on for the app th
 3. Show them the lines from `steps.mjs` as a short list. They are prompts: they should say it their
    own way. Offer to change a line or give a step more time (`seconds`), up to 118 seconds in all.
 
+With their own AI, choose steps with room for a longer answer, and try a wish in their own words.
 If the site's buttons or answers have changed and a step stops, fix `steps.mjs` to match what the
 site really does. Never fake an answer or edit the page.
 
@@ -87,7 +112,7 @@ Keep every take; use a new file name for each. Never put a recording in the repo
 
 ## 6. Check before they upload
 
-- Under 2:00. If a wait was sped up, the picture must say so.
+- Under 2:00. If a wait was sped up, the picture must say so (with `--with-my-ai` it does).
 - Text can be read, their voice is clear, no music, no private windows or notifications.
 - They upload it to YouTube themselves, as Public, and paste the link on the Devpost form. Do not
   upload it or submit the form for them. The form text is in `docs/DEVPOST-FORM.md`.

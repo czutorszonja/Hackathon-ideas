@@ -97,9 +97,11 @@ own words (their demo-story skill comes first, then `scripts/demo/steps.mjs` is 
   works with no AI key.
 - **Leave out** (they are in the text and judges can try them): the AI setup page (never film a key), voice typing,
   the size lists, the sewing pattern's details.
-- **Say it as it is.** The player films the site with no key: a small script stands in for the AI model, and the agents,
-  their tools and the second website run for real. The form says so too. If you film with your own key, the answers
-  are worded differently each time, so try the same sentences first.
+- **Film it with your own AI key.** The player opens its own clean browser, so it cannot see the key saved in yours.
+  `--set-up` opens a separate demo browser where you paste the key once, off camera; `--with-my-ai` films with it.
+  Answers differ each time, and waits are marked "sped up" on the picture and shortened. Try the sentences first.
+- **Keep one take without the key as the spare.** There a small script stands in for the AI model, while the agents,
+  their tools and the second website run for real. If you use that one, say so once near the start.
 - **One swap worth making**, if it works well with your own key: in place of the emerald skirt, one free wish of
   yours, or a photo dropped into the chat with "like this, but shorter". It shows a real AI model at work.
   Another piece leaves other leftovers, so play the story through once and ask for a thing that is offered.

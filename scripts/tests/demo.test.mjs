@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { parts, savedBy, shortWait, whenShort } from "../demo/shorten.mjs";
 import { STEPS } from "../demo/steps.mjs";
 
 const RECORDER = new URL("../demo/record.mjs", import.meta.url).pathname;
@@ -33,4 +34,26 @@ test("the recorder keeps earlier takes and says what is missing", () => {
     const bare = run(dir, "--rehearse");
     assert.notEqual(bare.status, 0); assert.match(bare.stderr, /playwright-core is missing/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a take with a real AI plays only its marked waits faster, and the step times follow", () => {
+  const waits = [{ from: 10, to: 34 }, { from: 50, to: 51 }];
+  assert.equal(shortWait(24), 2); assert.equal(shortWait(1), 1, "a short wait is left alone"); assert.equal(savedBy(waits), 22);
+  assert.deepEqual([5, 10, 22, 34, 50.5, 60].map((t) => whenShort(t, waits)), [5, 10, 11, 12, 28.5, 38]);
+  const cut = parts(waits, 2, 64);
+  assert.deepEqual(cut.map((c) => [c.from, c.to, c.speed]), [[0, 12, 1], [12, 36, 12], [36, 52, 1], [52, 53, 1], [53, 64, 1]]);
+  assert.equal(cut.reduce((sum, c) => sum + (c.to - c.from) / c.speed, 0), 64 - savedBy(waits));
+});
+
+test("the demo browser that holds the founder's key stays outside the project, and a take never clears the saved setups", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "demo-"));
+  try {
+    for (const how of ["--with-my-ai", "--set-up"]) {
+      const inside = spawnSync(process.execPath, [RECORDER, how, "--rehearse", "--tools", dir, "--profile", new URL("../../demo-browser", import.meta.url).pathname], { encoding: "utf8", timeout: 20000 });
+      assert.notEqual(inside.status, 0); assert.match(inside.stderr, /outside the project folder/);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
+  const kept = /const KEEP = \["([^"]+)", "([^"]+)"\]/.exec(read("scripts/demo/record.mjs"));
+  assert.ok(read("studio/runtime/byok.js").includes(`"${kept[1]}"`) && read("studio/js/provider-bridge.js").includes(`"${kept[2]}"`));
 });

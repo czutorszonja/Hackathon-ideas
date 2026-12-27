@@ -16,7 +16,7 @@ export const STEPS = [
   {
     name: "Design a skirt", seconds: 17,
     say: "I ask for a skirt. An agent designs it and drafts its sewing pattern. Unzip the bottom and it is a mini. This panel shows which agent is working, and on what.",
-    async run(k) { await k.ask("Design me a flared skirt in emerald velvet"); await k.click(k.page.locator("#agents-open")); return k.answered(); },
+    async run(k) { await k.ask("Design me a flared skirt in emerald velvet"); await k.click(k.page.locator("#agents-open")); await k.rest(); return k.answered(); },
     check: /flared skirt/i,
   },
   {

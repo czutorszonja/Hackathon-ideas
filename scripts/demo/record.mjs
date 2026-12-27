@@ -8,13 +8,25 @@
 //   (--still asks the site for less movement: for a computer that draws the 3D slowly)
 //   node scripts/demo/record.mjs --add-voice voice.m4a --to demo.mp4 --out final.mp4
 //
+// Every take opens a clean browser, so it does not know the AI key you saved in your own one. To
+// film with your own AI, keep a separate browser for the demo and give it your key once:
+//   node scripts/demo/record.mjs --set-up              opens it on AI setup; you type the key yourself
+//   node scripts/demo/record.mjs --with-my-ai --rehearse
+//   node scripts/demo/record.mjs --with-my-ai --out demo.mp4
+// The key stays in that browser's folder (--profile <folder>, or szugar-demo-browser in your home
+// folder). This program never reads it: it only looks whether a setup is saved, and its model's name.
+// Waits for the AI are marked "sped up" on the picture and then shortened, into demo-short.mp4.
+//
 // Needs playwright-core and ffmpeg-static (npm install --prefix <folder> playwright-core ffmpeg-static;
 // give the folder with --tools), and Google Chrome or Microsoft Edge.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { STEPS } from "./steps.mjs";
+import { MIN_WAIT, durationOf, savedBy, shorten, whenShort } from "./shorten.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -22,8 +34,16 @@ const value = (name, or = null) => (args.includes(`--${name}`) ? args[args.index
 const URL0 = value("url", "https://szugar-studio.pages.dev/");
 const OUT = value("out");
 const MIC = value("mic");
+const SHORT = OUT && OUT.replace(/(\.\w+)?$/, "-short.mp4"); // the take with its waits shortened
 const SCREEN = value("screen", process.platform === "darwin" ? "1" : process.env.DISPLAY || ":0.0");
 const LIMIT = 118; // seconds; judges stop watching at 120
+const MY_AI = flag("with-my-ai");
+const PROFILE = path.resolve(value("profile", path.join(homedir(), "szugar-demo-browser")));
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const KEEP = ["nsweb-byok-profiles-v1", "szugar-ai-efforts-v1"]; // the saved AI setups (runtime/byok.js, js/provider-bridge.js)
+
+const inRepo = path.relative(REPO, PROFILE);
+if ((MY_AI || flag("set-up")) && !inRepo.startsWith("..") && !path.isAbsolute(inRepo)) { console.error("Keep the demo browser outside the project folder: it holds your key."); process.exit(1); }
 
 const tools = createRequire(path.join(path.resolve(value("tools", ".")), "package.json"));
 const need = (name) => { try { return tools(name); } catch { return null; } };
@@ -60,13 +80,69 @@ const POINTER = () => {
   if (document.documentElement && document.body) make(); else addEventListener("DOMContentLoaded", make, { once: true });
 };
 
-async function open() {
+/** Says on the picture that a wait is sped up: it is there for exactly the part that shorten.mjs plays faster. */
+const MARK = (on) => {
+  let m = document.getElementById("demo-sped-up");
+  if (!on) { if (m) m.remove(); return; }
+  if (m) return;
+  m = document.createElement("div"); m.id = "demo-sped-up"; m.setAttribute("aria-hidden", "true"); m.textContent = "The AI is working. This part is sped up.";
+  m.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:#61242c;color:#fffaf0;font:600 17px/1.3 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25);z-index:2147483646;pointer-events:none";
+  document.documentElement.append(m);
+};
+
+/** The demo's own browser, which keeps the AI key its owner typed there; null folder: a clean one. */
+async function open(profile = null) {
   const options = { headless: flag("headless"), args: ["--start-maximized", "--disable-infobars", "--no-first-run", "--no-default-browser-check", ...(value("window") ? [`--window-size=${value("window")}`, "--window-position=0,0"] : [])], ignoreDefaultArgs: ["--enable-automation"] };
   const own = value("browser");
   const tries = own ? [{ executablePath: own }] : [{ channel: "chrome" }, { channel: "msedge" }];
   if (process.env.HTTPS_PROXY && URL0.startsWith("https")) options.proxy = { server: process.env.HTTPS_PROXY };
-  let last; for (const t of tries) { try { return await playwright.chromium.launch({ ...options, ...t }); } catch (e) { last = e; } }
-  throw new Error(`No Chrome or Edge found. ${String(last && last.message).split("\n")[0]}`);
+  const look = { viewport: flag("headless") ? { width: 1440, height: 810 } : null, ...(flag("still") ? { reducedMotion: "reduce" } : {}) };
+  // a new demo browser never offers to save a password: that would cover the picture
+  if (profile && !existsSync(profile)) { mkdirSync(path.join(profile, "Default"), { recursive: true }); writeFileSync(path.join(profile, "Default", "Preferences"), JSON.stringify({ credentials_enable_service: false, profile: { password_manager_enabled: false } })); }
+  let last;
+  for (const t of tries) {
+    try {
+      if (profile) { const context = await playwright.chromium.launchPersistentContext(profile, { ...options, ...look, ...t }); return { context, close: () => context.close() }; }
+      const browser = await playwright.chromium.launch({ ...options, ...t }); return { context: await browser.newContext(look), close: () => browser.close() };
+    } catch (e) { last = e; }
+  }
+  throw new Error(`${profile ? "The demo browser did not open. If its window is still open, close it first." : "No Chrome or Edge found."} ${String(last && last.message).split("\n")[0]}`);
+}
+
+/** The model of the AI setup in use in this browser, or "" when none is saved. The key is not read out of the page. */
+const setupIn = (page) => page.evaluate((item) => {
+  try { const s = JSON.parse(localStorage.getItem(item)); const p = s.profiles.find((x) => x.id === s.selectedId); return p && p.key ? p.model || "a model" : ""; } catch { return ""; }
+}, KEEP[0]);
+
+/** Opens the demo browser on AI setup, so its owner can type their key; ends when they close the window. */
+async function setUp() {
+  const { context, close } = await open(PROFILE);
+  const page = context.pages()[0] || await context.newPage(); let model = "";
+  console.log("The demo browser is open on AI setup. Paste your key there yourself, choose the model, press \"Save and use it\", then close the window.");
+  await page.goto(new URL("ai.html", URL0).href, { timeout: 45000 });
+  let open_ = true; context.on("close", () => { open_ = false; });
+  while (open_ && context.pages().length) { model = await setupIn(page).catch(() => model); await new Promise((d) => setTimeout(d, 400)); }
+  await close().catch(() => {});
+  if (!model) throw new Error("No AI setup was saved in the demo browser. Run --set-up again.");
+  console.log(`Saved in the demo browser: ${model}. The key stays in ${PROFILE}; delete that folder when the video is done.`);
+}
+
+/** Starts a take from nothing: earlier chats, designs and bags of the demo browser go, the AI setup stays. */
+async function cleanStart(context, page) {
+  await page.goto(new URL("ai.html", URL0).href, { timeout: 45000 });
+  const model = await setupIn(page);
+  if (!model) throw new Error("There is no AI setup in the demo browser yet. Run this once with --set-up and type your key there.");
+  const others = await page.evaluate(async (keep) => {
+    for (const k of Object.keys(localStorage)) if (!keep.includes(k)) localStorage.removeItem(k);
+    sessionStorage.clear();
+    const m = await fetch("agent-manifest.json").then((r) => r.text()).catch(() => "");
+    return [...new Set((m.match(/https?:\/\/[^"' ]+/g) || []).map((u) => new URL(u).origin))].filter((o) => o !== location.origin);
+  }, KEEP);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Storage.clearDataForOrigin", { origin: new URL(URL0).origin, storageTypes: "indexeddb" });
+  for (const origin of others) await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "local_storage,indexeddb" });
+  await cdp.detach();
+  console.log(`Playing with your own AI: ${model}.`);
 }
 
 /** Puts the founder's voice on a recording; the picture is not changed. */
@@ -82,11 +158,13 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 
 async function main() {
   if (!OUT && !flag("rehearse")) { console.error("Give --out <file.mp4> to record, or --rehearse to only play it."); process.exit(1); }
-  if (OUT && existsSync(OUT) && !flag("again")) { console.error(`${OUT} is already there. Choose another name, or add --again to replace it.`); process.exit(1); }
-  const browser = await open();
-  const context = await browser.newContext({ viewport: flag("headless") ? { width: 1440, height: 810 } : null, ...(flag("still") ? { reducedMotion: "reduce" } : {}) });
+  for (const f of OUT ? [OUT, ...(MY_AI ? [SHORT] : [])] : []) if (existsSync(f) && !flag("again")) { console.error(`${f} is already there. Choose another name, or add --again to replace it.`); process.exit(1); }
+  if (MY_AI && MIC) { console.error("With your own AI the waits are shortened afterwards, so record your voice after the picture (--add-voice)."); process.exit(1); }
+  const { context, close } = await open(MY_AI ? PROFILE : null);
+  const page = await context.newPage(); // and not the first empty tab, whose address bar has the focus
+  for (const other of context.pages()) if (other !== page) await other.close();
+  if (MY_AI) await cleanStart(context, page).catch(async (e) => { await close().catch(() => {}); throw e; });
   await context.addInitScript(POINTER);
-  const page = await context.newPage();
   let shop = null; page.on("popup", (w) => { shop = w; });
   await page.goto(URL0, { timeout: 45000 });
   await page.waitForFunction(() => window.SZUGAR_ASK, null, { timeout: 30000 });
@@ -99,47 +177,81 @@ async function main() {
   const T = Date.now(); const now = () => (Date.now() - T) / 1000;
 
   const point = async (where, target) => { const b = await target.boundingBox(); if (!b) return; await where.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 22 }); await where.waitForTimeout(220); };
+  // With a real model a wait can be long. It is marked on the picture, and shortened after the take.
+  const waits = []; let marking = false;
+  const waiting = async (work) => {
+    if (!MY_AI || marking) return work(); // one mark at a time
+    let from = null, marked = null; marking = true;
+    const timer = setTimeout(() => { marked = page.evaluate(MARK, true).then(() => { from = now(); }, () => {}); }, MIN_WAIT * 1000);
+    try { return await work(); } finally {
+      clearTimeout(timer); marking = false; if (marked) { await marked; const to = now(); await page.evaluate(MARK, false).catch(() => {}); if (from !== null && to - from > 0.6) waits.push({ from: from + 0.15, to: to - 0.15 }); } // only while the mark is surely there
+    }
+  };
+  const busy = () => page.evaluate(() => { const b = document.querySelector("[data-turn-active]"); return Boolean(b && b.dataset.turnActive === "true"); });
+  const lastWords = () => page.evaluate(() => { const m = [...document.querySelectorAll(".ns-msg, .ns-consent")].filter((x) => x.offsetParent).at(-1); return m && !m.classList.contains("user") && !m.closest(".ns-consent") ? m.innerText : ""; });
+  const MOST = MY_AI ? 180 : 60;
+
   const kit = {
     page, wait: (s) => page.waitForTimeout(s * 1000),
-    async click(target, where = page) { await target.waitFor({ state: "visible", timeout: 45000 }); await point(where, target); await target.click(); },
+    async click(target, where = page) { await waiting(() => target.waitFor({ state: "visible", timeout: Math.max(45, MY_AI ? MOST : 0) * 1000 })); await point(where, target); await target.click(); },
     async ask(words) {
       const box = page.locator("#ns-input"); await box.waitFor({ state: "visible", timeout: 20000 }); await point(page, box); await box.click();
       await box.pressSequentially(words, { delay: 32, timeout: 120000 }); await page.waitForTimeout(350); await box.press("Enter");
     },
-    allow: () => kit.click(page.locator(".ns-consent-actions button:visible:not([disabled])", { hasText: /^Allow$/ }).last()),
-    /** Waits for the last answer to be there and still. */
-    async answered(most = 60) {
-      let last = "", still = 0; const end = now() + most;
-      while (now() < end && still < 4) { await page.waitForTimeout(250); const t = await page.evaluate(() => { const m = [...document.querySelectorAll(".ns-msg, .ns-consent")].filter((x) => x.offsetParent).at(-1); return m && !m.classList.contains("user") && !m.closest(".ns-consent") ? m.innerText : ""; }); if (t && t === last && t.length > 25) still++; else { still = 0; last = t; } }
-      if (still < 4) throw new Error("No answer came in the chat in time."); return last;
+    async allow() {
+      const yes = page.locator(".ns-consent-actions button:visible:not([disabled])", { hasText: /^Allow$/ }).last();
+      if (MY_AI) await waiting(async () => {
+        const end = now() + MOST; let idle = 0;
+        while (now() < end && !(await yes.count())) { await page.waitForTimeout(250); idle = (await busy()) ? 0 : idle + 1; if (idle > 12) throw new Error(`The AI answered without asking to contact the other website: ${(await lastWords()).slice(0, 200)}`); }
+      });
+      await kit.click(yes);
     },
+    /** Waits for the last answer to be there and still. */
+    answered: (most = MOST) => waiting(async () => {
+      const yes = page.locator(".ns-consent-actions button:visible:not([disabled])", { hasText: /^Allow$/ }).last();
+      let last = "", still = 0; const end = now() + most;
+      while (now() < end && still < 4) {
+        await page.waitForTimeout(250);
+        if (MY_AI && await busy()) { still = 0; if (await yes.count()) await kit.click(yes); continue; } // a model may ask the same website twice
+        const t = await lastWords(); if (t && t === last && t.length > (MY_AI ? 1 : 25)) still++; else { still = 0; last = t; }
+      }
+      if (still < 4) throw new Error("No answer came in the chat in time."); return last;
+    }),
     async shopWindow() {
-      await kit.click(page.locator("#ns-messages button:visible:not([disabled]), dialog[open] button:visible, .ns-msg button:visible:not([disabled]), button:visible:not([disabled])", { hasText: /^Open The Remnant Room$/ }).last());
+      const open_ = page.locator("#ns-messages button:visible:not([disabled]), dialog[open] button:visible, .ns-msg button:visible:not([disabled]), button:visible:not([disabled])", { hasText: /^Open The Remnant Room$/ }).last();
+      await kit.click(open_);
       for (let i = 0; i < 80 && !shop; i++) await page.waitForTimeout(100);
       if (!shop) throw new Error("The shop's window did not open."); const w = shop; shop = null;
       await w.locator(".basket-window h1").waitFor({ timeout: 20000 }); return w;
     },
+    /** Puts the pointer aside, so no tooltip stays on the picture. */
+    async rest() { const s = await page.evaluate(() => ({ w: innerWidth, h: innerHeight })); await page.mouse.move(s.w * 0.03, s.h * 0.6, { steps: 14 }); },
     async scrollTo(selector) { await page.evaluate((s) => { const e = document.querySelector(s); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, selector); },
   };
 
-  const times = [];
+  const times = []; const read = []; let ended = 0;
   try {
     for (const step of STEPS) {
-      const from = now(); console.log(`${clock(from)}  ${step.name}\n      ${step.say}`);
-      const said = await step.run(kit); if (step.check && !step.check.test(String(said))) throw new Error(`"${step.name}" did not give the answer it should: ${String(said).slice(0, 200)}`);
-      const left = step.seconds - (now() - from); if (left > 0) await kit.wait(left);
+      const from = now(), before = savedBy(waits); console.log(`${clock(from - before)}  ${step.name}\n      ${step.say}`);
+      const said = await step.run(kit), fits = !step.check || step.check.test(String(said));
+      if (!fits && !MY_AI) throw new Error(`"${step.name}" did not give the answer it should: ${String(said).slice(0, 200)}`);
+      if (said) read.push({ name: step.name, fits, said: String(said) });
+      const left = step.seconds - (now() - from - (savedBy(waits) - before)); if (left > 0) await kit.wait(left);
       times.push({ name: step.name, say: step.say, from, to: now(), planned: step.seconds });
     }
   } finally {
-    const why = rec ? await rec.stop() : ""; await browser.close().catch(() => {}); if (why) console.error(`Recording: ${why}`);
+    ended = now(); const why = rec ? await rec.stop() : ""; await close().catch(() => {}); if (why) console.error(`Recording: ${why}`);
   }
-  const total = now(); const slow = times.filter((t) => t.to - t.from > t.planned + 1.5);
-  console.log(`\nPlayed in ${clock(total)}.${slow.length ? ` Slower than planned: ${slow.map((t) => `${t.name} (${Math.round(t.to - t.from)} s, planned ${t.planned})`).join("; ")}.` : ""}`);
-  if (total > LIMIT) console.log("This is over the two minutes allowed: speed up a waiting part when you add the voice, and say on screen that it is sped up.");
+  for (const t of times) { t.from = whenShort(t.from, waits); t.to = whenShort(t.to, waits); }
+  const total = whenShort(ended, waits); const slow = times.filter((t) => t.to - t.from > t.planned + 1.5);
+  console.log(`\nPlayed in ${clock(total)}${waits.length ? ` with the waits shortened (${clock(ended)} as it happened)` : ""}.${slow.length ? ` Slower than planned: ${slow.map((t) => `${t.name} (${Math.round(t.to - t.from)} s, planned ${t.planned})`).join("; ")}.` : ""}`);
+  if (total > LIMIT) console.log(MY_AI ? "This is over the two minutes allowed: give a step fewer seconds, or leave one out." : "This is over the two minutes allowed: speed up a waiting part when you add the voice, and say on screen that it is sped up.");
+  if (MY_AI) console.log(`\nA real AI words its answers its own way, so read them before you keep this take:\n${read.map((a) => `${a.fits ? " " : "?"} ${a.name}: ${a.said.replace(/\s+/g, " ").slice(0, 400)}`).join("\n")}${read.some((a) => !a.fits) ? "\n? = check that this step did what it should." : ""}`);
   if (OUT) {
-    const base = OUT.replace(/\.\w+$/, "");
+    const base = OUT.replace(/\.\w+$/, ""); let film = OUT;
+    if (waits.length) { film = SHORT; await shorten(FFMPEG, { from: OUT, to: film, waits, offset: (await durationOf(FFMPEG, OUT)) - ended }); }
     writeFileSync(`${base}.json`, JSON.stringify(times, null, 1));
-    console.log(`Saved ${path.resolve(OUT)} and the times of each step beside it (${base}.json).`);
+    console.log(`\nSaved ${path.resolve(film)} and the times of each step (${base}.json).${film === OUT ? "" : ` The take as it happened is ${path.resolve(OUT)}.`}`);
   }
 }
-(flag("add-voice") ? addVoice() : main()).catch((e) => { console.error(`Stopped: ${e.message}`); process.exit(1); });
+(flag("add-voice") ? addVoice() : flag("set-up") ? setUp() : main()).catch((e) => { console.error(`Stopped: ${e.message}`); process.exit(1); });

@@ -35,6 +35,17 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D23. Film with the founder's own AI key
+
+- The demo player opened a clean browser for every take, so it never saw a saved key. `--set-up` opens a separate demo
+  browser (kept outside the project) where the founder types the key; `--with-my-ai` plays and films with it. The player
+  never reads the key, clears earlier chats and bags before each take, and keeps the saved setup.
+- A real model is slower and words things its own way: waits are marked on the picture and only those parts are played
+  faster (`scripts/demo/shorten.mjs`); the answers are printed to be read, not matched.
+- Found while testing it: with a key in use, Chrome offered to save it as a password after every message, over the page.
+  The starter kit's password box is now empty while the key is in use, on both sites (`js/ux.js` `holdKey`).
+- Tried with a made-up key and a slow stand-in for the provider, not with a real AI.
+
 ### D22. Fabric, never cloth
 The founder's note, 26 Dec: in British English a cloth is what wipes up the milk. Every sentence on both sites, the agents'
 instructions and actions (`set_cloth` is now `restyle`, because the starter kit prints action names on the page), the demo and the

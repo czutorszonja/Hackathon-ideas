@@ -232,6 +232,18 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-agent-check='key-save']")]);
     // after the reload the chat is in the page again before anyone asks, with the key applied
     await page.waitForFunction(() => /key ending/.test(document.querySelector("#ns-in-use")?.textContent || ""), null, { timeout: 30000 });
+    // the settings still read the key, but their password box is empty: a filled one makes the browser
+    // offer to save the key as a password, over the page, after every message
+    await page.waitForFunction(() => document.querySelector("#ns-key").dataset.held !== undefined);
+    const box = () => page.evaluate(() => { const k = document.querySelector("#ns-key"); return { read: k.value, shown: Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").get.call(k), says: k.placeholder }; });
+    assert.deepEqual(await box(), { read: STAND_IN, shown: "", says: "Your key is in use. Paste another to change it" });
+    await page.evaluate(() => { document.querySelector("#agent-app details.ns-settings").open = true; });
+    await page.fill("#ns-key", "another-stand-in");
+    assert.equal((await box()).read, "another-stand-in", "a pasted key takes its place");
+    await page.fill("#ns-key", "");
+    assert.equal((await box()).read, "", "and a cleared one is gone");
+    await page.evaluate((k) => { document.querySelector("#ns-key").value = k; document.querySelector("#agent-app details.ns-settings").open = false; }, STAND_IN);
+    assert.deepEqual([(await box()).read, (await box()).shown], [STAND_IN, ""], "the runtime can put a saved one back");
     // (dressing the mannequin moved the visitor to Create, where the chat is part of the page)
     assert.equal(await page.locator("#assistant").isVisible(), true);
     // the first send after the save goes to the runtime and its model, not to the walkthrough
@@ -318,6 +330,7 @@ test("The Remnant Room keeps the reference layout and no marks (phone 390 and de
     await page.goto("http://127.0.0.1:8294/", { waitUntil: "load" });
     await page.waitForSelector("#ns-input", { state: "attached", timeout: 30000 });
     assert.deepEqual(await marked(page), []);
+    await page.waitForFunction(() => document.querySelector("#ns-key").dataset.held !== undefined); // its key box stays empty too
     for (const id of ["ns-key", "ns-apply", "ns-input", "ns-send"]) assert.equal(await page.locator(`#${id}`).count(), 1, id);
     await ctx.close();
   }
