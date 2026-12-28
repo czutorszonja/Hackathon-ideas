@@ -201,7 +201,7 @@ function drawPreview(box, item, key, view) {
   else enqueue({box,item,key,view,k});
 }
 let lastTouch = -Infinity;
-for (const type of ["pointerdown","pointerup","keydown","wheel","touchmove"]) window.addEventListener(type,()=>{ lastTouch=performance.now(); },{passive:true,capture:true});
+for (const type of ["pointerdown","pointerup","keydown","wheel","touchmove","scroll"]) window.addEventListener(type,()=>{ lastTouch=performance.now(); },{passive:true,capture:true});
 function enqueue(asked) {
   queue.push(asked);
   if (drawing) return;

@@ -7,18 +7,31 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { parts, savedBy, shortWait, whenShort } from "../demo/shorten.mjs";
 import { STEPS } from "../demo/steps.mjs";
+import { wordsFor } from "../demo/words.mjs";
 
 const RECORDER = new URL("../demo/record.mjs", import.meta.url).pathname;
 const run = (dir, ...args) => spawnSync(process.execPath, [RECORDER, "--tools", dir, ...args], { encoding: "utf8", timeout: 20000, env: { ...process.env, NODE_PATH: "" } });
 
-test("the demo's steps fit in the two minutes allowed, and each has words to say", () => {
+test("the demo's steps fit in the two minutes allowed, and each says what it shows", () => {
   const total = STEPS.reduce((sum, step) => sum + step.seconds, 0);
   assert.ok(total <= 118, `the steps take ${total} seconds`);
+  assert.equal(new Set(STEPS.map((s) => s.name)).size, STEPS.length);
   for (const step of STEPS) {
-    const words = step.say.split(/\s+/).length;
-    assert.ok(words >= 8 && words / step.seconds <= 2.6, `"${step.name}": ${words} words in ${step.seconds} s`);
+    assert.ok(step.shows.split(/\s+/).length >= 8, step.name);
+    assert.equal(step.say, undefined, "the founder's words are not in this public project");
+    // a caption is read while someone speaks: a second for every three words
+    assert.ok(!step.note || step.note.split(/\s+/).length <= 8, step.name);
     assert.equal(typeof step.run, "function");
   }
+});
+
+test("the founder's words are read from their own file, and a line too long for its step is told", () => {
+  const steps = [{ name: "Home", seconds: 4 }, { name: "The bag", seconds: 3 }, { name: "The end", seconds: 2 }];
+  const good = wordsFor(steps, "[home]\r\nOne two three\r\nfour five six.\r\n\r\n[The bag]\r\n(quiet)\r\n");
+  assert.deepEqual(good, { lines: ["One two three four five six.", "", ""], problems: [] });
+  const long = wordsFor(steps, "[The end]\none two three four five six seven\n[Somewhere]\nlost");
+  assert.match(long.problems[0], /no step called "Somewhere"/); assert.match(long.problems[1], /"The end": 7 words need about 3 seconds, and the step has 2/);
+  assert.match(wordsFor(steps, "just talking").problems[0], /no step names/);
 });
 
 test("the recorder keeps earlier takes and says what is missing", () => {

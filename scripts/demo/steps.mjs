@@ -1,55 +1,76 @@
-// The demo, step by step. `say` is what the founder says in their own words and voice: a prompt, not
-// a text to read out. `seconds` is the least time a step takes, so there is time to say it.
-// The story: a few pieces make endless outfits. My size, my skirt, what goes with it, its fabric, its leftovers.
+// The demo, step by step: what is done on the screen, and what it shows the judges. `seconds` is the
+// least time a step takes, so there is time to say its line. The lines themselves are the founder's own
+// and stay out of this public project: they are in a text file on their computer (words.mjs, --words).
+// `note` is the short caption on the picture; `shows` says why the step is in the film.
+// The story: my size and my wish, what goes with it, its pattern, its fabric from a second website, its leftovers.
 export const STEPS = [
   {
-    name: "The idea", seconds: 13,
-    say: "Most clothes only do one thing. SZUGAR is clothes made of pieces that zip together, so a few pieces make endless outfits. Let me show you with its own AI agents.",
-    async run(k) { await k.wait(9.5); await k.click(k.page.locator("#ask-open")); },
+    name: "Home", seconds: 16,
+    shows: "The idea: a few pieces, endless outfits. The film on the Home page swaps sleeves, legs and lengths.",
+    async run(k) { await k.wait(16); },
   },
   {
-    name: "My size", seconds: 11,
-    say: "First, my size and shape, in my own words. The mannequin becomes my body, and every pattern is cut for it.",
-    async run(k) { await k.ask("I'm a US 10, pear shape"); return k.answered(); },
-    check: /mannequin is now US 10/i,
+    name: "The makers", seconds: 5,
+    shows: "Who works here: a stylist and a cutter on this site, and a shopkeeper on another one.",
+    async run(k) { await k.scrollTo(".spread-makers"); await k.wait(3.6); },
   },
   {
-    name: "Design a skirt", seconds: 17,
-    say: "I ask for a skirt. An agent designs it and drafts its sewing pattern. Unzip the bottom and it is a mini. This panel shows which agent is working, and on what.",
-    async run(k) { await k.ask("Design me a flared skirt in emerald velvet"); await k.click(k.page.locator("#agents-open")); await k.rest(); return k.answered(); },
+    name: "Ask for it", seconds: 14, note: "The agent works on the page itself",
+    shows: "One message in your own words. The agent gives the mannequin your size and shape, and designs a garment.",
+    async run(k) { await k.click(k.page.locator("#ask-open")); await k.ask("I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery"); return k.answered(); },
     check: /flared skirt/i,
   },
   {
-    name: "Find what goes with it", seconds: 13,
-    say: "Then I ask what goes with it. It finds pieces by other makers and zips them on. They all use the same zips.",
-    async run(k) { await k.ask("Find me the best matching pieces"); return k.answered(); },
+    name: "What goes with it", seconds: 12, note: "Two agents, running in the browser",
+    shows: "The agent searches the makers' marketplace and zips the best matches on. The panel shows who is working.",
+    async run(k) { await k.click(k.page.locator("#agents-open")); await k.ask("Find me the best matching pieces"); await k.rest(); return k.answered(); },
     check: /to go with your|goes with|matching/i,
   },
   {
-    name: "Ask another website", seconds: 19,
-    say: "Now the fabric. The Remnant Room is a second website, selling leftover fabric, with its own agent. Mine must ask me before it contacts it. I allow it, and the two agents talk.",
+    name: "The sewing pattern", seconds: 7, note: "The sewing pattern, drafted for this size",
+    shows: "Something real to make it from: the pattern pieces, and the embroidery at real size.",
+    async run(k) { await k.click(k.page.locator("#to-patterns")); await k.rest(); await k.wait(1.8); await k.scrollTo("#artwork"); await k.wait(1.8); await k.click(k.page.locator("#make").locator("[data-panel-back]")); },
+  },
+  {
+    name: "Another website", seconds: 11, note: "Another website, with its own agent",
+    shows: "Two websites whose agents work together, and only after the visitor's yes.",
     async run(k) { await k.ask("Does The Remnant Room have the fabric?"); await k.wait(2.5); await k.allow(); return k.answered(); },
     check: /in stock/i,
   },
   {
-    name: "Put fabric in the bag", seconds: 16,
-    say: "It can't buy anything behind my back. The shop opens its own window, and I confirm it there.",
+    name: "The bag", seconds: 10, note: "Nothing goes in the bag without my yes",
+    shows: "An agent can't buy behind your back: the shop opens its own window, and the visitor confirms there.",
     async run(k) {
-      await k.ask("Add 2 m of emerald velvet to my bag"); await k.wait(1); await k.allow();
-      const w = await k.shopWindow(); await w.waitForTimeout(2500); await k.click(w.getByRole("button", { name: "Add to my bag" }), w);
-      await w.waitForTimeout(1800); await k.click(w.getByRole("button", { name: /^Back to the chat/ }), w).catch(() => {}); return k.answered();
+      await k.ask("Add 2 m of emerald velvet to my bag"); await k.wait(0.8); await k.allow();
+      const w = await k.shopWindow(); await w.waitForTimeout(2200); await k.click(w.getByRole("button", { name: "Add to my bag" }), w);
+      await w.waitForTimeout(1500); await k.click(w.getByRole("button", { name: /^Back to the chat/ }), w).catch(() => {}); return k.answered();
     },
     check: /in your bag/i,
   },
   {
-    name: "Use the leftovers", seconds: 20,
-    say: "This is what is left after my outfit is cut. The small things fit in the gaps. I say yes to the scarf, and it is made in my own velvet.",
-    async run(k) { await k.ask("What can I make from the leftovers?"); await k.wait(0.8); await k.allow(); await k.answered(); await k.wait(3); await k.ask("Make the neck scarf"); return k.answered(); },
+    name: "The leftovers", seconds: 14, note: "Made from what is left of my fabric",
+    shows: "Less waste: what is left after cutting becomes something small in the same fabric.",
+    async run(k) { await k.ask("What can I make from the leftovers?"); await k.wait(0.6); await k.allow(); await k.answered(); await k.wait(0.6); await k.ask("Make the neck scarf"); return k.answered(); },
     check: /neck scarf made/i,
   },
   {
-    name: "The end", seconds: 6,
-    say: "Two websites, their agents working together, and nothing happens without my yes. That's SZUGAR.",
-    async run(k) { await k.wait(1); },
+    name: "The marketplace", seconds: 19,
+    shows: "Who it is for: every design has its maker's name and a price, and any of them zips onto the rest.",
+    async run(k) {
+      await k.click(k.page.locator('.site-nav a[href="#market"]').first()); await k.rest(); await k.wait(1); await k.glide(1300, 6);
+      // the picture nearest the middle of the window
+      const card = await k.page.evaluateHandle(() => [...document.querySelectorAll(".mk-card .mk-open")].map((b) => { const r = (b.closest(".mk-card").querySelector("img, canvas") || b).getBoundingClientRect(); return [b, Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2)]; }).sort((x, y) => x[1] - y[1])[0][0]);
+      await k.click(card.asElement()); await k.rest(); await k.wait(3);
+    },
+  },
+  {
+    name: "The end", seconds: 8, end: true,
+    shows: "The finished outfit, held still for the last line.",
+    async run(k) {
+      await k.page.keyboard.press("Escape"); await k.click(k.page.locator('.site-nav a[href="#create"]').first());
+      await k.click(k.page.locator(".workshop__close")); // more room for the outfit: the agents' panel closes, the chat gets narrower
+      for (let i = 0; i < 6; i++) await k.page.locator("#studio-split").press("ArrowRight");
+      await k.rest(); await k.wait(1.5);
+    },
   },
 ];

@@ -73,7 +73,7 @@ export function decorAsk(text) {
   if (named.includes("print") && PAPER.test(t.trim())) named.splice(named.indexOf("print"), 1);
   const fresh = NEW.test(t);
   // "add gold stars", "cover it in little flowers": a motif is enough where something is added
-  const motifOnly = !named.length && new RegExp(`\\b(?:add|sew|embroider|decorate|cover|scatter|put|with)\\b[^.]*?\\b(?:${COLOUR}|some|little|small|big|tiny|lots of|a few|in|with) (?:${COLOUR} )?(?:little |small |big |tiny )?(?:${MOTIF})\\b(?! (?:puff |bell |bodice|${GARMENT}))`).test(t);
+  const motifOnly = !named.length && new RegExp(`\\b(?:add|sew|embroider|decorate|cover(?:ed)?|scatter|put|with)\\b[^.]*?\\b(?:${COLOUR}|some|little|small|big|tiny|lots of|a few|in|with) (?:${COLOUR} )?(?:little |small |big |tiny )?(?:${MOTIF})\\b(?! (?:puff |bell |bodice|${GARMENT}))`).test(t);
   const bare = !named.length && new RegExp(`^(?:some |more |little |small |big |tiny )*(?:${COLOUR}) (?:little |small |big |tiny )?(?:${MOTIF})(?: please| all over| everywhere| on (?:it|the|my) ?\\w*| too)*$`).test(t.trim()); // "gold stars please"
   if (!named.length && !motifOnly && !bare) return null;
   // "sequins" on its own is a search, as every single word is
@@ -146,12 +146,15 @@ function phraseOf(t) {
   // one clause at a time: a clause with no work in it is another request
   const parts = t.split(/(\s*[,;.]\s*(?:and |then |also |but )?|\s+(?:and then|then|and also|but also)\s+|\s+and (?=(?:make|change|put|take|remove|turn|shorten|lengthen|can|could|i|give|zip|swap|wear)\b))/);
   const mine = [], rest = []; let on = ""; // on: "make the skirt blue with silver stars" is about the skirt
-  const re = new RegExp(`\\b(?:${WORK})\\b`), add = new RegExp(`\\b(?:add|sew|embroider|decorate|cover|scatter|put|with)\\b.*\\b(?:${MOTIF})\\b`);
+  const re = new RegExp(`\\b(?:${WORK})\\b`), add = new RegExp(`\\b(?:add|sew|embroider|decorate|cover(?:ed)?|scatter|put|with)\\b.*\\b(?:${MOTIF})\\b`);
   for (let i = 0; i < parts.length; i += 2) {
     const c = parts[i];
     if (re.test(c) || add.test(c)) {
       // "design me a green velvet dress with gold vines": the garment goes one way, the work the other
       const m = new RegExp(`^(.*?\\b(?:${GARMENT}|(?<=make |turn )(?:it|this))\\b.*?)\\s+(?:with|and|in|that has|covered in|decorated with)\\s+((?:(?!\\b(?:${GARMENT})\\b).)*?\\b(?:${WORK}|${MOTIF})\\b.*)$`).exec(c);
+      // "a skirt in emerald velvet with gold vines": the fabric goes with the garment ("covered in gold with pearls" is work)
+      const wears = m && !/\b(?:covered|decorated)$/.test(m[1]) && /^\s+in\s/.test(c.slice(m[1].length)) && new RegExp(`^((?:(?!\\b(?:${WORK}|${MOTIF})\\b).)+?)\\s+(?:with|covered in|decorated with|that has)\\s+(.+)$`).exec(m[2]);
+      if (wears) { m[1] += ` in ${wears[1]}`; m[2] = wears[2]; }
       if (m && !new RegExp(`\\b(?:${WORK})\\b`).test(m[1])) { mine.push(m[2]); if (NEW.test(c) || /\b(?:make|change|turn|wear|try|put on)\b/.test(m[1])) { rest.push(m[1]); on = m[1]; } else mine.push(m[1]); continue; }
       if (NEW.test(c)) { mine.push(c); rest.push(c.replace(new RegExp(`(?:\\b(?:${COLOUR}) )?\\b(?:${WORK})(?:[- ](?:embroidered|beaded))?\\b`, "g"), " ")); continue; }
       mine.push(c);

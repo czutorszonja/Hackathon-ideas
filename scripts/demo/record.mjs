@@ -15,17 +15,23 @@
 //   node scripts/demo/record.mjs --with-my-ai --out demo.mp4
 // The key stays in that browser's folder (--profile <folder>, or szugar-demo-browser in your home
 // folder). This program never reads it: it only looks whether a setup is saved, and its model's name.
-// Waits for the AI are marked "sped up" on the picture and then shortened, into demo-short.mp4.
+// In every take without --mic, long waits are marked "sped up" on the picture and then shortened, into
+// demo-short.mp4.
+//
+// What is said is the founder's own and stays out of this public project: --words <file> prints it step
+// by step and says when a line is too long for its step (words.mjs). --end-note "<a line>" puts a line
+// on the last picture, such as where to write to; --no-notes leaves the short captions out.
 //
 // Needs playwright-core and ffmpeg-static (npm install --prefix <folder> playwright-core ffmpeg-static;
 // give the folder with --tools), and Google Chrome or Microsoft Edge.
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { STEPS } from "./steps.mjs";
+import { wordsFor } from "./words.mjs";
 import { MIN_WAIT, durationOf, savedBy, shorten, whenShort } from "./shorten.mjs";
 
 const args = process.argv.slice(2);
@@ -38,6 +44,7 @@ const SHORT = OUT && OUT.replace(/(\.\w+)?$/, "-short.mp4"); // the take with it
 const SCREEN = value("screen", process.platform === "darwin" ? "1" : process.env.DISPLAY || ":0.0");
 const LIMIT = 118; // seconds; judges stop watching at 120
 const MY_AI = flag("with-my-ai");
+const CUT = !MIC; // waits are marked on the picture and shortened afterwards, unless the voice is recorded with it
 const PROFILE = path.resolve(value("profile", path.join(homedir(), "szugar-demo-browser")));
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const KEEP = ["nsweb-byok-profiles-v1", "szugar-ai-efforts-v1"]; // the saved AI setups (runtime/byok.js, js/provider-bridge.js)
@@ -81,13 +88,25 @@ const POINTER = () => {
 };
 
 /** Says on the picture that a wait is sped up: it is there for exactly the part that shorten.mjs plays faster. */
-const MARK = (on) => {
+const MARK = (words) => {
   let m = document.getElementById("demo-sped-up");
-  if (!on) { if (m) m.remove(); return; }
+  if (!words) { if (m) m.remove(); return; }
   if (m) return;
-  m = document.createElement("div"); m.id = "demo-sped-up"; m.setAttribute("aria-hidden", "true"); m.textContent = "The AI is working. This part is sped up.";
+  m = document.createElement("div"); m.id = "demo-sped-up"; m.setAttribute("aria-hidden", "true"); m.textContent = words;
   m.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:#61242c;color:#fffaf0;font:600 17px/1.3 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25);z-index:2147483646;pointer-events:none";
   document.documentElement.append(m);
+};
+
+/** A short caption in the empty part of the site's top bar, for a judge who watches without sound; "" takes it away. */
+const NOTE = ([words, last]) => {
+  let n = document.getElementById("demo-note");
+  if (!words) { if (n) n.remove(); return; }
+  if (!n) { n = document.createElement("div"); n.id = "demo-note"; n.setAttribute("aria-hidden", "true"); document.documentElement.append(n); }
+  n.textContent = words;
+  const box = (q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); }, brand = box(".brand"), first = box(".site-nav a");
+  const left = brand ? brand.right + 24 : 24, room = first && first.left > left + 200 ? first.left - left - 20 : 360, mid = brand ? brand.top + brand.height / 2 : 40;
+  n.style.cssText = `position:fixed;z-index:2147483645;pointer-events:none;color:#fffaf0;background:#61242c;font:600 17px/1.3 "DM Sans",system-ui,sans-serif;`
+    + (last ? "left:50%;bottom:40px;transform:translateX(-50%);padding:14px 24px;font-size:22px" : `left:${left}px;top:${mid}px;transform:translateY(-50%);max-width:${room}px;padding:8px 14px`);
 };
 
 /** The demo's own browser, which keeps the AI key its owner typed there; null folder: a clean one. */
@@ -158,7 +177,10 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 
 async function main() {
   if (!OUT && !flag("rehearse")) { console.error("Give --out <file.mp4> to record, or --rehearse to only play it."); process.exit(1); }
-  for (const f of OUT ? [OUT, ...(MY_AI ? [SHORT] : [])] : []) if (existsSync(f) && !flag("again")) { console.error(`${f} is already there. Choose another name, or add --again to replace it.`); process.exit(1); }
+  const words = value("words"); if (words && !existsSync(words)) throw new Error(`There is no words file ${words}.`);
+  const { lines, problems } = words ? wordsFor(STEPS, readFileSync(words, "utf8")) : { lines: STEPS.map(() => ""), problems: [] };
+  for (const m of problems) console.log(`Words: ${m}`);
+  for (const f of OUT ? [OUT, ...(CUT ? [SHORT] : [])] : []) if (existsSync(f) && !flag("again")) { console.error(`${f} is already there. Choose another name, or add --again to replace it.`); process.exit(1); }
   if (MY_AI && MIC) { console.error("With your own AI the waits are shortened afterwards, so record your voice after the picture (--add-voice)."); process.exit(1); }
   const { context, close } = await open(MY_AI ? PROFILE : null);
   const page = await context.newPage(); // and not the first empty tab, whose address bar has the focus
@@ -177,14 +199,14 @@ async function main() {
   const T = Date.now(); const now = () => (Date.now() - T) / 1000;
 
   const point = async (where, target) => { const b = await target.boundingBox(); if (!b) return; await where.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 22 }); await where.waitForTimeout(220); };
-  // With a real model a wait can be long. It is marked on the picture, and shortened after the take.
+  // A wait can be long, most of all with a real model. It is marked on the picture, and shortened after the take.
   const waits = []; let marking = false;
   const waiting = async (work) => {
-    if (!MY_AI || marking) return work(); // one mark at a time
+    if (!CUT || marking) return work(); // one mark at a time
     let from = null, marked = null; marking = true;
-    const timer = setTimeout(() => { marked = page.evaluate(MARK, true).then(() => { from = now(); }, () => {}); }, MIN_WAIT * 1000);
+    const timer = setTimeout(() => { marked = page.evaluate(MARK, MY_AI ? "The AI is working. This part is sped up." : "The agents are working. This part is sped up.").then(() => { from = now(); }, () => {}); }, MIN_WAIT * 1000);
     try { return await work(); } finally {
-      clearTimeout(timer); marking = false; if (marked) { await marked; const to = now(); await page.evaluate(MARK, false).catch(() => {}); if (from !== null && to - from > 0.6) waits.push({ from: from + 0.15, to: to - 0.15 }); } // only while the mark is surely there
+      clearTimeout(timer); marking = false; if (marked) { await marked; const to = now(); await page.evaluate(MARK, "").catch(() => {}); if (from !== null && to - from > 0.6) waits.push({ from: from + 0.15, to: to - 0.15 }); } // only while the mark is surely there
     }
   };
   const busy = () => page.evaluate(() => { const b = document.querySelector("[data-turn-active]"); return Boolean(b && b.dataset.turnActive === "true"); });
@@ -193,7 +215,7 @@ async function main() {
 
   const kit = {
     page, wait: (s) => page.waitForTimeout(s * 1000),
-    async click(target, where = page) { await waiting(() => target.waitFor({ state: "visible", timeout: Math.max(45, MY_AI ? MOST : 0) * 1000 })); await point(where, target); await target.click(); },
+    async click(target, where = page) { if (target.waitFor) await waiting(() => target.waitFor({ state: "visible", timeout: Math.max(45, MY_AI ? MOST : 0) * 1000 })); await point(where, target); await target.click(); },
     async ask(words) {
       const box = page.locator("#ns-input"); await box.waitFor({ state: "visible", timeout: 20000 }); await point(page, box); await box.click();
       await box.pressSequentially(words, { delay: 32, timeout: 120000 }); await page.waitForTimeout(350); await box.press("Enter");
@@ -226,18 +248,22 @@ async function main() {
     },
     /** Puts the pointer aside, so no tooltip stays on the picture. */
     async rest() { const s = await page.evaluate(() => ({ w: innerWidth, h: innerHeight })); await page.mouse.move(s.w * 0.03, s.h * 0.6, { steps: 14 }); },
+    /** Scrolls the page down slowly and evenly. */
+    glide: (pixels, seconds) => page.evaluate(([px, ms]) => new Promise((done) => { const from = scrollY, t0 = performance.now(); const go = (t) => { const f = Math.min(1, (t - t0) / ms); scrollTo({ top: from + px * f, behavior: "instant" }); if (f < 1) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); }), [pixels, seconds * 1000]),
+    note: (text, last = false) => (flag("no-notes") && !last ? null : page.evaluate(NOTE, [text, last]).catch(() => {})),
     async scrollTo(selector) { await page.evaluate((s) => { const e = document.querySelector(s); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, selector); },
   };
 
   const times = []; const read = []; let ended = 0;
   try {
-    for (const step of STEPS) {
-      const from = now(), before = savedBy(waits); console.log(`${clock(from - before)}  ${step.name}\n      ${step.say}`);
+    for (const [i, step] of STEPS.entries()) {
+      const from = now(), before = savedBy(waits), line = lines[i]; console.log(`${clock(from - before)}  ${step.name}\n      ${line || (words ? "(quiet)" : step.shows)}`);
+      await kit.note(step.end ? value("end-note", "") : step.note || "", Boolean(step.end));
       const said = await step.run(kit), fits = !step.check || step.check.test(String(said));
       if (!fits && !MY_AI) throw new Error(`"${step.name}" did not give the answer it should: ${String(said).slice(0, 200)}`);
       if (said) read.push({ name: step.name, fits, said: String(said) });
       const left = step.seconds - (now() - from - (savedBy(waits) - before)); if (left > 0) await kit.wait(left);
-      times.push({ name: step.name, say: step.say, from, to: now(), planned: step.seconds });
+      times.push({ name: step.name, say: line, shows: step.shows, from, to: now(), planned: step.seconds });
     }
   } finally {
     ended = now(); const why = rec ? await rec.stop() : ""; await close().catch(() => {}); if (why) console.error(`Recording: ${why}`);
@@ -245,7 +271,7 @@ async function main() {
   for (const t of times) { t.from = whenShort(t.from, waits); t.to = whenShort(t.to, waits); }
   const total = whenShort(ended, waits); const slow = times.filter((t) => t.to - t.from > t.planned + 1.5);
   console.log(`\nPlayed in ${clock(total)}${waits.length ? ` with the waits shortened (${clock(ended)} as it happened)` : ""}.${slow.length ? ` Slower than planned: ${slow.map((t) => `${t.name} (${Math.round(t.to - t.from)} s, planned ${t.planned})`).join("; ")}.` : ""}`);
-  if (total > LIMIT) console.log(MY_AI ? "This is over the two minutes allowed: give a step fewer seconds, or leave one out." : "This is over the two minutes allowed: speed up a waiting part when you add the voice, and say on screen that it is sped up.");
+  if (total > LIMIT) console.log(CUT ? "This is over the two minutes allowed: give a step fewer seconds, or leave one out." : "This is over the two minutes allowed: speed up a waiting part when you add the voice, and say on screen that it is sped up.");
   if (MY_AI) console.log(`\nA real AI words its answers its own way, so read them before you keep this take:\n${read.map((a) => `${a.fits ? " " : "?"} ${a.name}: ${a.said.replace(/\s+/g, " ").slice(0, 400)}`).join("\n")}${read.some((a) => !a.fits) ? "\n? = check that this step did what it should." : ""}`);
   if (OUT) {
     const base = OUT.replace(/\.\w+$/, ""); let film = OUT;

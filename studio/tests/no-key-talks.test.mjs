@@ -470,3 +470,17 @@ test("no key: a size from anywhere sizes the mannequin, and the size elsewhere i
   assert.match((await chat.say("what sizes do you do?")).reply, /UK 12–14 \(US 8–10, EU 40–42\)/);
   assert.match((await chat.say("can I use inches?")).reply, /^Yes, both work/);
 });
+
+test("no key: the fabric named before the embroidery stays the fabric", async () => {
+  for (const [say, cloth, work] of [
+    ["I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery", /cotton-velvet\/emerald/, /"work":"embroidery".*"colour":"gold"/],
+    ["design me a skirt in emerald velvet covered in silver stars", /cotton-velvet\/emerald/, /"motif":"star".*"colour":"silver"/],
+    ["design an emerald velvet skirt with gold embroidery", /cotton-velvet\/emerald/, /"work":"embroidery".*"colour":"gold"/],
+  ]) {
+    const chat = new NoKeyChat({ bare: true }), { calls } = await chat.say(say);
+    assert.match(chat.wearing(), cloth, say); assert.match(calls.map(([, a]) => a.decor || "").join(""), work, say);
+  }
+  // with no fabric named, "in silver stars" is all decoration
+  const chat = new NoKeyChat({ bare: true }), { calls } = await chat.say("design me a dress in silver stars and pearls");
+  assert.match(calls.map(([, a]) => a.decor || "").join(""), /"motif":"star".*"work":"pearls"/);
+});

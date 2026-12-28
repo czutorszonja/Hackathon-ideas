@@ -35,6 +35,25 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D27. The film follows the founder's words
+
+Founder, 28 December: the recording should match what they want to say, show everything important in two
+minutes, and answer what this competition looks for, not only tell a fashion story.
+
+- **The words are private.** They are in a text file on the founder's computer; `scripts/demo/words.mjs`
+  reads it (`--words <file>`), prints each line with its step, and says when a line is too long for its
+  step. `steps.mjs` says only what each step does and what it shows.
+- **Ten steps, new journey:** Home, the makers, one wish (size, shape, velvet, embroidery), the best matches
+  with the agents' panel open, the sewing pattern, the second website, the bag, the leftovers, the
+  marketplace, the finished outfit. Short captions in the site's top bar name the agentic part of a step.
+- Long waits are now shortened, and marked on the picture, in takes without an AI key as well.
+- **Found while filming, fixed:** without a key, "a skirt in emerald velvet with gold embroidery" lost its
+  velvet and came out in camel wool, and "covered in silver stars" lost its stars (`js/decor-words.js`).
+- **Two more, fixed:** the divider's arrow keys did nothing on a device set to less movement (`css/fitting.css`),
+  and marketplace pictures were redrawn while somebody scrolled with the scroll bar or keyboard (`js/market.js`).
+- The founder asked for the waste side to be said as well: made to order, and the leftovers become something in
+  the same fabric. It is the leftovers step.
+
 ### D26. A phone, upright and sideways
 
 The founder, 28 Dec: the robots' workshop was cut off on a phone, and both ways of holding a phone must work and look

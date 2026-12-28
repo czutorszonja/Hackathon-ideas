@@ -317,3 +317,13 @@ test("the marketplace's \"Shown on\" list puts every picture on one size, on a p
     await context.close();
   }
 });
+
+test("the divider's arrow keys give the mannequin or the chat more room, with less movement asked for too", { skip, timeout: 60000 }, async () => {
+  const { context, page, errors } = await open("#create", { width: 1440, height: 810 });
+  await chatReady(page);
+  const bar = page.locator("#studio-split"), at = async () => (await bar.boundingBox()).x, was = await at();
+  await bar.press("ArrowRight"); await bar.press("ArrowRight");
+  const wide = await at(); assert.ok(wide > was + 60, `the mannequin's side grew: ${was} to ${wide}`);
+  await bar.press("ArrowLeft"); assert.ok(await at() < wide - 30, "and back");
+  assert.deepEqual(errors, []); await context.close();
+});

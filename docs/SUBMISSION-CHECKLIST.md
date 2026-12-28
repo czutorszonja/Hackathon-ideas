@@ -78,25 +78,27 @@ Ready to paste, field by field: [DEVPOST-FORM.md](DEVPOST-FORM.md).
 
 ## 5. The video: what goes in the two minutes
 
-One story, not a list of features: **my size, my skirt, what goes with it, its fabric, its leftovers.**
+One story, not a list of features: **my size and my wish, what goes with it, its pattern, its fabric, its leftovers.**
 Each part shows one thing the judges look for. This is only the picture: the founder says why it matters, in their
-own words (their demo-story skill comes first, then `scripts/demo/steps.mjs` is fitted to it).
+own words, which are kept on their computer and not in this public project.
 
 | Time | On screen | What it proves |
 |---|---|---|
-| 0:00 | The Home film, then **Ask the studio** | The idea: a few pieces, endless outfits |
-| 0:13 | "I'm a US 10, pear shape" | The agent changes the page: the mannequin becomes your body |
-| 0:24 | "Design me a flared skirt in emerald velvet", then **See your agents at work** | Two agents on one site; one drafts the pattern while you watch |
-| 0:41 | "Find me the best matching pieces" | It searches the marketplace and dresses the mannequin |
+| 0:00 | The Home film | The idea: a few pieces, endless outfits |
+| 0:16 | **Meet the makers**: the stylist, the cutter, the shopkeeper on another website | Which agents work here |
+| 0:21 | "I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery" | The agent works on the page: the mannequin becomes your body, and a new garment appears |
+| 0:35 | "Find me the best matching pieces", with **See your agents at work** open | Two agents running in the browser; they search the marketplace and dress the mannequin |
+| 0:47 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
 | 0:54 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
-| 1:13 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
-| 1:29 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
-| 1:49 | The finished outfit | Two websites, your yes every time, your own AI key or none |
+| 1:05 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
+| 1:15 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
+| 1:29 | The marketplace, and one design with its maker and prices | Who it is for: small makers |
+| 1:48 | The finished outfit | The last line, held still |
 
 - **One sentence each, no clicking:** every chat is saved with its design, so you can come back and carry on; it also
   works with no AI key.
 - **Leave out** (they are in the text and judges can try them): the AI setup page (never film a key), voice typing,
-  the size lists, the sewing pattern's details.
+  History, Undo and Redo, the size lists, the 3D scan, the phone layout.
 - **Film it with your own AI key.** The player opens its own clean browser, so it cannot see the key saved in yours.
   `--set-up` opens a separate demo browser where you paste the key once, off camera; `--with-my-ai` films with it.
   Answers differ each time, and waits are marked "sped up" on the picture and shortened. Try the sentences first.
