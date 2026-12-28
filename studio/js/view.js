@@ -1248,6 +1248,25 @@ export class PageView {
       this.setMsg($("#pattern-msg"), `Downloaded ${this.patternFileStem()}.svg (real size: 1 unit = 1 cm).`, "ok");
     });
     $("#print-tiles").addEventListener("click", () => this.printAtHome($("#paper").value));
+    // the tech pack covers the whole outfit, whichever piece the pattern is shown for
+    $("#dl-tech").addEventListener("click", async () => {
+      const button = $("#dl-tech"), msg = $("#pattern-msg");
+      button.disabled = true;
+      try {
+        this.setMsg(msg, "Drawing the tech pack…");
+        const { techPack, techPackName } = await import("./tech-pack.js");
+        await new Promise((r) => setTimeout(r, 30)); // the line above shows before the drawing takes its second
+        const bytes = techPack(this.page);
+        if (!bytes) { this.setMsg(msg, ""); return; }
+        this.download(bytes, techPackName(this.page), "application/pdf");
+        this.setMsg(msg, "Your tech pack is downloaded.", "ok");
+      } catch (err) {
+        console.error(err);
+        this.setMsg(msg, "The tech pack could not be created. The pattern PDF still works.", "bad");
+      } finally {
+        button.disabled = !this.page.makeDrafts().length;
+      }
+    });
     // the page count and the kit list follow the paper size at once
     $("#paper").addEventListener("change", () => this.renderPatterns(this.page.getState()));
   }
@@ -1703,7 +1722,7 @@ export class PageView {
     ]);
     this.setValue(pick, this.patternIndex == null ? "all" : String(this.patternIndex));
     const has = make.length > 0;
-    for (const b of [$("#dl-pdf"), $("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
+    for (const b of [$("#dl-pdf"), $("#dl-svg"), $("#print-tiles"), $("#dl-tech")]) b.disabled = !has;
     $("#pattern-empty").hidden = has;
     $("#pattern-empty").textContent = "No pieces yet, so there is no pattern. Ask for a look in the chat first.";
     const view = $("#pattern-view");

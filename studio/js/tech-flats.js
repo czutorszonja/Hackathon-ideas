@@ -166,8 +166,10 @@ function details(v, { mods, drafts, fit }, back, drawn) {
   const straight = (mod, x, y0, y1, step = 0.5) => { const out = []; for (let y = y0; y <= y1 + 1e-6; y += step) out.push([x, min(y, y1)]); return out; };
   // where the legs part: the highest line between them
   const split = min(...drawn.filter((l) => l.kind !== "fold").flatMap((l) => l.pts).filter((p) => abs(p[0] - cx) < 1 && p[1] > yAt(fit.crotchY) - 4).map((p) => p[1]), Infinity);
-  mods.forEach((x, mod) => {
-    const d = drafts[x.draftIndex], sm = d.summary, piece = d.pieces.find((p) => partOf(p.id) === face) || null, kind = d.kind;
+  // (a piece cut whole or as a pair is drawn on both halves; a left and a right piece each on their own)
+  const halves = mods.flatMap((x, mod) => { const P = drafts[x.draftIndex].pieces, whole = P.find((p) => partOf(p.id) === face), one = (side) => P.find((p) => partOf(p.id) === `${face}-${side}`), l = back ? -1 : 1; return whole || !one("left") || !one("right") ? [[x, mod, whole || null, [1, -1], true]] : [[x, mod, one("left"), [l], true], [x, mod, one("right"), [-l], false]]; });
+  halves.forEach(([x, mod, piece, sides, first]) => {
+    const d = drafts[x.draftIndex], sm = d.summary, kind = d.kind;
     const centre = piece && !piece.cutSingle ? ["centre", "crotch"].filter((e) => piece.edges && piece.edges[e]) : [];
     // a level of the pattern as a level of the drawing: the waist is fixed; a top is measured on from there to its neck point
     let level = null;
@@ -180,7 +182,7 @@ function details(v, { mods, drafts, fit }, back, drawn) {
     if (level && centre.length) {
       // (a waist dart above and one below that share their legs are one line, from point to point)
       const groups = new Map(); for (const dart of piece.darts || []) { const key = String(dart.legs), g = groups.get(key); if (g) g.push(dart); else groups.set(key, [dart]); }
-      for (const darts of groups.values()) for (const side of [1, -1]) {
+      for (const darts of groups.values()) for (const side of sides) {
         const pts = [];
         for (const dart of darts) { const ys = [dart.legs[0][1], dart.legs[1][1], dart.apex[1]]; for (let y = min(...ys) + 0.05; y <= max(...ys); y += 0.4) { const p = place(0, y, side, dart); if (p && visible(v, mod, ...p)) pts.push(p); } }
         if (pts.length < 3) continue; pts.sort((p, q) => p[1] - q[1]);
@@ -189,7 +191,7 @@ function details(v, { mods, drafts, fit }, back, drawn) {
     }
   // the centre line: a seam, or the zip the garment opens with; none where the piece is cut on the fold
     const zip = piece && (piece.guides || []).find((g) => g.kind === "zip"), seam = piece && !piece.onFold && !piece.cutSingle && centre.length;
-    if (seam || zip) {
+    if (first && (seam || zip)) {
       const rows = []; for (let r = 0; r < v.H; r++) { const q = r * v.W + round(cx * S); if (v.id[q] >= 0 && v.id[q] >> 2 === mod && !v.inside[q]) rows.push(r / S); }
       // (legs part at the crotch: the centre seam ends there)
       if (rows.length > S) { const y0 = rows[0], y1 = kind === "shorts-base" ? min(rows.at(-1), max(yAt(fit.crotchY), split)) : rows.at(-1); if (kind !== "trouser-leg") line(zip ? "zip" : "seam", straight(mod, cx, y0, y1), mod); if (zip) note(back ? "cbZip" : "cfZip", [cx, y0 + (y1 - y0) * 0.3]); else note(back ? "cbSeam" : "cfSeam", [cx, y0 + (y1 - y0) * 0.6]); }
@@ -197,7 +199,7 @@ function details(v, { mods, drafts, fit }, back, drawn) {
     if (kind === "bodice") {
       // side lacing: the eyelets beside the laced edge
       const eyes = piece ? (piece.marks || []).filter((m) => m.type === "eyelet") : [];
-      if (level) for (const m of eyes) { const y = level(m.at[1]), r = round(y * S); for (const side of [1, -1]) { let e = null; for (let i = 0; i < v.W; i++) { const q = r * v.W + (side > 0 ? v.W - 1 - i : i); if (v.id[q] >= 0 && v.id[q] >> 2 === mod) { if (v.id[q] & 3) continue; e = (side > 0 ? v.W - i : i) / S; break; } } if (e !== null && visible(v, mod, e - side * 1.1, y)) { marks.push({ kind: "eyelet", at: [e - side * 1.1, y], r: 0.32 }); if (side === 1) note("lacing", [e - 1.1, y]); } } }
+      if (level) for (const m of eyes) { const y = level(m.at[1]), r = round(y * S); for (const side of sides) { let e = null; for (let i = 0; i < v.W; i++) { const q = r * v.W + (side > 0 ? v.W - 1 - i : i); if (v.id[q] >= 0 && v.id[q] >> 2 === mod) { if (v.id[q] & 3) continue; e = (side > 0 ? v.W - i : i) / S; break; } } if (e !== null && visible(v, mod, e - side * 1.1, y)) { marks.push({ kind: "eyelet", at: [e - side * 1.1, y], r: 0.32 }); if (side === 1) note("lacing", [e - 1.1, y]); } } }
     }
     if (isBase(kind)) {
       const lip = sm.hemLipCm || 0, hems = rim(v, mod);
@@ -209,7 +211,7 @@ function details(v, { mods, drafts, fit }, back, drawn) {
       if (sm.waistbandWidthCm && visible(v, mod, cx + 1, y - 1.5)) note("waistband", [cx + 3, y - sm.waistbandWidthCm / 2]);
     }
     // pleats, by their fold lines, from the waist down
-    if (level && centre.length && piece.pleats) for (const p of piece.pleats) for (const side of [1, -1]) { const c = crossing(piece, centre, crossingTop(piece) + 2) ?? 0, before = piece.pleats.filter((q) => abs(q.x - c) < abs(p.x - c)).reduce((t, q) => t + q.intakeCm, 0), pts = [], y0 = yAt(fit.waistY); for (let y = y0; y < v.H / S; y += 0.6) { const s0 = abs(p.x - c) - before - (piece.darts || []).reduce((t, q) => t + (abs(q.legs[1][0] - c) < abs(p.x - c) ? q.intakeCm : 0), 0); pts.push(((sx) => (sx === null ? null : [sx, y]))(screenX(v, mod, y, s0, side, { hidden: true }))); } line("seam", pts, mod); note("pleats", pts.filter(Boolean).at(-6) || [cx, y0]); }
+    if (level && centre.length && piece.pleats) for (const p of piece.pleats) for (const side of [1, -1]) { const c = crossing(piece, centre, crossingTop(piece) + 2) ?? 0, before = piece.pleats.filter((q) => abs(q.x - c) < abs(p.x - c)).reduce((t, q) => t + q.intakeCm, 0), pts = [], y0 = yAt(fit.waistY); for (let y = y0; y < v.H / S; y += 0.6) { const s0 = abs(p.x - c) - before - (piece.darts || []).reduce((t, q) => t + (abs(q.legs[1][0] - c) < abs(p.x - c) ? q.intakeCm : 0), 0); pts.push(((sx) => (sx === null ? null : [sx, y]))(screenX(v, mod, y, s0, side, { hidden: true }))); } lines.push(...shown(v, mod, pts).map((c) => ({ kind: "seam", pts: fewer(smoothRow(smoothRow(c)), 0.35) }))); note("pleats", pts.filter(Boolean).at(-6) || [cx, y0]); }
     if (kind === "skirt-length" && piece) {
       const hem = rim(v, mod), low = hem.length ? hem.reduce((a, b) => (b.length > a.length ? b : a)) : []; const mid = low.reduce((a, p) => (!a || abs(p[0] - cx) < abs(a[0] - cx) ? p : a), null);
       const slit = (sm.slits || []).find((s) => s.at === (back ? "cb" : "cf")); if (slit && mid) { line("edge", straight(mod, cx, mid[1] - slit.heightCm, mid[1]), mod); note(back ? "cbSlit" : "cfSlit", [cx, mid[1] - slit.heightCm * 0.6]); }
@@ -219,7 +221,7 @@ function details(v, { mods, drafts, fit }, back, drawn) {
     // a pressed crease that is sewn: down the middle of each leg
     if (kind === "trouser-leg" && sm.crease && !back) for (const side of [1, -1]) { const pts = []; for (let r = 0; r < v.H; r += 3) { let a = null, b = null; for (let i = 0; i < v.W - cx * S - 1; i++) { const q = r * v.W + round(cx * S) + side * i; if (v.id[q] >= 0 && v.id[q] >> 2 === mod && !v.inside[q]) { if (a === null) a = i; b = i; } } pts.push(a === null || b - a < 4 * S ? null : [cx + (side * (a + b)) / 2 / S, r / S]); } line("seam", smoothRow(pts.filter(Boolean)), mod); if (side === 1 && pts.some(Boolean)) note("crease", pts.filter(Boolean)[floor(pts.filter(Boolean).length / 2)]); }
     // where a sleeve meets its own head
-    if (kind === "sleeve") { const b = mods.find((q) => q.kind === "bodice"), ring = b && b.capJoinRow; const rows = ring ? (ring[0] && ring[0].length ? ring : [ring]) : []; for (const flat of rows) for (const side of [1, -1]) { const pts = []; for (let i = 0; i + 2 < flat.length; i += 3) { const X3 = flat[i] * side * (back ? -1 : 1), z = flat[i + 2] * (back ? -1 : 1), sx = X3 + cx, sy = yAt(flat[i + 1]), q = floor(sy * S) * v.W + floor(sx * S); if (v.id[q] >= 0 && v.id[q] >> 2 === mod && abs(v.Z[q] - z) < 1.6) pts.push([sx, sy]); } if (pts.length > 3) { pts.sort((p, q) => p[0] - q[0]); line("seam", pts); if (side === 1) note("sleeveJoin", pts[floor(pts.length / 2)]); } } }
+    if (kind === "sleeve") { const b = mods.find((q) => q.kind === "bodice"), ring = b && b.capJoinRow; const rows = ring ? (ring[0] && ring[0].length ? ring : [ring]) : []; for (const flat of rows) for (const side of [1, -1]) { const pts = []; for (let i = 0; i + 2 < flat.length; i += 3) { const X3 = flat[i] * side * (back ? -1 : 1), z = flat[i + 2] * (back ? -1 : 1), sx = X3 + cx, sy = yAt(flat[i + 1]), q = floor(sy * S) * v.W + floor(sx * S); if (v.id[q] >= 0 && v.id[q] >> 2 === mod && abs(v.Z[q] - z) < 1.6) pts.push([sx, sy]); } if (pts.length > 3) { pts.sort((p, q) => p[0] - q[0]); line("seam", pts); if (pts[0][0] > cx) note("sleeveJoin", pts[floor(pts.length / 2)]); } } }
   });
   return { lines, marks, notes };
 }
@@ -255,10 +257,10 @@ export function technicalFlats(page) {
   const front = view(1), back = view(-1), at = (up) => frame.top - up;
   const levels = { neck: PAD, bust: at(w.fit.bustY), armpit: at(w.fit.armpitY), waist: at(w.fit.waistY), hip: at(w.fit.hipY), crotch: at(w.fit.crotchY) };
   const out = { width: 2 * frame.X, height: hi - lo + 2 * PAD, centre: frame.X, levels, kinds: w.mods.map((m) => m.kind), front, back };
-  const of = (face, kinds) => { const v = out[face].view; return { v, mine: (x, y) => x >= 0 && y >= 0 && x < v.W && y < v.H && v.id[y * v.W + x] >= 0 && kinds.includes(w.mods[v.id[y * v.W + x] >> 2].kind) }; };
-  // where the measurements are taken: across the garment at a level (of one half, for a leg), down it at a place, and along the outside of a sleeve
+  const of = (face, kinds) => { const v = out[face].view; return { v, mine: (x, y) => x >= 0 && y >= 0 && x < v.W && y < v.H && v.id[y * v.W + x] >= 0 && kinds.includes(w.mods[v.id[y * v.W + x] >> 2].kind), sewnOn: (x, y) => (v.id[y * v.W + x] & 3) === 2 }; };
+  // where the measurements are taken: across the garment at a level (of one half, for a leg), down it at a place (without its collar or waistband), and along the outside of a sleeve
   out.across = (face, y, kinds, half = 0) => { const { v, mine } = of(face, kinds), r = round(y * S), xs = []; for (let x = 0; x < v.W; x++) if (mine(x, r) && !(half && (x / S - v.X) * half < 0)) xs.push(x); return xs.length ? [xs[0] / S, (xs.at(-1) + 1) / S] : null; };
-  out.down = (face, x, kinds) => { const { v, mine } = of(face, kinds), c = round(x * S), ys = []; for (let y = 0; y < v.H; y++) if (mine(c, y)) ys.push(y); return ys.length ? [ys[0] / S, (ys.at(-1) + 1) / S] : null; };
+  out.down = (face, x, kinds) => { const { v, mine, sewnOn } = of(face, kinds), c = round(x * S), ys = []; for (let y = 0; y < v.H; y++) if (mine(c, y) && !sewnOn(c, y)) ys.push(y); return ys.length ? [ys[0] / S, (ys.at(-1) + 1) / S] : null; };
   out.outside = (face, kinds, y0 = 0) => { const { v, mine } = of(face, kinds), pts = []; for (let y = max(0, round(y0 * S)); y < v.H; y += 3) { let x = v.W - 1; while (x > v.X * S && !mine(x, y)) x--; if (x > v.X * S) pts.push([(x + 1) / S, y / S]); } return pts.length > 3 ? fewer(smoothRow(pts), 0.1) : null; };
   return out;
 }
