@@ -1,6 +1,6 @@
 // Home only. These paper fittings are local illustrations, separate from a saved Create look.
 // The original film still owns frame timing, lazy loading, focus and visibility.
-import { Director, W, drawAround, drawScene, roomFit } from "./workshop.js";
+import { Director, ROOM_HIGH, W, drawAround, drawScene, roomFit } from "./workshop.js";
 import { pageByPage } from "./page-by-page.js";
 const home = document.getElementById("home");
 const $ = (s, r = home) => r.querySelector(s),
@@ -331,19 +331,21 @@ function setupMakers() {
     around = document.createElement("canvas");
   // On a full page the picture is the page: one grid pixel is a whole number of screen pixels, and
   // the workshop's surroundings grow to the edges. On a phone the whole workshop fits the width of the
-  // screen, all three robots in it (founder's note, 28 Dec: it was cut off).
+  // screen, all three robots in it (founder's note, 28 Dec: it was cut off); held sideways it fills the
+  // space beside the words (css/phone.css takes it out of the flow there).
   let view = { left: 0, top: 0, wide: W, high: 88 },
     scale = 1;
   function layout() {
     const full = fullPage.matches,
       box = full ? page : pane.parentElement,
       w = box.clientWidth,
-      h = full ? page.clientHeight : 0;
+      beside = !full && getComputedStyle(pane).position === "absolute",
+      h = full ? page.clientHeight : beside ? Math.max(box.clientHeight, ROOM_HIGH) : 0;
     if (!w) return;
-    const whole = roomFit(w, devicePixelRatio);
+    const whole = roomFit(w, devicePixelRatio, h || Infinity);
     scale = full ? Math.max(3, Math.floor(Math.min(h / 128, w / 236))) : whole.scale;
     const wide = full ? Math.ceil(w / scale) : whole.wide,
-      high = full ? Math.ceil(h / scale) : 98;
+      high = h ? Math.ceil(h / scale) : ROOM_HIGH;
     // the stylist's side has the clothes rail, the shop's side its rolls of cloth
     view = { left: -Math.floor((wide - W) * 0.55), top: (full ? 93 : 88) - high, wide, high };
     pane.width = around.width = wide;

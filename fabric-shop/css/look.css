@@ -71,3 +71,25 @@
 .line-make { width: 56px; height: 56px; object-fit: cover; }
 @media (max-width: 520px) { .shelf-grid { grid-template-columns: repeat(2, 1fr); gap: 22px 12px; } .shelf-buy { flex-wrap: wrap; } }
 @media (max-width: 440px) { .brand > svg { display: none; } .brand-name { font-size: 1.3rem; } }
+
+/* a phone held sideways (560 px or wider, at most 500 px tall): a low bar, three fabrics to a row, and Ask beside the page */
+@media (min-width: 560px) and (max-height: 500px) {
+  :root:root { --head-h: 48px; }
+  .masthead .ask-btn, .masthead .basket-chip { min-height: 40px; }
+  .intro { padding-top: 14px; }
+  .intro h1 { font-size: 1.9rem; }
+  .intro-line { margin-top: 6px; font-size: .98rem; }
+  .fabric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
+  .ux-sheet[data-open] {
+    inset: var(--head-h) 0 0 auto; width: clamp(340px, 60vw, 500px); height: auto; max-height: none; padding: 8px 14px 10px; gap: 4px;
+    border-top: 0; border-left: 1px solid var(--ux-rule); border-radius: 0; box-shadow: -18px 0 40px -30px rgba(0, 0, 0, .45);
+  }
+  .ux-sheet[data-open] > .ux-sheet-close { min-height: 38px; margin-bottom: -42px; }
+  .ux-sheet[data-open] > .assistant-head { min-height: 38px; align-items: center; }
+  .ux-sheet[data-open] > .assistant-head h2 { font-size: 1.35rem; }
+  .ux-sheet[data-open] > .assistant-line { order: 5; font-size: .84rem; line-height: 1.4; } /* under the chat, a small swipe away */
+  .ux-sheet[data-open] #agent-app { flex: none; min-height: 0; gap: 4px; }
+  .ux-sheet[data-open] #agent-app .ns-inputbar { flex-wrap: nowrap; }
+  .ux-sheet[data-open] #agent-app .ns-inputbar #ns-input { flex: 1 1 0; min-width: 0; }
+  .ux-sheet[data-open] #agent-app.ns-composed-app [data-ns-slot="chat"] { flex: none; height: calc(100dvh - var(--head-h) - 112px); min-height: 150px; } /* the message box in view, the AI settings under it */
+}

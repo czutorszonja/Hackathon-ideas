@@ -1,8 +1,10 @@
 // The studio's divider. Drag it, or press the arrow keys on it, to give the mannequin or the chat
-// more room: left and right on a wide screen, up and down on a phone, where the chat is under the
-// mannequin. A double click puts it back. The choice stays in this browser. The limits are in
+// more room: left and right on a wide screen or a phone held sideways, up and down on an upright
+// phone, where the chat is under the mannequin. A double click puts it back. The choice stays in this browser. The limits are in
 // css/fitting.css (--chat, --sheet-height), so nothing here can hide either side.
 const KEY = "szugar-studio-split";
+/** When the mannequin and the chat stand side by side: a wide window, or a phone held sideways (css/fitting.css). */
+export const BESIDE = "(min-width: 1024px), (min-width: 560px) and (max-height: 500px)";
 const START = { side: 40, stack: 52 }; // the chat's share of the window, in percent
 
 export function installSplit(doc = document, win = window) {
@@ -10,7 +12,7 @@ export function installSplit(doc = document, win = window) {
   const side = doc.getElementById("assistant");
   if (!bar || !side) return;
   const html = doc.documentElement;
-  const wide = win.matchMedia("(min-width: 1024px)");
+  const wide = win.matchMedia(BESIDE);
   let share = { ...START };
   try { share = { ...START, ...JSON.parse(win.localStorage.getItem(KEY)) }; } catch { /* none saved */ }
 

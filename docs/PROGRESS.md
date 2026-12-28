@@ -35,6 +35,23 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D26. A phone, upright and sideways
+
+The founder, 28 Dec: the robots' workshop was cut off on a phone, and both ways of holding a phone must work and look
+good. Decided:
+
+- **The whole workshop, always.** `workshop.js roomFit(width, dpr, height)` picks the scale at which all three robots
+  are in view, on whole screen pixels where it can; the picture reaches both edges of its place.
+- **Sideways (560 px or wider, at most 500 px tall)** a phone gets the side-by-side layout, never the stacked one:
+  mannequin left, chat right (`split.js BESIDE`, `fitting.css`), the photograph beside its words, the workshop beside
+  "Meet the makers", a marketplace piece's picture beside its details. The sizes are in `css/phone.css`, loaded last.
+- **Upright**, the mannequin always keeps its place. Two rules written for the pop-up chat had also caught the studio's
+  chat on screens under 750 px tall (an iPhone with its browser bars is about 390 by 664), so the chat covered the
+  mannequin and the drag handle did nothing. Sewing patterns, History and Change colour now open under the figure too.
+- **The Remnant Room** has three fabrics to a row and its Ask panel at the side when held sideways.
+- `tests/phone.test.mjs` holds this at eight phone sizes. It is an emulated Chromium: nobody has held it on a real
+  iPhone or Android phone for this round yet.
+
 ### D25. Undo to the start, a different hem for every dress, and embroidery somebody can really make
 
 The founder, 28 Dec: Undo went back one change only; every dress from "Surprise me" ended in the same bottom; and if the

@@ -45,6 +45,7 @@
 // A message with a key or a password in it is kept back before any send (keepKeyBack).
 import { KEY_REPLY, typedKey, withoutKeys } from "./key-shape.js";
 import { AiSwitch } from "./ai-switch.js";
+import { BESIDE } from "./split.js";
 import { EFFORT_REFUSED, activeEffort, effortOf, installEffort, useEffort } from "./provider-bridge.js";
 
 /** The line above the provider settings when someone sends without a provider (4B owns the words). */
@@ -736,7 +737,7 @@ export class AskPanel {
   }
 
   /**
-   * Phones: the bottom sheet covers most of the figure, so while the walkthrough changes the look
+   * An upright phone: the bottom sheet covers most of the figure, so while the walkthrough changes the look
    * it drops to half height (ask.css [data-peek]), its message box at the bottom and the chat
    * above it, and the whole figure shows above the sheet. Off again when the settings open or the sheet closes.
    */
@@ -744,7 +745,7 @@ export class AskPanel {
     const { doc, win } = this;
     const sheet = doc.getElementById("assistant");
     if (!sheet || typeof sheet.toggleAttribute !== "function") return;
-    const phone = typeof win.matchMedia === "function" && win.matchMedia("(max-width: 1023px)").matches;
+    const phone = typeof win.matchMedia === "function" && win.matchMedia("(max-width: 1023px)").matches && !win.matchMedia(BESIDE).matches;
     const want = Boolean(on && phone && sheet.hasAttribute("data-open"));
     if (sheet.hasAttribute("data-peek") === want && !want) return;
     sheet.toggleAttribute("data-peek", want);

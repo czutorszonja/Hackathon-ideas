@@ -64,8 +64,8 @@
 }
 @media (prefers-reduced-motion: reduce) { #assistant.ux-sheet[data-open]::before { transition: none; } }
 
-/* phones: half height while the walkthrough changes the look, so the whole figure shows above */
-@media (max-width: 1023px) {
+/* an upright phone: half height while the walkthrough changes the look, so the whole figure shows above */
+@media (max-width: 559px), (max-width: 1023px) and (min-height: 500.02px) {
   #assistant.ux-sheet[data-open][data-peek] { height: 50svh; }
   /* the chat gets the half sheet: only the heading's word stays, beside Close, on the band */
   #assistant.ux-sheet[data-open][data-peek] > .assistant-more,

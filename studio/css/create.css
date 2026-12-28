@@ -196,7 +196,7 @@ main:focus { outline: none; }
 /* ---------------------------------------------------------------------------
    Phone and narrow screens: one column; stage 50svh (28svh while typing); panels as sheets
    --------------------------------------------------------------------------- */
-@media (max-width: 899px) {
+@media (max-width: 559px), (max-width: 899px) and (min-height: 500.02px) {
   .ws { display: flex; flex-direction: column; min-height: 0; }
   .ws-rest { display: contents; }
   .ws-stage { order: 1; align-self: stretch; position: relative; top: auto; height: 50svh; min-height: 300px; transition: height .2s; }
@@ -231,7 +231,7 @@ main:focus { outline: none; }
   :root[data-current-panel="fit"] .stage-tools { left: auto; }
   :root[data-current-panel="fit"] #finish-seg { display: none; }
 }
-@media (max-width: 899px) and (prefers-reduced-motion: reduce) { .ws-stage { transition: none; } }
+@media (max-width: 559px) and (prefers-reduced-motion: reduce), (max-width: 899px) and (min-height: 500.02px) and (prefers-reduced-motion: reduce) { .ws-stage { transition: none; } }
 @media (max-width: 599px) {
   .tool-btn { min-width: 40px; padding: 0 9px; font-size: .84rem; }
   .tool-angles { display: none; }

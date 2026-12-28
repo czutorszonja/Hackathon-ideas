@@ -551,14 +551,17 @@ export function drawScene(ctx, d, f) {
 // ---------- the panel in Ask ----------
 
 /**
- * The whole workshop in a space `width` CSS px wide, for the home page on a phone: how big one of its pixels is,
- * and how many fit across. A pixel is a whole number of the screen's own (`dpr` of them to a CSS px), so the
- * drawing stays sharp, unless that would leave the workshop much narrower than the space: then it fills it.
+ * The workshop's scale and width in grid pixels for a phone: the whole room, W wide, as big as the space
+ * allows and on whole screen pixels where that costs less than a quarter of the size. Upright the picture
+ * is as wide as the screen; sideways it stands beside the words, so its height has a limit too.
  */
-export function roomFit(width, dpr = 1) {
-  const d = dpr > 0 ? dpr : 1, sharp = Math.floor((width * d) / W) / d, scale = sharp * W >= width * 0.75 ? sharp : width / W;
+export function roomFit(width, dpr = 1, height = Infinity) {
+  const d = dpr > 0 ? dpr : 1, most = Math.min(width / W, height / ROOM_HIGH), sharp = Math.floor(most * d) / d;
+  const scale = sharp >= most * 0.75 ? sharp : most;
   return { scale, wide: Math.max(W, Math.ceil(width / scale - 1e-6)) };
 }
+/** Grid pixels from the floor's front edge to the top of the shop's sign, the least that shows the room whole. */
+export const ROOM_HIGH = 98;
 
 /**
  * What stands around the workshop when the picture is wider or taller than its 192 x 88: the pattern

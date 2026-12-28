@@ -2,6 +2,9 @@
    (data-fitting="studio"), a pop-up chat on the other pages ("pop"), the whole page at #chat
    ("page"). The studio is a plain room: the clothes are the only thing to look at. */
 
+/* Beside each other from 1024 px, and on a phone held sideways (560 px or wider, at most 500 px tall);
+   over each other on an upright phone or tablet. js/split.js BESIDE says the same. */
+
 /* ---------- the studio: mannequin left, one side right with two tabs ---------- */
 .studio-tabs { display: flex; width: 100%; align-self: stretch; background: var(--ground); }
 .studio-tabs a {
@@ -28,7 +31,7 @@
 :root[data-studio="chat"] .os-shots { grid-template-columns: 1fr; }
 :root[data-studio="chat"] .os-shots > :nth-child(2) { display: none; }
 :root[data-studio="chat"] .os-shots > :nth-child(1) { height: min(38svh, 330px); object-fit: contain; }
-@media (max-width: 1023px) {
+@media (max-width: 559px), (max-width: 1023px) and (min-height: 500.02px) {
   :root[data-studio="chat"] .options-strip { left: 8px; right: 8px; bottom: calc(var(--sheet-height) + 8px); max-height: calc(100svh - var(--bar) - 60px - var(--sheet-height)); padding: 8px; }
   :root[data-studio="chat"] .os-row { grid-auto-columns: minmax(150px, 1fr); margin-top: 4px; }
   :root[data-studio="chat"] :is(.os-sub, .os-dir, .os-side) { display: none; }
@@ -41,7 +44,7 @@
 .ws-stage .stage { background: #ebe1d2; }
 .stage-tools { bottom: 18px; }
 
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
   :root[data-studio] .ws { --col-w: var(--side); }
   .studio-tabs { position: fixed; top: var(--bar); right: var(--agents); z-index: 7; width: var(--chat); border-left: 1px solid var(--line); box-sizing: border-box; }
   :root[data-studio] .ws-panel { top: calc(var(--bar) + var(--tabs)); margin-top: var(--tabs); height: calc(100svh - var(--bar) - var(--tabs)); }
@@ -59,7 +62,7 @@
 .studio-split:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
 .studio-split:focus-visible > span { outline: 2px solid var(--wine); outline-offset: 2px; }
 :root[data-splitting] { user-select: none; -webkit-user-select: none; }
-@media (min-width: 1024px) {
+@media (min-width: 1024px), (min-width: 560px) and (max-height: 500px) {
   :root[data-studio] .studio-split {
     display: grid; place-items: center; position: fixed; z-index: 8; top: var(--bar); bottom: 0; right: calc(var(--side) - 10px); width: 20px; cursor: col-resize; touch-action: none;
   }
@@ -74,7 +77,7 @@
 /* the tab above it already says Chat, so the studio keeps the heading for screen readers only */
 :root[data-fitting="studio"] #assistant #assistant-heading, :root[data-fitting="studio"] #focus-chat span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :root[data-fitting="studio"] #focus-chat { width: 40px; min-height: 40px; justify-content: center; }
-@media (min-width: 1024px) {
+@media (min-width: 1024px), (min-width: 560px) and (max-height: 500px) {
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { top: var(--bar); width: var(--side); padding: calc(var(--tabs) + 12px) calc(var(--agents) + 24px) 14px 30px; gap: 10px; }
   :root[data-fitting="studio"] #assistant #agent-app .ns-msg { font-size: 1rem; line-height: 1.52; }
 }
@@ -89,7 +92,7 @@
   position: absolute; inset: 0; z-index: 3; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 14px 18px 22px;
   display: flex; flex-direction: column; gap: 14px; background: #fffdf7; color: var(--ink); line-height: 1.45;
 }
-@media (min-width: 1024px) { :root[data-fitting="studio"] #assistant .workshop { top: var(--tabs); } }
+@media (min-width: 1024px), (min-width: 560px) and (max-height: 500px) { :root[data-fitting="studio"] #assistant .workshop { top: var(--tabs); } }
 @media (min-width: 1200px) {
   :root[data-fitting] #assistant .workshop { top: 0; left: auto; width: var(--agents); border-left: 1px solid var(--line); padding: 16px 20px 24px; }
 }
@@ -133,7 +136,7 @@
 :root[data-fitting="pop"] #assistant.ux-sheet[data-open] .assistant-more { display: none; }
 
 /* ---------- phones and tablets: the mannequin over the chat ---------- */
-@media (max-width: 1023px) {
+@media (max-width: 559px), (max-width: 1023px) and (min-height: 500.02px) {
   :root[data-studio="chat"] { --sheet-height: clamp(260px, var(--sheet-set, 52svh), calc(100svh - var(--bar) - 44px - 150px)); overflow: hidden; }
   :root[data-studio="chat"]:has(#assistant[data-peek]) { --sheet-height: 46svh; }
   :root[data-studio="chat"] .ws { display: flex; flex-direction: column; min-height: 0; }
@@ -151,9 +154,10 @@
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] .panel-head { min-height: 0; flex-wrap: nowrap; }
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #agent-app { min-height: 0; }
 }
-@media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } }
-@media (max-width: 1023px) and (max-height: 700px) { :root[data-studio="chat"] { --sheet-height: 58svh; } }
-@media (max-height: 450px) and (max-width: 1023px) {
+@media (max-width: 559px), (max-width: 899px) and (min-height: 500.02px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } }
+@media (max-width: 1023px) and (min-height: 500.02px) and (max-height: 700px) { :root[data-studio="chat"] { --sheet-height: clamp(260px, var(--sheet-set, 58svh), calc(100svh - var(--bar) - 44px - 150px)); } }
+/* (an upright phone with its keyboard open) */
+@media (max-height: 450px) and (max-width: 559px) {
   :root[data-studio="chat"] { --sheet-height: calc(100dvh - var(--bar) - 44px); }
   :root[data-studio="chat"] .ws-stage { display: none; }
 }
@@ -212,7 +216,7 @@
 .assistant-more .ask-connected :is(.ns-breadcrumb, .ns-node, .ns-tbox, .ns-tbox *, .ns-row, .ns-row *, .ns-log *, pre, code, kbd, samp) { font-family: var(--font); letter-spacing: normal; text-transform: none; }
 
 /* a narrow mannequin side: the buttons stand in a column at the right, clear of the title and the figure */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
   .stage-wrap { container: stage / inline-size; }
   @container stage (max-width: 720px) {
     .stage-chips { flex-direction: column; align-items: flex-end; }
