@@ -84,7 +84,7 @@ function between(v, p, q, p0, q1) {
   const dz = abs(v.Z[p] - v.Z[q]);
   if (a >> 2 !== b >> 2 || (a ^ b) === 3) return 2; if (a !== b) return 3;
   if (dz < 0.8) return 0;
-  // a step in depth, not the cloth merely turning away from the viewer
+  // a step in depth, not the fabric merely turning away from the viewer
   const s0 = v.id[p0] === a ? abs(v.Z[p] - v.Z[p0]) : 0, s1 = v.id[q1] === b ? abs(v.Z[q1] - v.Z[q]) : 0;
   return dz > max(0.8, 3 * max(s0, s1)) ? (v.inside[p] || v.inside[q] ? 2 : 4) : 0;
 }
@@ -204,7 +204,10 @@ function details(v, { mods, drafts, fit }, back, drawn) {
     if (isBase(kind)) {
       const lip = sm.hemLipCm || 0, hems = rim(v, mod);
       // the zip lies under the hem: a hidden line
-      if (lip) for (const r of hems) { line("hidden", smoothRow(r).map(([px, py]) => [px, py - lip]), mod); note("joinZip", [r[floor(r.length * 0.78)][0], r[floor(r.length * 0.78)][1] - lip]); }
+      // (a vent cut into the lap alone does not lift it)
+      const vent = (sm.slits || []).find((x) => x.at === (back ? "cb" : "cf")), flat = (r) => (vent ? r.filter((q) => abs(q[0] - cx) > 2.5) : r);
+      if (vent && hems.length) { const r = hems[0], q = r.reduce((a, b) => (abs(abs(b[0] - cx) - 2.5) < abs(abs(a[0] - cx) - 2.5) ? b : a)); note("hemVent", [cx, q[1] - vent.heightCm * 0.35]); }
+      if (lip) for (const r of hems) { line("hidden", smoothRow(flat(r)).map(([px, py]) => [px, py - lip]), mod); note("joinZip", [r[floor(r.length * 0.78)][0], r[floor(r.length * 0.78)][1] - lip]); }
       const y = yAt(fit.waistY), tab = (d.adjusters || []).find((a) => a.id === "waist-tabs");
       // waist tabs: from the side over the front band to a link button
       if (tab && !back) { const w = sm.waistbandWidthCm || 3.5, ym = y - w / 2, half = sm.waistCm / 2 * 0.51; for (const side of [1, -1]) { const at = (s) => screenX(v, mod, ym, s, side, { hidden: true }), end = at(half - (tab.buttonFromSideCm + 3)), root = edgeOf(v, mod, ym, side), but = at(half - tab.buttonFromSideCm); if (end === null || root === null || !visible(v, mod, end, ym)) continue; line("detail", [[root, ym - 1.4], [end + side * 1.4, ym - 1.4], [end, ym], [end + side * 1.4, ym + 1.4], [root, ym + 1.4]]); if (but !== null) marks.push({ kind: "button", at: [but, ym], r: 0.75 }); if (side === 1) note("tabs", [but ?? end, ym]); } }
