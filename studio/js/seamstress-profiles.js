@@ -82,7 +82,7 @@ const rows = {
     "Sinéad here. {years} years of evening clothes, and a fair few suits. People come to me the week before the wedding. I’d rather they came the month before.",
     "I’m full time in a theatre wardrobe in Dublin. SZUGAR is Mondays and Tuesdays.", ["locket absinthe", "ripple atlas tide", "noir vesper absinthe"], ["A Christmas ball by the docks", "The lead in a Dublin play", "A camel suit for the races"]],
   clem: ["cormorant", "#f2f1ef", "#1d1c1b", "#4a4744", "film", "2 years",
-    "Je m’appelle Clémence. {years} years in Paris ateliers, the last nine as head of the dress workroom. I pin on the body, and I draw afterwards.",
+    "Je m’appelle Clémence. {years} years in Paris ateliers, the last nine as head of the dress workroom. Give me a photograph and three measurements, and I’ll tell you what is wrong with the drawing.",
     "I now work for two couture houses, by the season. Between the shows I sew for SZUGAR.", ["noir eclipse", "fold souffle opera", "noir wake"], ["The last look of a winter show", "Black silk, for a magazine", "An orange dress for a premiere"]],
   jonas: ["mono", "#1b1f22", "#eceae3", "#9fd3ea", "film", "1 year",
     "Jonas, Berlin. {years} years. I used to build stage sets, and I sew the same way: load first, looks second. Straps, taped seams, eight pockets.",
@@ -124,7 +124,7 @@ const nameOf = (id) => pieces.find((p) => p.id === id).name;
 export const PROFILES = Object.freeze(Object.fromEntries(SEAMSTRESSES.map(({ id, years }) => {
   const [face, paper, ink, accent, frame, since, story, now, sewn, other] = rows[id];
   return [id, Object.freeze({
-    face, paper, ink, accent, frame, since, dark: parseInt(paper.slice(1, 3), 16) < 90, story: story.replace("{years}", years).replace(/^\d+ years ago/, (t) => t), now,
+    face, paper, ink, accent, frame, since, dark: parseInt(paper.slice(1, 3), 16) < 90, story: story.replace("{years}", years), now,
     cover: `media/seamstresses/${id}.webp`, sheet: `media/seamstresses/${id}-work.webp`,
     sewn: Object.freeze(sewn.map((look) => { const ids = look.split(" "); return Object.freeze({ ids: Object.freeze(ids), title: and(ids.map(nameOf)) }); })), other: Object.freeze(other),
   })];

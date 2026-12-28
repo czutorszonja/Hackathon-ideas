@@ -919,22 +919,30 @@
   </dialog>
   <dialog class="mk-dialog" id="sm-profile" aria-labelledby="sm-name">
     <button type="button" class="mk-close" aria-label="Close profile">×</button>
-    <div class="mk-body">
-      <div id="sm-work"></div>
-      <section class="mk-right">
+    <div id="sm-cover"></div>
+    <div class="sm-page">
+      <header>
+        <h2 id="sm-name" class="sm-label"></h2>
         <p id="sm-where"></p>
-        <h2 id="sm-name"></h2>
+        <button type="button" id="sm-jump" class="sm-go"></button>
+      </header>
+      <div class="sm-main">
         <p id="sm-says"></p>
+        <div id="sm-story"></div>
+        <section class="sm-album"><h3>Sewn for SZUGAR</h3><div id="sm-work" class="sm-pics"></div><p id="sm-also"></p></section>
+        <section class="sm-album"><h3 id="sm-other-h"></h3><div id="sm-other" class="sm-pics"></div></section>
+      </div>
+      <aside>
+        <dl id="sm-facts"></dl>
         <div id="sm-ratings"></div>
-        <p id="sm-sews"></p>
         <div id="sm-paid"></div>
         <form id="sm-book" novalidate>
           <fieldset id="sm-times"><legend></legend><div></div></fieldset>
           <p id="sm-gets"></p>
-          <button type="submit" class="mk-fill"></button>
+          <button type="submit" class="sm-go"></button>
         </form>
         <p id="sm-msg" role="status"></p>
-      </section>
+      </aside>
     </div>
   </dialog>
   <dialog class="mk-dialog" id="sm-new" aria-labelledby="sm-new-h">

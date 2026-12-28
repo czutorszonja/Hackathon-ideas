@@ -12,14 +12,14 @@ const FABRIC = { ink: "wool-crepe/ink", pearl: "wool-crepe/pearl", camel: "wool-
   tangerine: "ponte-roma/tangerine", lemon: "ponte-roma/lemon", vanilla: "ponte-roma/vanilla", cherry: "ponte-roma/cherry", espresso: "ponte-roma/espresso", marl: "ponte-roma/grey-marl", ponte: "ponte-roma/navy", noirponte: "ponte-roma/black", ember: "ember-twill/ember", caramel: "caramel-cotton/caramel" };
 
 // the colour of each person's dress stand (and of the figure in their other pictures)
-const linen = "#e6d8c2", white = "#f3f0ea", dark = "#2c211e", night = "#1f1a1c", clay = "#c8643c", tan = "#b88763", oak = "#a9764f", rosy = "#d9ab98";
+const linen = "#e6d8c2", white = "#f3f0ea", dark = "#2c211e", night = "#1f1a1c", tan = "#b88763", oak = "#a9764f", rosy = "#d9ab98";
 
 // person: [stand, mood of the photographs, cover [place, side, turn, look], three in the room, three elsewhere]
 const P = {
   ada: [linen, "pale", ["photo_studio_london_hall@.79", "l", 12, "aisle heirloom wake"],
     ["photo_studio_london_hall@.05 f 168 aisle heirloom wake", "photo_studio_london_hall@.85 h -8 pas-de-deux curtain", "photo_studio_london_hall@.49 h 10 clover aria wake"],
     ["piazza_san_marco@.2 f -14 clover=ivory eclipse=ivory", "catwalk f 0 aisle=ivory heirloom=ivory opera=ivory", "suburban_garden@.78 f 18 pas-de-deux=rose sirocco=rose"]],
-  bea: [clay, "warm", ["decor_shop@.13", "l", 10, "remnant jukebox"],
+  bea: [tan, "warm", ["decor_shop@.13", "l", 10, "remnant jukebox"],
     ["decor_shop@.3 h -16 remnant jukebox", "decor_shop@.58 b 8 ripple boro", "decor_shop@.8 h -8 daisy encore"],
     ["paper:#dd8f22 f 14 ripple jukebox=ember", "paper:#1d5a9c f -12 remnant=wash boro", "urban_alley_01@.62 f 10 daisy opera"]],
   cerys: [rosy, "warm", ["vestibule@.87", "l", 8, "pas-de-deux rose curtain"],

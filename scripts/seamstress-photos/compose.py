@@ -111,7 +111,7 @@ def take(s, W, H, seed):
     # what the light of the place does to the clothes
     around = bg[: int(min(H, feet))].reshape(-1, 3).mean(0); l = float(lum(around)); cast = around / max(l, 1)
     gain = {"paper": 1.02, "stage": .98, "catwalk": 1.1}.get(kind, float(np.clip(.8 + .24 * l / 150, .84, 1.08)))
-    k = .1 if kind in ("paper", "catwalk") else .3
+    k = .1 if kind in ("paper", "stage", "catwalk") else .3
     C = C * (1 - k + k * cast) * gain
     if mood == "mono" and stand: C = np.repeat(lum(C)[..., None], 3, 2)
     if crop == "f": # it stands on the ground: a dark line under the feet, a soft pool, and the shadow of the clothes

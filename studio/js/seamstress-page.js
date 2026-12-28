@@ -1,13 +1,12 @@
 // The Seamstresses page: a town or a postcode in, two people who can sew the outfit out: the closest, and the best
 // match for its style and fabric, with their work, their ratings, what they would ask and when they can measure
-// you. The people and the rules for who comes first are in seamstresses.js, which the agents' tools read too,
-// so the page and the chat agree.
+// you. Everyone has a profile of their own, in their own colours and lettering (seamstress-profiles.js). The people and
+// the rules for who comes first are in seamstresses.js, which the agents' tools read too, so the page and the chat agree.
 import { pieces } from "./collective-data.js";
-import { cloth } from "./swatches.js";
-import { baseOf } from "./assembly.js";
 import { uploadImage } from "./small-photo.js";
 import { place, distanceWords, bearing, countryName } from "./places.js";
 import { STYLES, FABRICS, NEAR_MILES, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, searched, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
+import { FACES, profileOf } from "./seamstress-profiles.js";
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -27,25 +26,47 @@ function wants() {
   return outfit()?.wants || null;
 }
 
-/** A design they have sewn, from the marketplace's own photographs: on the mannequin, or on its hanger when it zips onto something else. */
-function work(id) {
-  const item = pieces.find((p) => p.id === id), box = node("span", "mk-image");
-  if (!item) return box;
-  const cols = item.grid || 3, step = 100 / (cols - 1);
-  box.dataset.sheet = item.sheet || "editions";
-  box.dataset.view = item.parts.length < 2 && baseOf(item.parts[0].kind) ? "hung" : "worn";
-  box.style.backgroundSize = `${cols * 100}% ${cols * 100}%`;
-  box.style.backgroundPosition = `${(item.image % cols) * step}% ${Math.floor(item.image / cols) * step}%`;
+// ---- how a profile looks: the person's own colours, lettering and pictures ----
+/** A profile made on this browser has no colours of its own yet: the collective's. */
+const PLAIN = { face: "abril", paper: "#fbf3e6", ink: "#2d2018", accent: "#7a2a1c", frame: "print", dark: false, sewn: [], other: [] };
+const lookOf = (p) => profileOf(p.id) || { ...PLAIN, cover: p.photo };
+function dress(el, look) {
+  for (const key of ["paper", "ink", "accent"]) el.style.setProperty(`--sm-${key}`, look[key]);
+  el.style.setProperty("--sm-face", `"label ${look.face}"`);
+  el.style.setProperty("--sm-size", FACES[look.face]);
+  el.dataset.frame = look.frame;
+  el.dataset.face = look.face;
+  el.classList.toggle("is-dark", look.dark);
+  return el;
+}
+/** The woven label with their name on it. */
+const label = (p, tag = "h3") => { const l = node(tag, "sm-label"); l.append(node("span", "", p.name)); return l; };
+/** Their own room, with a piece on the stand. */
+function cover(p) {
+  const look = lookOf(p);
+  if (!look.cover) return node("span", "sm-cover is-none");
+  return Object.assign(node("img", "sm-cover"), { src: look.cover, alt: look.sewn.length ? `${first(p)}’s studio, with the ${look.sewn[0].title} on the dress stand` : `Work by ${p.name}`, loading: "lazy", decoding: "async" });
+}
+/** One of the six pictures on their sheet: 0 to 2 were sewn for SZUGAR, 3 to 5 are their other work. */
+function shot(look, i, alt) {
+  const box = node("span", "sm-shot");
+  box.style.backgroundImage = `url("${look.sheet}")`;
+  box.style.backgroundPosition = `${(i % 3) * 50}% ${i > 2 ? 100 : 0}%`;
   box.setAttribute("role", "img");
-  box.setAttribute("aria-label", `${item.name}, sewn in ${(cloth(item.fabric)?.name || "fabric").toLowerCase()}`);
+  box.setAttribute("aria-label", alt);
   return box;
 }
-/** Their pictures, the pieces most like the visitor's first. */
-const portfolio = (p, similar = []) => [...similar, ...p.work.filter((id) => !similar.includes(id))];
-const pictures = (p, similar) => (p.photo ? [Object.assign(node("img"), { src: p.photo, alt: `Work by ${p.name}` })] : portfolio(p, similar).map((id) => work(id)));
+/** Three small pictures: the one most like the visitor's first, then their other work. */
+function strip3(p, similar) {
+  const look = lookOf(p), row = node("div", "sm-strip");
+  if (!look.sewn.length) return row;
+  const like = look.sewn.findIndex((s) => s.ids.some((id) => similar.includes(id)));
+  row.append(...[...new Set([Math.max(0, like), 4, 3, 5])].slice(0, 3).map((i) => shot(look, i, i < 3 ? look.sewn[i].title : look.other[i - 3])));
+  return row;
+}
 const stars = (p) => {
   const row = node("span", "sm-rate");
-  if (p.rating) row.append(node("b", "", one(p.rating)), node("span", "", `${p.sewn} pieces sewn`));
+  if (p.rating) row.append(node("b", "", one(p.rating)), node("span", "", `${p.years} years sewing · ${p.sewn} pieces sewn here`));
   else row.append(node("span", "", "New here, no ratings yet"));
   return row;
 };
@@ -106,23 +127,20 @@ function map(list) {
 
 /** One of the two suggestions, large. */
 function lead(x, title) {
-  const card = node("article", "sm-lead"), p = x.person, photos = node("div", "sm-photos"), all = pictures(p, x.similar);
-  photos.append(...all.slice(0, 3));
-  photos.classList.toggle("is-one", all.length < 3);
-  const [slot] = fittings(p);
-  card.append(photos, node("p", "mk-pen", title), node("h2", "", p.name), node("p", "sm-where", whereOf(x)), stars(p), node("p", "sm-suits", why(x)), priceLine(p));
-  if (slot) card.append(node("p", "sm-next", `${x.inPerson ? "First free fitting" : "First free video call"}: ${slot.said}`));
-  card.append(button(`See ${first(p)}’s work and book`, () => open(p.id), "mk-fill"));
+  const p = x.person, card = dress(node("article", "sm-lead"), lookOf(p)), [slot] = fittings(p), body = node("div", "sm-in");
+  card.append(node("p", "sm-tag", title), cover(p), body);
+  body.append(label(p, "h2"), node("p", "sm-where", whereOf(x)), stars(p), node("p", "sm-suits", why(x)), strip3(p, x.similar), priceLine(p));
+  if (slot) body.append(node("p", "sm-next", `${x.inPerson ? "First free fitting" : "First free video call"}: ${slot.said}`));
+  body.append(button(`Open ${first(p)}’s profile`, () => open(p.id), "sm-go"));
   return card;
 }
 function card(x) {
-  const p = x.person, el = node("article", "sm-card"), go = button("", () => open(p.id), "sm-open");
-  const photos = node("span", "sm-photos");
-  photos.append(...pictures(p, x.similar).slice(0, 2));
-  go.append(photos, node("strong", "", p.name));
-  go.setAttribute("aria-label", `${p.name}, ${whereOf(x)}: see the profile`);
-  el.append(go, node("p", "sm-where", whereOf(x)), stars(p), node("p", "sm-suits", why(x)), priceLine(p));
-  if (p.own) el.append(button("Remove my profile", () => { leave(p.id); render(); }, "sm-remove"));
+  const p = x.person, el = dress(node("article", "sm-card"), lookOf(p)), go = button("", () => open(p.id), "sm-open"), body = node("div", "sm-in");
+  go.append(cover(p), label(p, "strong"));
+  go.setAttribute("aria-label", `${p.name}, ${whereOf(x)}: open the profile`);
+  body.append(node("p", "sm-where", whereOf(x)), stars(p), node("p", "sm-suits", why(x)), priceLine(p));
+  el.append(go, body);
+  if (p.own) body.append(button("Remove my profile", () => { leave(p.id); render(); }, "sm-remove"));
   return el;
 }
 
@@ -197,41 +215,56 @@ window.addEventListener("szugar:seamstresses", (e) => {
   if (strip && !matchMedia("(prefers-reduced-motion: reduce)").matches) strip.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.2,.7,.2,1)" });
 });
 
+// the agent booked one, or took one back (fitting-room.js)
+window.addEventListener("szugar:fitting", () => render());
+
 // ---- a profile ----
 const seenAs = (id) => suggest(state.place, wants()).list.find((x) => x.person.id === id) || { person: seamstress(id), miles: null, inPerson: false, missing: [], similar: [], knows: [] };
+/** A row of three pictures, each with a line under it. */
+function album(look, titles, from, similar = []) {
+  return titles.map((t, i) => {
+    const fig = node("figure"), title = typeof t === "string" ? t : t.title;
+    fig.append(shot(look, from + i, title), node("figcaption", "", title));
+    if (typeof t !== "string" && t.ids.some((id) => similar.includes(id))) fig.append(node("span", "sm-like", "like yours"));
+    return fig;
+  });
+}
 function profile(id) {
   const x = seenAs(id), p = x.person, o = outfit();
   if (!p) return;
-  const visit = x.inPerson || !state.place, kind = visit ? "fitting" : "video call";
+  const look = lookOf(p), visit = x.inPerson || !state.place, kind = visit ? "fitting" : "video call", box = $("sm-profile");
+  dress(box, look);
+  $("sm-cover").replaceChildren(cover(p));
+  $("sm-name").replaceChildren(node("span", "", p.name));
   $("sm-where").textContent = whereOf(x);
-  $("sm-name").textContent = p.name;
   $("sm-says").textContent = `“${p.says}”`;
-  const shown = portfolio(p, x.similar);
-  $("sm-work").replaceChildren(...pictures(p, x.similar).map((pic, i) => {
-    const fig = node("figure"), item = pieces.find((q) => q.id === shown[i]);
-    fig.append(pic);
-    if (x.similar.includes(shown[i])) fig.append(node("span", "sm-like", "like yours"));
-    if (item) { const cap = node("figcaption"); cap.append(node("b", "", item.name), ` ${(cloth(item.fabric)?.name || "").toLowerCase()}, designed by ${item.maker}`); fig.append(cap); }
-    return fig;
-  }));
+  $("sm-story").replaceChildren(...[look.story, look.now].filter(Boolean).map((t) => node("p", "", t)));
+  const facts = [p.years && ["Sewing for", `${p.years} years`], look.since && ["On SZUGAR for", `${look.since}, ${p.sewn} pieces`], p.knows.length && ["Experienced in", words(p.knows)], p.sews.length && ["Sews", words(p.sews)], x.missing.length && ["Doesn’t sew", `${words(x.missing)}, which this needs`], ["By post", p.byPost ? "Yes" : "No, visits only"]];
+  $("sm-facts").replaceChildren(...facts.filter(Boolean).flatMap(([k, v]) => [node("dt", "", k), node("dd", "", v)]));
+  $("sm-work").replaceChildren(...album(look, look.sewn, 0, x.similar));
+  $("sm-other").replaceChildren(...album(look, look.other, 3));
+  for (const part of box.querySelectorAll(".sm-album")) part.hidden = !look.sewn.length;
+  const shown = look.sewn.flatMap((s) => s.ids), also = p.work.filter((w) => !shown.includes(w)).map((w) => pieces.find((q) => q.id === w).name);
+  $("sm-also").textContent = also.length ? `Also sewn here: ${and(also)}.` : "";
+  $("sm-other-h").textContent = `${first(p)}’s other work, outside SZUGAR`;
   $("sm-ratings").replaceChildren(...(p.ratings ? [["Fit", p.ratings.fit], ["Finish", p.ratings.finish], ["On time", p.ratings.onTime]].map(([word, n]) => {
     const row = node("div"), bar = node("i");
-    bar.style.setProperty("--full", `${((n - 4) / 1) * 100}%`);
+    bar.style.setProperty("--full", `${(n / 5) * 100}%`);
     row.append(node("span", "", word), bar, node("b", "", one(n)));
     return row;
   }) : [node("p", "", "New here, no ratings yet.")]));
-  if (p.ratings) $("sm-ratings").append(node("p", "sm-count", `Out of 5, from ${p.sewn} pieces sewn (demo ratings).`));
-  $("sm-sews").textContent = `${p.knows.length ? `Experienced in ${words(p.knows)}. ` : ""}${p.sews.length ? `Sews ${words(p.sews)}.` : ""}${x.missing.length ? ` Doesn’t sew ${words(x.missing)}, which this needs.` : ""}`;
+  if (p.ratings) $("sm-ratings").append(node("p", "sm-count", `Out of 5, from ${p.sewn} pieces (demo ratings)`));
   paid(p, o);
   const already = booked().find((b) => b.who === p.id), times = $("sm-times");
   times.querySelector("legend").textContent = visit ? `A fitting at ${first(p)}’s, to measure you` : "A video call first: it’s too far to visit";
   times.querySelector("div").replaceChildren(...fittings(p).map((f, i) => {
-    const label = node("label"), radio = Object.assign(node("input"), { type: "radio", name: "time", value: f.id, checked: already ? already.at === f.id : !i });
-    label.append(radio, node("span", "", f.said));
-    return label;
+    const l = node("label"), radio = Object.assign(node("input"), { type: "radio", name: "time", value: f.id, checked: already ? already.at === f.id : !i });
+    l.append(radio, node("span", "", f.said));
+    return l;
   }));
   $("sm-gets").textContent = o ? `${first(p)} gets the sewing pattern, the tech pack and the fabric list for ${o.name}, and the time. Not your chat, and not your address.` : `${first(p)} gets the time, and nothing else about you. Dress the mannequin first and the pattern goes with it.`;
   $("sm-book").querySelector("button").textContent = already ? `Change the ${kind}` : `Book the ${kind}`;
+  $("sm-jump").textContent = already ? `Booked: ${already.said}` : `Book a ${kind}`;
   $("sm-book").dataset.kind = kind;
 }
 /** Who gets paid for the outfit on the mannequin. */
@@ -253,6 +286,7 @@ function open(id) {
   $("sm-profile").showModal();
   $("sm-profile").scrollTop = 0;
 }
+$("sm-jump").addEventListener("click", () => { $("sm-times").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); $("sm-times").querySelector("input:checked")?.focus({ preventScroll: true }); });
 $("sm-book").addEventListener("submit", (e) => {
   e.preventDefault();
   const p = seamstress(state.open), at = $("sm-book").elements.time.value, slot = fittings(p).find((f) => f.id === at), kind = $("sm-book").dataset.kind;
