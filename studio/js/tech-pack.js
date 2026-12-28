@@ -137,7 +137,7 @@ function describe({ draft: d }) {
   return `${upper(out.join(", ").replace(/a-line/i, "A-line"))}.`;
 }
 const SLIT = { cf: "centre front", cb: "centre back", left: "left side", right: "right side" };
-const NOTE = { darts: "Darts", lacing: "Side lacing: eyelets over an underlay", cfZip: "Zip, centre front", cbZip: "Zip, centre back", cfSeam: "Centre front seam", cbSeam: "Centre back seam", joinZip: "Hidden zip under the lap hem (dashed)", waistband: "Waistband", tabs: "Side tab on a link button", gathers: "Gathers", pleats: "Pleats, stitched down at the top", crease: "Sewn crease", cfSlit: "Slit, centre front", cbSlit: "Slit, centre back", hemVent: "Vent in the hem", sideSlit: "Side slit", sleeveJoin: "Sleeve joins its head" };
+const NOTE = { darts: "Darts", lacing: "Side lacing: eyelets over an underlay", cfZip: "Zip, centre front", cbZip: "Zip, centre back", cfSeam: "Centre front seam", cbSeam: "Centre back seam", joinZip: "Hidden zip under the lap hem (dashed)", waistband: "Waistband", tabs: "Side tab on a link button", gathers: "Gathers", pleats: "Pleats, stitched down at the top", crease: "Sewn crease", cfSlit: "Slit, centre front", cbSlit: "Slit, centre back", hemVent: "Vent in the hem", wrapEdge: "Wrap edge, folded back", sideSlit: "Side slit", sleeveJoin: "Sleeve joins its head" };
 
 // ---------------------------------------------------------------- part 1: the style sheet
 const PEN = { outline: 0.05, edge: 0.036, seam: 0.024, fold: 0.016, dart: 0.02, detail: 0.02, zip: 0.024, hidden: 0.02 };
@@ -160,11 +160,11 @@ function styleSheet(sheets, { page, parts, flats, name, size, date, seamstress }
   if (seamstress && seamstress.name) facts.push(["Prepared for", [seamstress.name, seamstress.town].filter(Boolean).join(", ")]);
   for (const [k, v] of facts) { const lines = wrap(v, WIDE - 2.6, 0.34); sheets.put(text(left, sheets.y, 0.34, k, { colour: SOFT })); lines.forEach((l, i) => sheets.put(text(left + 2.6, sheets.y + i * 0.48, 0.34, l))); sheets.y += lines.length * 0.48 + 0.04; }
   const what = parts.map((p) => ({ p, lines: wrap(describe(p), WIDE - 0.75, 0.33) })), finishes = [...new Set(parts.map((p) => designOf(p.module)?.finishing).filter(Boolean))];
-  const pending = [...new Set(parts.flatMap((p) => (p.draft.conceptFeatures || []).filter((f) => f.status === "C").map((f) => f.label)))], added = [
+  const pending = [...new Set(parts.flatMap((p) => (p.draft.conceptFeatures || []).filter((f) => f.status === "C" && !(p.draft.summary.wrap && /^wrap/.test(f.key))).map((f) => f.label)))], added = [
     `Every piece is reversible: two full layers, side 1 and side 2, with the seams inside.${flats ? " The flats show the cut as it hangs on the body, not laid flat." : ""}`,
     parts.some((p) => p.decor.length) && "Not drawn: the embroidery, prints and trims listed in the bill of materials.",
     finishes.length && `Not drawn: the designer's finish on the sample, ${finishes.join("; ")}. The pattern gives the cut; the finish is added after sewing.`,
-    pending.length && `Only a 3D idea so far, not in this pattern: ${listAnd(pending)}. The pieces are the nearest cut without it.`].filter(Boolean).flatMap((x) => wrap(x, WIDE, 0.33));
+    pending.length && `Drawn, but only a 3D idea so far, not in this pattern: ${listAnd(pending)}. The pieces are the nearest cut.`].filter(Boolean).flatMap((x) => wrap(x, WIDE, 0.33));
   const toile = wrap("This pattern has not been sewn yet. Make a toile (a test version in cheap fabric) first, and check the fit and every zip on it before you cut the good fabric.", WIDE - 0.7, 0.36, true);
   const below = 0.25 + what.reduce((t, w) => t + w.lines.length * 0.46 + 0.46, 0) + 0.2 + added.length * 0.46 + toile.length * 0.52 + 0.75;
   if (flats) {
@@ -207,7 +207,9 @@ export function fasteningsOf(parts) {
     const band = piece(d, "band"), studs = band ? (band.marks || []).filter((m) => m.type === "button").length * (band.copies || 1) : 0; if (studs) add("Flat sew-through buttons", "about 15 mm", studs * 2, `${code}: link buttons on the ankle bands`);
     const bone = d.pieces.reduce((t, p) => t + (p.guides || []).filter((g) => g.kind === "boning").reduce((l, g) => l + g.points.slice(1).reduce((q, a, i) => q + hypot(a[0] - g.points[i][0], a[1] - g.points[i][1]), 0), 0) * (p.cutSingle ? 1 : 2), 0); if (bone) add("Boning, 6 mm", `${cm(bone)} cm in all`, 1, `${code}: channel along the top edge`);
     if (s.wrap) { if (s.wrap.fasten === "snaps") add("Snaps", "", 2, `${code}: inside the flap of the wrap`); if (has(d, "ring-tab")) add("Ring", "3 cm", 1, `${code}: on the tab at the corner of the wrap`); }
-    const snaps = d.pieces.filter((p) => partOf(p.id) !== "armlet-tab").reduce((t, p) => t + (p.marks || []).filter((m) => m.type === "snap").length * (p.copies || 1), 0); if (snaps) add("Snaps", "no. 2", snaps, `${code}: armlet tabs`);
+    // (both halves of a snap are marked on a piece that closes on itself)
+    const snaps = s.wrap || d.kind === "bodice" ? 0 : d.pieces.reduce((t, p) => t + ceil((p.marks || []).filter((m) => m.type === "snap").length / 2) * (p.copies || 1), 0); if (snaps) add("Snaps", "", snaps, `${code}: where the hem opens`);
+    const armlets = d.pieces.filter((p) => partOf(p.id) === "armlet").reduce((t, p) => t + (p.copies || 1), 0); if (armlets) add("Snaps", "", armlets, `${code}: armlet tab, one on each armlet`);
     const lap = d.shape3d && d.shape3d.lap; if (lap && parts.some((p) => /-base$/.test(p.draft.kind))) add("Snaps, hidden", "no. 2", lap.snaps, `${code}: hem of the bodice to the waistband`);
     if ((d.notes || []).some((n) => /close it at the neck with a hook/.test(n))) add("Hook and loop", "small", 1, `${code}: top of the keyhole`);
   }
@@ -320,7 +322,7 @@ function measurements(sheets, { page, parts, flats }) {
 }
 
 // ---------------------------------------------------------------- part 4: the construction
-const EDGE = { hem: "hem", bottom: "lower edge", edge: "outer edge", seam: "caught end", centre: "fold", fold: "fold" };
+const EDGE = { hem: "hem", bottom: "lower edge", edge: "outer edge", edge2: "outer edge", loop: "outer edge", seam: "caught end", centre: "fold", fold: "fold" };
 /** The seam allowances, as the pieces are cut: [{cm, edges}], the usual one first. */
 export function allowancesOf(parts) {
   const m = new Map(); let usual = 0, most = 0;
@@ -328,7 +330,7 @@ export function allowancesOf(parts) {
   for (const [k, e] of m) if (e.length > most) { most = e.length; usual = k; }
   return [...m.values()].filter((e) => e.edges.size).sort((a, b) => (b.cm === usual) - (a.cm === usual) || b.cm - a.cm).map((e) => ({ cm: e.cm, usual: e.cm === usual, edges: e.edges }));
 }
-const own = (d, ...res) => (d.notes || []).filter((n) => res.some((r) => r.test(n)));
+const own = (d, ...res) => (d.notes || []).filter((n) => res.some((r) => r.test(n))).map((n) => n.replace(/\ba (?=8|11|18)/g, "an "));
 /** The order of work for one part: what its pieces need, one step a line. */
 function stepsOf({ draft: d }, parts) {
   const s = d.summary, out = [], darts = d.pieces.some((p) => (p.darts || []).length), lace = adjuster(d, "side-lacing"), open = d.kind === "bodice" ? openingOf(d) : null, mate = (side, join) => others(parts, d, side, join), dart = "Sew the darts in each layer. Press those of side 1 towards the centre and those of side 2 away from it, so that the two lie flat together.";
@@ -401,8 +403,8 @@ function cutList(sheets, { parts }) {
   // the largest scale at which they all lie on one page, or on two
   const shelves = (k) => { const rows = []; for (const p of parts) { let row = { part: p, items: [], w: 0, h: 0 }; rows.push(row); for (const c of list.filter((q) => q.code === p.code)) { const b = boxes.get(c), w = max((b[2] - b[0]) * k, 2.75), h = (b[3] - b[1]) * k; if (row.items.length && row.w + w > WIDE) { row = { items: [], w: 0, h: 0 }; rows.push(row); } row.items.push({ c, w, h, x: row.w }); row.w += w + GAP; row.h = max(row.h, h); } } return rows; };
   // (as few pages as they can take with the cut list, and then as large as that allows)
-  const HEAD = 0.75, room = PAGE.bottom - 5, sheetsAt = (k) => { let n = 1, y = 0; for (const h of [...shelves(k).map((r) => r.h + CAP + (r.part ? HEAD : 0.15)), 2.4 + list.length * 0.633]) { if (y && y + h > room) { n++; y = 0; } y += h; } return n; };
-  const scales = [5, 6, 7, 8, 9, 10], fewest = min(...scales.map((n) => sheetsAt(1 / n))), k = 1 / scales.find((n) => sheetsAt(1 / n) === fewest);
+  const HEAD = 0.75, room = PAGE.bottom - 5, sheetsAt = (k) => { const rows = shelves(k); if (rows.some((r) => r.h + CAP + 0.75 > room || r.w - GAP > WIDE)) return Infinity; let n = 1, y = 0; for (const h of [...rows.map((r) => r.h + CAP + (r.part ? HEAD : 0.15)), 2.4 + list.length * 0.633]) { if (y && y + h > room) { n++; y = 0; } y += h; } return n; };
+  const scales = [5, 6, 7, 8, 9, 10, 12, 15, 20], fewest = min(...scales.map((n) => sheetsAt(1 / n))), k = 1 / scales.find((n) => sheetsAt(1 / n) === fewest);
   sheets.part("Pattern pieces and cut list", `Drawn at 1:${round(1 / k)}. Solid line: stitching. Dashed line: cutting. The arrow is the straight grain. Cut every piece in both fabrics, side 1 and side 2.`);
   for (const r of shelves(k)) {
     const h = r.h + CAP + (r.part ? 0.75 : 0.15); sheets.need(h); if (r.part) { sheets.y += 0.5; sheets.put(text(PAGE.left, sheets.y, 0.35, `${r.part.code}  ${r.part.name}`, { bold: true })); sheets.y += 0.25; } else sheets.y += 0.15;

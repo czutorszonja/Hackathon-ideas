@@ -255,7 +255,14 @@ export function technicalFlats(page) {
     for (let i = lines.length; i--; ) if (lines[i].kind === "fold") { const c = dense(lines[i].pts), near = c.filter(hugs).length; if (near > 0.5 * c.length) lines.splice(i, 1); }
     // the inside of the garment, where the neck or a hem shows it
     const seen = { ...v, id: Int16Array.from(v.id, (n, i) => (n >= 0 && v.inside[i] ? 0 : -1)) }, fills = chains(seen, 1).filter((c) => lengthOf(c) > 6 && areaOf(c) > 0.35 * lengthOf(c)).map((c) => fewer(smooth(c, 2)));
-    const d = details(v, w, sign < 0, lines); return { fills, lines: [...lines, ...d.lines], marks: d.marks, notes: d.notes, view: v };
+    const d = details(v, w, sign < 0, lines);
+    // the edge of a wrap skirt, folded back to show the other fabric: the two sides of that band
+    const wrap = w.mods.findIndex((m) => w.drafts[m.draftIndex].summary.wrap); if (wrap >= 0) for (const c of fills) {
+      const ys = c.map((q) => q[1]), y0 = min(...ys), y1 = max(...ys), mid = [(min(...c.map((q) => q[0])) + max(...c.map((q) => q[0]))) / 2, (y0 + y1) / 2]; if (v.id[round(mid[1] * S) * v.W + round(mid[0] * S)] >> 2 !== wrap) continue;
+      const side = (f) => { const pts = []; for (let y = y0 + 0.5; y < y1; y += 4) { const x = c.filter((q) => abs(q[1] - y) < 3).map((q) => q[0]); if (x.length) pts.push([f(...x), y]); } return pts; };
+      for (const f of [min, max]) { const e = side(f); if (e.length > 2) d.lines.push({ kind: "seam", pts: [[e[0][0], y0], [e.at(-1)[0], y1]] }); } d.notes.push({ key: "wrapEdge", at: mid });
+    }
+    return { fills, lines: [...lines, ...d.lines], marks: d.marks, notes: d.notes, view: v };
   };
   const front = view(1), back = view(-1), at = (up) => frame.top - up;
   const levels = { neck: PAD, bust: at(w.fit.bustY), armpit: at(w.fit.armpitY), waist: at(w.fit.waistY), hip: at(w.fit.hipY), crotch: at(w.fit.crotchY) };
