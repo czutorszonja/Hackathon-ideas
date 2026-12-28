@@ -220,11 +220,11 @@ async function main() {
       const box = page.locator("#ns-input"); await box.waitFor({ state: "visible", timeout: 20000 }); await point(page, box); await box.click();
       await box.pressSequentially(words, { delay: 32, timeout: 120000 }); await page.waitForTimeout(350); await box.press("Enter");
     },
-    async allow() {
-      const yes = page.locator(".ns-consent-actions button:visible:not([disabled])", { hasText: /^Allow$/ }).last();
+    /** The visitor's yes: to contact the other website, or (with a button of its own) to what the site asks in a dialog. */
+    async allow(yes = page.locator(".ns-consent-actions button:visible:not([disabled])", { hasText: /^Allow$/ }).last()) {
       if (MY_AI) await waiting(async () => {
         const end = now() + MOST; let idle = 0;
-        while (now() < end && !(await yes.count())) { await page.waitForTimeout(250); idle = (await busy()) ? 0 : idle + 1; if (idle > 12) throw new Error(`The AI answered without asking to contact the other website: ${(await lastWords()).slice(0, 200)}`); }
+        while (now() < end && !(await yes.count())) { await page.waitForTimeout(250); idle = (await busy()) ? 0 : idle + 1; if (idle > 12) throw new Error(`The AI answered without asking for a yes: ${(await lastWords()).slice(0, 200)}`); }
       });
       await kit.click(yes);
     },

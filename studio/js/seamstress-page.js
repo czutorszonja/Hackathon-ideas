@@ -4,7 +4,8 @@
 // the rules for who comes first are in seamstresses.js, which the agents' tools read too, so the page and the chat agree.
 import { pieces } from "./collective-data.js";
 import { uploadImage } from "./small-photo.js";
-import { place, distanceWords, bearing, countryName } from "./places.js";
+import { place, distanceWords, countryName } from "./places.js";
+import { drawMap } from "./seamstress-map.js";
 import { STYLES, FABRICS, NEAR_MILES, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, searched, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
 import { FACES, profileOf } from "./seamstress-profiles.js";
 
@@ -91,44 +92,6 @@ function why(x) {
   return `${said ? `${said[0].toUpperCase()}${said.slice(1)}.` : ""}${like}${x.missing.length ? ` Doesn’t sew ${words(x.missing)}.` : ""}`.trim();
 }
 
-// ---- the map: rings of distance round the visitor, and a tape measure drawn to the closest ----
-const W = 480, H = 500, SVG = "http://www.w3.org/2000/svg";
-const draw = (tag, attrs, text) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
-function map(list) {
-  const near = list.filter((x) => x.inPerson), box = $("sm-map"), miles = ["GB", "US"].includes(country()), unit = miles ? 1 : 1 / 1.609;
-  box.hidden = !near.length;
-  if (!near.length) { box.replaceChildren(); return; }
-  const reach = Math.max(...near.map((x) => x.miles)), cx = W / 2, cy = H / 2, outer = W / 2 - 24;
-  const rings = (miles ? [2, 5, 10, 20, 40] : [3, 8, 15, 30, 60]).map((r) => [r, r * unit]);
-  const last = rings.find(([, m]) => m >= reach) || rings.at(-1);
-  // close by has more room than far away, and the closest is never on top of the visitor
-  const r = (m) => 96 + (outer - 96) * Math.sqrt(Math.min(1, m / last[1]));
-  const svg = draw("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `You, and ${near.length === 1 ? "one seamstress" : `${near.length} seamstresses`} close enough to visit. The closest is ${near[0].person.name}, ${far(near[0])} away.` });
-  for (const [n, m] of rings.filter(([, m]) => m <= last[1]).slice(-3)) {
-    svg.append(draw("circle", { cx, cy, r: r(m), class: "ring" }), draw("text", { x: cx, y: cy - r(m) + 15, class: "ring-word" }, `${n} ${miles ? "miles" : "km"}`));
-  }
-  const spots = near.map((x) => { const a = ((bearing(state.place, x.person) - 90) * Math.PI) / 180, d = r(x.miles); return { x: cx + d * Math.cos(a), y: cy + d * Math.sin(a), who: x }; });
-  // names beside the pins, apart from each other
-  for (const side of [-1, 1]) {
-    const mine = spots.filter((s) => (s.x < cx ? -1 : 1) === side).sort((a, b) => a.y - b.y);
-    mine.forEach((s, i) => { s.side = side; s.ty = i ? Math.max(s.y, mine[i - 1].ty + 34) : s.y; });
-  }
-  const [to] = spots, len = Math.hypot(to.x - cx, to.y - cy), turn = (Math.atan2(to.y - cy, to.x - cx) * 180) / Math.PI;
-  const tape = draw("g", { class: "tape", transform: `translate(${cx} ${cy}) rotate(${turn})` }), strip = draw("g", { class: "tape-strip" });
-  strip.append(draw("rect", { x: 0, y: -8, width: len, height: 16 }));
-  for (let i = 1; i * 6 < len - 4; i++) strip.append(draw("path", { d: `M${i * 6} -8v${i % 5 ? 5 : 9}` }));
-  tape.append(strip);
-  svg.append(tape);
-  for (const s of spots.slice().reverse()) {
-    const lead = s === to, g = draw("g", { class: lead ? "pin is-first" : "pin" }), end = s.side < 0 ? "end" : "start", tx = s.x + s.side * (lead ? 20 : 15);
-    g.append(draw("circle", { cx: s.x, cy: s.y, r: lead ? 11 : 7 }), draw("text", { x: tx, y: s.ty + 1, "text-anchor": end }, first(s.who.person)), draw("text", { x: tx, y: s.ty + 16, "text-anchor": end, class: "pin-far" }, far(s.who)));
-    g.addEventListener("click", () => open(s.who.person.id));
-    svg.append(g);
-  }
-  svg.append(draw("circle", { cx, cy, r: 27, class: "you" }), draw("text", { x: cx, y: cy + 5, class: "you-word" }, "You"));
-  box.replaceChildren(svg);
-}
-
 /** One of the two suggestions, large. */
 function lead(x, title) {
   const p = x.person, card = dress(node("article", "sm-lead"), lookOf(p)), [slot] = fittings(p), body = node("div", "sm-in");
@@ -164,7 +127,7 @@ function render() {
     if (!noWants(want)) said.push(`Looking for ${words([...want.styles, ...want.fabrics])}${o && !$("sm-for").value ? `, for your outfit: ${o.name}` : ""}.`);
     $("sm-said").replaceChildren(said.join(" "));
     for (const other of here.others || []) $("sm-said").append(" ", button(`${other.name}, ${countryName(other.country)}?`, () => look(`${other.name}, ${countryName(other.country)}`), "sm-other"));
-    map(list);
+    drawMap($("sm-map"), { place: here, near, match: noWants(want) ? null : match, miles: ["GB", "US"].includes(here.country), far, lookOf, open });
     $("sm-first").replaceChildren(lead(closest, same ? "Closest, and the best match" : closest.inPerson ? "Closest to you" : "Closest, by post"));
     $("sm-match").hidden = shown.length < 2;
     $("sm-match").replaceChildren(...(shown[1] ? [lead(shown[1], match && !same ? "Best match for the style" : "Next closest")] : []));

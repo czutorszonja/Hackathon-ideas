@@ -3,7 +3,8 @@
 // and stay out of this public project: they are in a text file on their computer (words.mjs, --words).
 // `note` is the short caption on the picture; `shows` says why the step is in the film; `moves` keeps the
 // site's own animation on, even with --still.
-// The story: my size and my wish, what goes with it, its pattern, its fabric from a second website, its leftovers.
+// The story: my size and my wish, what goes with it, its pattern, its fabric from a second website, its leftovers,
+// its designers, and somebody to sew it.
 export const STEPS = [
   {
     name: "Home", seconds: 16, moves: true,
@@ -39,7 +40,7 @@ export const STEPS = [
     check: /in stock/i,
   },
   {
-    name: "The bag", seconds: 10, note: "Nothing goes in the bag without my yes",
+    name: "The bag", seconds: 9, note: "Nothing goes in the bag without my yes",
     shows: "An agent can't buy behind your back: the shop opens its own window, and the visitor confirms there.",
     async run(k) {
       await k.ask("Add 2 m of emerald velvet to my bag"); await k.wait(0.8); await k.allow();
@@ -49,22 +50,33 @@ export const STEPS = [
     check: /in your bag/i,
   },
   {
-    name: "The leftovers", seconds: 14, note: "Made from what is left of my fabric",
+    name: "The leftovers", seconds: 13, note: "Made from what is left of my fabric",
     shows: "Less waste: what is left after cutting becomes something small in the same fabric.",
     async run(k) { await k.ask("What can I make from the leftovers?"); await k.wait(0.6); await k.allow(); await k.answered(); await k.wait(0.6); await k.ask("Make the neck scarf"); return k.answered(); },
     check: /neck scarf made/i,
   },
   {
-    name: "The marketplace", seconds: 19,
+    name: "The marketplace", seconds: 10,
     shows: "Who it is for: every design has its designer's name and a price.",
     async run(k) {
-      await k.click(k.page.locator('.site-nav a[href="#market"]').first()); await k.rest(); await k.wait(0.5);
-      // one design with its designer and prices, then past the names of the others
+      await k.click(k.page.locator('.site-nav a[href="#market"]').first()); await k.rest(); await k.wait(0.4);
+      // one design with its designer and prices, then the names of the others
       const one = k.page.locator(".mk-card", { hasText: "Opera maxi" }).first();
-      await k.glide(await one.evaluate((c) => { const r = c.getBoundingClientRect(); return Math.max(0, r.top + r.height / 2 - innerHeight / 2); }), 1.8);
-      await k.click(one.locator(".mk-open").first()); await k.rest(); await k.wait(3.6); await k.page.keyboard.press("Escape"); await k.wait(0.4);
-      await k.glide(1650, 7);
+      await k.glide(await one.evaluate((c) => { const r = c.getBoundingClientRect(); return Math.max(0, r.top + r.height / 2 - innerHeight / 2); }), 1.5);
+      await k.click(one.locator(".mk-open").first()); await k.rest(); await k.wait(2.4); await k.page.keyboard.press("Escape"); await k.wait(0.2);
+      await k.glide(420, 1.6);
     },
+  },
+  {
+    name: "The seamstress", seconds: 12, note: "Closest, or best for this style",
+    shows: "The agent finds two people who can sew it, on a map, and books a fitting only after the visitor's yes.",
+    async run(k) {
+      await k.click(k.page.locator("#ask-open")); await k.ask("Who can sew this near Manchester?"); await k.answered(); await k.ask("Book the best match");
+      await k.wait(0.5); await k.allow(k.page.locator("dialog.assistant-review[open] button:not(.assistant-decline)").last());
+      const said = await k.answered(); await k.click(k.page.getByRole("button", { name: "Close", exact: true }).last()); await k.click(k.page.locator("#sm-found .sm-go").last()); await k.rest(); await k.wait(2.2);
+      await k.scrollIn("#sm-profile", "#sm-work"); await k.wait(1.2); await k.page.keyboard.press("Escape"); return said;
+    },
+    check: /booked/i,
   },
   {
     name: "The end", seconds: 8, end: true,

@@ -40,6 +40,17 @@ export function read({ OUTCODES, TOWNS }) {
 }
 const load = async () => (index ||= read(await import("./places-data.js")));
 
+/** The biggest towns within `reach` miles of a place, for the names on a map: [{name, lat, lon, miles}]. */
+export async function townsNear(from, reach, most = 12) {
+  const { towns } = await load(), found = [];
+  for (const list of towns.values()) for (const t of list) {
+    if (Math.abs(t.at[0] - from.lat) > reach / 60) continue;
+    const to = { name: t.name, lat: t.at[0], lon: t.at[1] }, away = miles(from, to);
+    if (away > 2 && away <= reach && t.name !== from.name) found.push({ ...to, miles: away, rank: t.rank });
+  }
+  return found.sort((a, b) => a.rank - b.rank).slice(0, most);
+}
+
 /** One slip of the finger apart: a letter wrong, missing, added or swapped with its neighbour. */
 function slip(a, b) {
   if (Math.abs(a.length - b.length) > 1) return false;

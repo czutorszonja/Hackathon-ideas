@@ -14,7 +14,7 @@ CUTS, ROOMS, OUT, ONLY = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 CELL, COVER = (400, 500), (1200, 560)
 CAMERA = 138.0  # how high the camera stands (cm)
 # how light a mood's room is on average, its colour (red, green, blue), and how much colour it keeps
-MOODS = dict(pale=(176, (1.02, 1.0, .97), .86), clean=(166, (1.0, 1.0, 1.01), .95), warm=(144, (1.05, 1.0, .91), 1.0), film=(148, (1.05, 1.01, .93), .8), cool=(156, (.98, 1.0, 1.04), .95), rich=(100, (1.05, 1.0, .95), .9), deep=(82, (1.02, 1.0, .96), 1.0), mono=(158, (1, 1, 1), 0))
+MOODS = dict(pale=(176, (1.02, 1.0, .97), .86), clean=(166, (1.0, 1.0, 1.01), .95), warm=(144, (1.05, 1.0, .91), 1.0), film=(148, (1.05, 1.01, .93), .8), cool=(156, (.98, 1.0, 1.04), .95), rich=(110, (1.05, 1.0, .95), .92), deep=(82, (1.02, 1.0, .96), 1.0), mono=(158, (1, 1, 1), 0))
 
 def blur(a, r):
     return a if r <= 0 else np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32)
