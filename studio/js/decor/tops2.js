@@ -39,7 +39,7 @@ export const tops2 = {
       plainly(k, [0, 100], () => binding(k, 0.35, 0.16, 0.42));
     },
   },
-  // Icebreak top: a level band across the chest and a collar folded down over both shoulders like sheets of ice
+  // Icebreak top: a level band across the chest, and a collar of two folded sheets lying flat over both shoulders
   icebreak: {
     cloth: "satin", finish: { wrinkle: 0.4, rough: 0.36 }, fine: false,
     shape: [folds([[[0, 127], [-9, 112], 0.45, 1.4], [[0, 127], [9, 112], 0.45, 1.4]]), hem({ drop: 3, out: 0.5 })],
@@ -49,14 +49,9 @@ export const tops2 = {
       // the band across the chest: level, lifting a little at the centre
       const band = (y, l) => [[-14.6, y, 0.1], [-9.2, y + 1.4, 0.6 * l], [-3, y + 2.2, l], [3, y + 2.2, l], [9.2, y + 1.4, 0.6 * l], [14.6, y, 0.1]];
       loft(k, [band(137.6, 0.9), band(134, 1.3), band(129.6, 1.1), band(125.4, 0.6)], { nu: 44, nv: 20, edge: 0.35, body: true });
-      // the collar, folded down from its point over each shoulder to meet at the centre front
-      const fold = [
-        [[12.8, 152.4, 0, 2.2], [8.8, 147, 1.5, 5.6], [3, 141.6, 1.9], [0.4, 138.4, 1.4]],
-        [[13, 152, 0, 2.3], [11.4, 145.6, 2, 6.2], [5.6, 139.6, 2.1], [0.4, 136.2, 1.4]],
-        [[13.2, 151.4, 0, 2.3], [13.6, 144.4, 1.6, 6.4], [9.4, 137.8, 1.5], [0.4, 134, 1.1]],
-        [[13.3, 150.8, 0, 2.1], [14.3, 141.2, 0.8, 7.4], [12.2, 136.9, 1], [0.4, 132.4, 0.55]],
-      ];
-      for (const s of [1, -1]) loft(k, fold.map((r) => r.map(([x, y, l, z]) => (z === undefined ? [s * x, y, l] : [s * x, y, l, z]))), { nu: 52, nv: 18, edge: 0.32, body: true });
+      // the collar: two folded sheets lying flat over both shoulders, one above the other, creased down the middle
+      const sheet = (top, low, l) => [0, 0.5, 1].map((t) => [[14.5, 143.4], [9.8, 145], [4.9, 144.1], [0, 143]].map(([x, y], i) => { const from = y - top, to = low[i]; return [x, lerp(from, to, t), l * (0.35 + 0.65 * t) * (i ? 1 : 0.55)]; }));
+      for (const [top, low, l] of [[1.2, [137.4, 135.2, 132.6, 129.8], 1.42], [0.3, [140.6, 139.4, 137.4, 135.2], 1.86]]) for (const s of [1, -1]) loft(k, sheet(top, low, l).map((r) => r.map(([x, y, h]) => [s * x, y, h])), { nu: 40, nv: 14, edge: 0.32, body: true });
     },
   },
   // Hibiscus blouse: cream hibiscus and palm leaves, an overlay folded in from each side and tied in a knot at the centre of the waist

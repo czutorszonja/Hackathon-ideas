@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as THREE from "../vendor/three/three.module.js";
 import { pieces } from "../js/collective-data.js";
 import { decorated, recipeFor, shaped } from "../js/decor.js";
-import { CLOTHS } from "../js/decor-cloth.js";
+import { CLOTHS, clothFor } from "../js/decor-cloth.js";
 import { draftModule } from "../js/garments/index.js";
 import { buildOutfit } from "../js/garment-mesh.js";
 import { mannequinProfile } from "../js/mannequin.js";
@@ -91,4 +91,26 @@ test("a full sleeve hangs by its own weight: near the arm on top, lowest under i
     const room = off(mod, recipe), say = `${cut.profile} ${cut.length} ${cut.sides || ""}: ${JSON.stringify(room)}`; assert.ok(room.least > 0 && room.over < 6 && room.under < 8 && room.under > room.over, say);
   }
   for (const cut of [{ profile: "bell", length: "wrist", folds: "flared" }, { profile: "straight", length: "wrist" }, { profile: "bishop", length: "wrist", folds: "pleated" }]) assert.equal(hang(cut)[1], null, `${cut.profile} ${cut.folds || ""} has its own drawing`);
+});
+
+test("a velvet design in the capsule's crepe is crepe: no velvet shine on a pale skirt", () => {
+  const velvet = decorated.map((id) => [id, recipeFor(`mk-${id}-0`)]).filter(([, r]) => r.cloth === "velvet" && r.fabric);
+  assert.ok(velvet.length > 3);
+  for (const [id, r] of velvet) {
+    assert.equal(clothFor(r, { fabric: r.fabric }, r.fabric).name, "velvet", `${id} in its designer's own fabric`);
+    assert.equal(clothFor(r, { colour: "ivory" }, r.fabric).name, "wool", `${id} in a studio colour`);
+  }
+  // photographs taken off the stage are told the fabric as well
+  const preview = readFileSync(new URL("../js/preview3d.js", import.meta.url), "utf8"), at = preview.indexOf("function shotFaceSpec(");
+  assert.match(preview.slice(at, preview.indexOf("\n  }", at)), /fabric: g\.fabric/);
+});
+
+test("the Icebreak collar lies flat: nothing of it stands above the shoulder", () => {
+  const item = pieces.find((p) => p.id === "icebreak"), src = readFileSync(new URL("../js/decor/tops2.js", import.meta.url), "utf8"), own = src.slice(src.indexOf("  icebreak: {"), src.indexOf("  // Hibiscus blouse"));
+  assert.ok(item && !/\bfold\b\(/.test(own));
+  // a control point of a sheet is [x, y, lift], drawn on the body: a fourth number would let the fabric stand off it
+  const collar = own.slice(own.indexOf("const sheet"));
+  assert.match(collar, /body: true/);
+  for (const [, y] of collar.matchAll(/\[[\d.]+, (1\d\d(?:\.\d+)?)\]/g)) assert.ok(Number(y) < 146, `${y} cm is above the shoulder`);
+  assert.doesNotMatch(collar, /\[-?[\d.]+, 1\d\d(?:\.\d+)?, -?[\d.]+, -?[\d.]+\]/);
 });

@@ -29,9 +29,11 @@ const OF_FABRIC = {
   "cotton-velvet": "velvet", "rigid-denim": "denim", "stretch-denim": "denim", "cotton-drill": "drill", "ember-twill": "drill", "cotton-poplin": "cotton", "cotton-chambray": "cotton",
   "silk-crepe-de-chine": "silk", "viscose-challis": "silk", "cupro-lining": "satin", "caramel-cotton": "silk", "nylon-ripstop": "nylon", "ponte-roma": "jersey", "wool-crepe": "wool", "oxblood-crepe": "wool",
 };
+const CREPE = ["wool-crepe", "oxblood-crepe"];
 /** The cloth a face is made of: the recipe's own while the visitor keeps the design's fabric (`finish` may tune it), else the fabric they chose. */
 export function clothFor(recipe, face, own = null) {
-  const id = face && face.fabric, name = recipe && recipe.cloth && (!id || !own || id === own) ? recipe.cloth : OF_FABRIC[id] || (recipe && recipe.cloth) || "wool";
+  // (the capsule's crepe goes without a name on a face: a velvet design recoloured in it is crepe, not velvet)
+  const id = (face && face.fabric) || (own && !CREPE.includes(own) ? CREPE[0] : null), name = recipe && recipe.cloth && (!id || !own || id === own) ? recipe.cloth : OF_FABRIC[id] || (recipe && recipe.cloth) || "wool";
   const cloth = { name, tone: LIGHT[CLOTHS[name].scan], pile: 0, ...CLOTHS[name], ...(recipe && recipe.finish && name === recipe.cloth ? recipe.finish : null) };
   return recipe && recipe.calm && cloth.wrinkle > recipe.calm ? { ...cloth, wrinkle: recipe.calm } : cloth; // (calm: new clothes, just pressed)
 }

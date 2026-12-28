@@ -3454,7 +3454,7 @@ export function createPreview(container, opts = {}) {
       const g = (per && per[side]) || faces[side] || DEFAULT_FACES[side];
       const print = finishId(g);
       const colors = Array.isArray(g.colors) && g.colors.length ? g.colors : [g.color || (side === 'side1' ? '#ADB1B6' : '#2E333B')];
-      return { print, colors, color: g.color || colors[0] };
+      return { print, colors, color: g.color || colors[0], fabric: g.fabric || null }; // (its fabric too: a photograph shows the same surface as the stage)
     };
   }
   /**
