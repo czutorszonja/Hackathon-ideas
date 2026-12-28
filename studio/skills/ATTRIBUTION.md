@@ -84,6 +84,17 @@ Where things live on this site:
   https://github.com/pyodide/pyodide (release 0.27.7).
 - **PSF** (CPython standard library): the licence ships beside `python_stdlib.zip`.
 
+## Places, rooms and lettering of the seamstresses' profiles
+
+- **Towns:** GeoNames (https://www.geonames.org/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), by way of
+  the npm package `all-the-cities` (MIT). Changed: cut to names, countries and rounded positions of the larger
+  towns (`js/places-data.js`).
+- **UK postcode districts:** https://github.com/Gibbs/uk-postcodes, CC0 1.0. Changed: the first halves only, with rounded positions.
+- **Rooms behind the photographs:** Poly Haven panoramas (https://polyhaven.com/hdris), CC0 1.0. Each is named in
+  `scripts/seamstress-photos/plan.mjs`. The clothes and the dress stands are the studio's own renders.
+- **The lettering of the name labels:** 13 fonts under the SIL Open Font License 1.1, listed with their authors in
+  `fonts/OFL-labels.txt`.
+
 ## What was not taken
 
 - No pattern images, knowledge-base entries or worked examples from the Pattern Making Skill; only methods and

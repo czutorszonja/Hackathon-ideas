@@ -43,10 +43,11 @@ Clothes are usually made for one size and one look, and the fabric left on the c
 
 SZUGAR Studio is an open agentic website. The chat answers a visitor's first questions and opens the page they need: the marketplace to browse, or the studio to design. In the studio an empty 3D mannequin waits. Ask for something in plain words and the agents do it there:
 
-- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The agents have 10 actions on the page: they zip pieces on and off, change fabric and colour, give the mannequin your size and shape ("I'm a US 10, pear shape": UK, US, European and other sizes all work) and design a new garment from your words or photos. The cutting room agent drafts the sewing pattern.
+- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The agents have 12 actions on the page: they zip pieces on and off, change fabric and colour, give the mannequin your size and shape ("I'm a US 10, pear shape": UK, US, European and other sizes all work) and design a new garment from your words or photos. The cutting room agent drafts the sewing pattern.
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
 - **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock fabric. If you allow it, that site's own agent answers what is in stock.
 - **They never buy behind your back.** Ask for the fabric to go in your bag, and the shop opens its own window, where you confirm each cut.
+- **They find somebody to sew it.** "Who can sew this near Leeds?" The fitting room, a third agent, answers with two people: the closest, who can measure you in person, and the best match for the style, who has sewn it before. Each seamstress has a profile with their story, their work, ratings and free times. The agent books a fitting only after your yes. The distances are worked out in your browser, so your town is not sent to a map service.
 - **Nothing goes to waste.** Ask what the leftovers can make. You see your fabric as it lies after the pieces are cut, with one to three small things marked in what is left. Say yes to a neck scarf or a hair bow and it is made in your own fabric: you see it cut, sewn and finished, and can offer it on the shop's offcut shelf. Scraps too small to use go to charity as trims.
 
 You can watch the agents work: “See your agents at work” opens a panel beside the chat with a small pixel workshop, who is doing what now and what happened before, and a tin-can telephone line when one asks another.
@@ -60,12 +61,13 @@ You can watch the agents work: “See your agents at work” opens a panel besid
 5. Type: Does The Remnant Room have the fabric? Then choose **Allow**.
 6. Type: Add 2 m of emerald velvet to my bag. Choose **Allow**, then confirm in the shop's window.
 7. Type: What can I make from the leftovers? Choose **Allow**, look at the cut fabric, then type: Make the neck scarf
+8. Type: Who can sew this near Leeds? Then: Book the closest one, and choose **Yes, book it**
 
 With your own key you can ask for anything in your own words, and drop up to three pictures into the chat: "this, but with a square neck and shorter". You can also speak instead of typing. Every chat stays in History with its design, so you can come back to it.
 
 ## How we built it
 
-- Two sites, each with a published agent-manifest.json and agent network, running in the browser on the challenge's runtime. The Studio's network has two agents; The Remnant Room has its own.
+- Two sites, each with a published agent-manifest.json and agent network, running in the browser on the challenge's runtime. The Studio's network has three agents; The Remnant Room has its own.
 - Each agent acts through registered site actions, and each lists the ones it may use.
 - The Remnant Room's network is loaded from its own address and runs in the visitor's browser after the consent card.
 - Bring your own key: Otari by default, or another OpenAI-compatible provider. You can save several setups and switch between them from the chat.
@@ -100,7 +102,7 @@ With your own key you can ask for anything in your own words, and drop up to thr
 ## What's next
 
 - A real brand collective: designers register and add their designs, all cut to the same fit standard so their pieces zip together.
-- Seamstresses register too. When someone orders a design, the agent sends the pattern and the fabric to one nearby, and everyone gets paid.
+- Real seamstresses in the network. The profiles in this demo are made up. When someone orders a design, the agent would send the pattern, the tech pack and the fabric to the one they chose, and everyone gets paid.
 - More partner sites with agents of their own, such as fabric shops and mills.
 - Real charity partners for the offcuts.
 

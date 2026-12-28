@@ -208,6 +208,9 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 | GarmentCode | MIT | The design parameter space behind the design spec |
 | ChatGarment | Apache-2.0 | The two-step method: photo to text description to parameters; edits as text instructions |
 | Fashionpedia (API code; annotations) | BSD-2-Clause; CC BY 4.0 | The vocabulary for reading photos and naming designs |
+| Gibbs UK postcode districts | CC0 | Where a UK postcode is, for the distance to a seamstress |
+| GeoNames, through `all-the-cities` (MIT) | CC BY 4.0 | Where towns are, for the same; shortened |
+| Poly Haven panoramas | CC0 | The rooms behind the seamstresses' photographs |
 | Poly Haven fabric scans | CC0 | The fabric of the marketplace garments and the Remnant Room's fabric pictures (`studio/media/cloth/CREDITS.md`, `fabric-shop/media/cloth/CREDITS.md`) |
 | Art Direct | MIT | The method for two or three alternatives that differ in cut |
 | Editorial Portfolio Chapters | MIT | The order of a collection look page: the whole look, then the detail that explains it, then the next look |
@@ -216,7 +219,8 @@ Lumina Studio's fashion-production guide has no licence, so it was read for idea
 Lookbook guide is SZUGAR's own text. Full credits, commits, changes and licence texts:
 `studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`. The fonts, DM Sans, DM Serif Display
 and Caveat (`@fontsource` packages), are under the SIL Open Font License; each licence file is
-beside the fonts in the site's `fonts/` folder; Three.js is MIT. The Fashionpedia annotation licence is still to be confirmed
+beside the fonts in the site's `fonts/` folder, and so is the list of the 13 fonts that letter the seamstresses' names
+(`studio/fonts/OFL-labels.txt`); Three.js is MIT. The Fashionpedia annotation licence is still to be confirmed
 against the project's own page
 (see `studio/skills/ATTRIBUTION.md`).
 

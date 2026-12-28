@@ -16,7 +16,7 @@ Live sites:
 | Runtime that runs the network in the browser | Done: nsDeploy runtime |
 | Interface to talk to the agents | Done: the Ask panel |
 | LLM and key settings (optional) | Done: Otari by default; the visitor brings their own key |
-| Agents work with the website | Done: 10 actions on the page, plus one read-only action for The Remnant Room (design, change the outfit, set the fabric, estimate fabric, ...) |
+| Agents work with the website | Done: 12 actions on the page, plus one read-only action for The Remnant Room (design, change the outfit, set the fabric, estimate fabric, ...) |
 | Agents work with another agentic site | Done: Studio asks The Remnant Room, after the visitor agrees |
 | Can be called by other agentic sites | Done: the action bridge shares the fabric estimate |
 | Text description | Done (22 Dec): [DEVPOST-FORM.md](DEVPOST-FORM.md), except two lines in the founder's own words |
@@ -29,7 +29,7 @@ Live sites:
 
 | §6 check | Status |
 |---|---|
-| Publish a **two-agent** network and a manifest over HTTPS | Done (19 Dec): Studio's assistant plus the internal agent `szugar_cutting_room` (patterns and fabric) |
+| Publish a **two-agent** network and a manifest over HTTPS | Done (19 Dec): Studio's assistant plus the internal agents `szugar_cutting_room` (patterns and fabric) and, since 28 Dec, `szugar_fitting_room` (a seamstress and a fitting) |
 | Run in the browser on the default router; BYOK path too | Done |
 | Call an internal agent, and a grounded capability (MCP or site action) | Done: the assistant asks the cutting room, which reads the page with a site action (tested) |
 | After approval, load a named network from a second origin and run it locally | Done: remnant_room, behind a consent card |
@@ -66,7 +66,7 @@ The founder shared the FAQ from the 17 Dec office hour. Where it and the Devpost
 - No-key mode is allowed, but it "must still run the agent network instructions", with the fallback behind the manifest's base URL. Done (20 Dec): with no key, the runtime runs the real network against a scripted model at `/fallback/v1` (the manifest's `base_url`, `publisher_funded: true`). Each agent's instructions and tools go to it, it answers one step at a time, and the tools, the cutting room and The Remnant Room (after the visitor allows it) run for real; the workshop shows each step. It refuses any request carrying a key, and keys go only to `byok_router` or the visitor's own provider.
 - Runtime: both sites carry the kit's runtime of 21 Dec (agentic-web `a54a1e4`), unedited, and each agent lists the site actions it may call. Otari accounts in the EU region can sign in too.
 - Judging: technological implementation, design, potential impact (community contribution counts here: the charity offcuts, the open skills pack, the callable bridge), quality of the idea. Useful, unique ideas score; generic shop demos less.
-- Security and injection resistance count a lot: highlight it in the form (consent card before the other site, private-context rule so no personal data goes to partners, confirmation for anything irreversible, keys never leave the browser except to the provider, partner actions limited by caller origin).
+- Security and injection resistance count a lot: highlight it in the form (consent card before the other site, private-context rule so no personal data goes to partners, confirmation for anything irreversible (since 28 Dec also in the Studio: booking a fitting), keys never leave the browser except to the provider, partner actions limited by caller origin).
 - Judges read the form first, then the video, then try the site. Put keywords in the form: agentic web, agent manifest, two agent networks, cross-site, consent, BYOK, Otari, offcuts, zero waste, reversible, modular clothing.
 - A labelled persona switch is welcome when a flow has two roles. Optional for us: The Remnant Room's own window could show the shop's side.
 - Synthetic data is fine if labelled (the footer says it is a fictional demo; keep that).

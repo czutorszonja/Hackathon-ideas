@@ -202,7 +202,7 @@ and so does the next visit to the studio after that tab is closed (a Web Lock te
 tab from a closed one, so a second tab never deletes the first one's scan). If you use the
 assistant, it sends your messages, and the page data it reads (measurements included), to
 the LLM provider you choose. Changes it makes run at once, with no dialog, and you can
-change them back by asking. The studio has no irreversible actions. Reference pictures
+change them back by asking. One action asks first: `book_fitting`, in the studio's own dialog. Reference pictures
 stay in the tab (a message carries only a note that they are there, so the no-key script never gets one); when you ask for a design from them they are shrunk and sent to the same AI
 provider to be described in words, and never to SZUGAR or The Remnant Room. With voice typing the
 browser turns speech into words, in some browsers with its maker's own service; this site never gets the sound.
@@ -239,15 +239,22 @@ renders the state and calls these; drafting is `js/garments/index.js` (`draftOut
 
 ## What the assistant can do
 
-**Two agents.** The network (`szugar_studio.hocon`) has a front agent, `szugar_studio_assistant`,
-which talks to the visitor, and an internal agent, `szugar_cutting_room`, which the front agent
+**Three agents.** The network (`szugar_studio.hocon`) has a front agent, `szugar_studio_assistant`,
+which talks to the visitor, and two internal agents: `szugar_cutting_room`, which the front agent
 asks about patterns and fabric (spec §6: a two-agent network that calls an internal agent and a
-grounded capability). The cutting room runs in the same browser on the same model, cannot see the
+grounded capability), and `szugar_fitting_room`, which finds a seamstress and books a fitting. The cutting room runs in the same browser on the same model, cannot see the
 chat (it gets only the request text), reads the page with `get_studio_state`, may draft a pattern
 when asked, changes nothing else and calls no partner site. Each hand-off costs one more model
 call, so only pattern and fabric questions go there. Each agent lists the website actions it may
-call in its `tools`, and gets no others: the cutting room has those two, and the front agent has
-every action except `draft_pattern`.
+call in its `tools`, and gets no others: the cutting room has `set_fabric` and `draft_pattern`, the
+fitting room has `find_seamstress` and `book_fitting`, and the front agent has none of those four.
+
+**The seamstress network** (`#seamstresses`). `js/seamstresses.js` holds the 35 made-up people and the
+rules for who comes first: the closest, and the best match for the style and fabric in the same country.
+`js/places.js` finds a town or a postcode in the browser and sends it nowhere; `js/fitting-room.js` is the
+agents' side of the same rules, and `js/seamstress-page.js` the page. Everyone has a profile in their own
+colours, lettering and words (`js/seamstress-profiles.js`), with photographs made by
+`scripts/seamstress-photos/`: `node shoot.cjs`, then `python3 compose.py`.
 
 **The chat without an AI key.** With no key, the browser runs the same network, and a script on
 this site stands in for the model at `/fallback/v1` (`fallback/`, the manifest's `base_url`).
@@ -370,7 +377,8 @@ open sources; the pattern-making engine's scripts run unmodified in the browser.
 (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0),
 Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made." The order of a collection look
 page (the whole look, then the detail that explains it, then the next look) follows Editorial
-Portfolio Chapters (MIT). Pyodide (MPL-2.0) and CPython (PSF) ship beside the engine. Lumina Studio's
+Portfolio Chapters (MIT). Towns come from GeoNames (CC BY 4.0, shortened), UK postcodes from Gibbs (CC0), and the
+rooms behind the seamstresses' photographs from Poly Haven (CC0). Pyodide (MPL-2.0) and CPython (PSF) ship beside the engine. Lumina Studio's
 fashion-production folder has no licence, so it was read for ideas only; the Lookbook guide is
 our own text.
 

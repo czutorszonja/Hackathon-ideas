@@ -35,6 +35,33 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D28. The seamstress network
+
+Founder, 28 December: connect a visitor with real local seamstresses, not only with designers. Profiles with work
+and ratings; the closest first, "because with closest you can usually go and do real measurements"; and also the
+best match for the style or fabric, who may live further away but in the same country.
+
+- **Two names, always.** `js/seamstresses.js suggest()` gives the closest person (a fitting in person within 40
+  miles, otherwise a video call and sewing by post) and the best match: experience, fabrics they sew, and designs
+  like the outfit in their portfolio. Distance only decides between two who suit it equally well.
+- **Real places, made-up people.** Towns and UK postcodes come from open data and are looked up in the browser
+  (`js/places.js`, `js/places-data.js`): the place is never sent anywhere. The 35 people, their work and ratings are
+  made up for the demo, and the page says so. Nobody is contacted.
+- **A profile is the person's own page.** Founder: "each profile looks like a separate profile … not the
+  marketplace". Every one has its own paper, ink and accent colour, the lettering of a woven label, a way of
+  sticking pictures in (tape, film, prints, polaroids, pins or plain), a story in the first person, three outfits
+  sewn for SZUGAR and three pictures of other work (catwalk, stage, a shoot, a wedding).
+  `js/seamstress-profiles.js` holds them.
+- **The photographs** are our own clothes, on each person's own dress stand, in a room of their own.
+  `scripts/seamstress-photos/` makes them: `plan.mjs` says who shows what and where, `shoot.cjs` photographs the
+  clothes on the studio's own stage, `compose.py` puts them in a Poly Haven room (CC0) in that person's light.
+  Founder's rule: no stock photographs of sewing machines or hands, ever.
+- **A third agent, the fitting room.** `szugar_fitting_room` has two actions of its own, `find_seamstress` and
+  `book_fitting` (`js/fitting-room.js`, the same rules as the page). Booking is the studio's first action that asks
+  the visitor before it runs, in the studio's own dialog. Without an AI key the same agent runs: `js/seamstress-words.js`
+  reads "who can sew this near Leeds" and "book Ruth on Wednesday". A fourth robot, the fitter, joined the workshop.
+- A visitor can add a profile of their own; it stays in that browser.
+
 ### D27. The film follows the founder's words
 
 Founder, 28 December: the recording should match what they want to say, show everything important in two
