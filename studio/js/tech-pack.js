@@ -163,7 +163,7 @@ function styleSheet(sheets, { page, parts, flats, name, size, date, seamstress }
   const pending = [...new Set(parts.flatMap((p) => (p.draft.conceptFeatures || []).filter((f) => f.status === "C" && !(p.draft.summary.wrap && /^wrap/.test(f.key))).map((f) => f.label)))], added = [
     `Every piece is reversible: two full layers, side 1 and side 2, with the seams inside.${flats ? " The flats show the cut as it hangs on the body, not laid flat." : ""}`,
     parts.some((p) => p.decor.length) && "Not drawn: the embroidery, prints and trims listed in the bill of materials.",
-    finishes.length && `Not drawn: the designer's finish on the sample, ${finishes.join("; ")}. The pattern gives the cut; the finish is added after sewing.`,
+    finishes.length && `Not drawn: the designer's finish on the sample, ${finishes.join("; ")}. The pattern gives the cut, not the finish.`,
     pending.length && `Drawn, but only a 3D idea so far, not in this pattern: ${listAnd(pending)}. The pieces are the nearest cut.`].filter(Boolean).flatMap((x) => wrap(x, WIDE, 0.33));
   const toile = wrap("This pattern has not been sewn yet. Make a toile (a test version in cheap fabric) first, and check the fit and every zip on it before you cut the good fabric.", WIDE - 0.7, 0.36, true);
   const below = 0.25 + what.reduce((t, w) => t + w.lines.length * 0.46 + 0.46, 0) + 0.2 + added.length * 0.46 + toile.length * 0.52 + 0.75;
