@@ -1,5 +1,5 @@
 // The same colour choices are available before and after a fitting.
-import { fabrics, cloth, recolour, recolourAll, wornCloth } from "./swatches.js";
+import { everyFabric, cloth, recolour, recolourAll, wornCloth } from "./swatches.js";
 import { catalogue, matchingCloth, moduleId } from "./collective.js";
 import { isMini } from "./fitting-set.js";
 import { PALETTES as colourways, shadeFor, styleOutfit } from "./stylist.js";
@@ -41,7 +41,7 @@ export function linkFittingColours(page) {
   const status=$("fit-colour-status"), undo=$("fit-colour-undo");
   const placeholder=new Option("Current studio colour","");
   placeholder.disabled=true;
-  colours.replaceChildren(placeholder,...fabrics.map(f=>new Option(f.name+(f.stock?"":" · on request"),f.key)));
+  colours.replaceChildren(placeholder,...everyFabric.map(f=>new Option(f.name+(f.stock?"":" · on request"),f.key)));
   let previous=[], lastEdit=null;
   const presets=colourways.map(way=>{
     const button=document.createElement("button");

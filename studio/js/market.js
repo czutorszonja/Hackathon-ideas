@@ -1,5 +1,5 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
-import { basePart, catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText, constructionOf,
+import { basePart, catalogue, choices, compatibility, everyFabric as fabrics, familyOf, forgetMatches, inStyle, joinText, constructionOf,
   kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, replacedBy, royalty, styles,
   suggestion, suggestedCloth, tryPiece, zipOn, zipsOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";

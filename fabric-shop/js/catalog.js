@@ -11,6 +11,8 @@
  * texture: the Poly Haven scan (CC0) the card's picture is baked from, one image per colour in
  *   media/cloth/<id>--<colour>.webp (scripts/bake-cloth.py); the swatch pattern shows until it loads
  * stockMetres is per colour: what is left of that lot, never restocked. pricePerMetre is GBP per metre.
+ * pattern (on a colour): the embroidery or print the cloth already has all over it, in the Studio's own words
+ *   (studio/js/decoration.js), so its mannequin draws it: {work, motif, colour, accent?, size}.
  * origin: where the deadstock came from (fictional). goodFor "reversible": half of a
  * reversible pair (see REVERSIBLE_PAIRS). cuts (the capsule crepes only): what one face of a
  * SZUGAR capsule piece takes: the most of the capsule pieces it names (CAPSULE_CUTS).
@@ -395,6 +397,78 @@ export const FABRICS = [
     origin: "Bolt ends from a Lancashire finishing works: the last of a summer-dress run.",
     colours: [
       { id: "caramel", name: "Caramel", hex: "#e4bf8e", family: "brown", stockMetres: 3.6 },
+    ],
+  },
+  // ----- Already worked: the embroidery or the print is on the cloth, so nothing is left to stitch.
+  {
+    id: "embroidered-crepe",
+    name: "Embroidered wool crepe",
+    fibre: "Wool",
+    composition: "100% wool, viscose and metallic embroidery thread",
+    weave: "Crepe weave, embroidered all over",
+    weightGsm: 300,
+    widthCm: 130,
+    pricePerMetre: 46,
+    directional: true,
+    drape: "medium",
+    stretch: false,
+    swatch: "crepe",
+    texture: "terlenka",
+    goodFor: ["dresses", "straight-skirt", "a-line", "tops"],
+    care: "Dry clean. Press from the back, over a towel.",
+    description: "Matte wool crepe with flowering vines already stitched all over it, so nothing is left to embroider. Cut every piece the same way up.",
+    origin: "Sample lengths from the closing sale of a Nottingham embroidery house.",
+    colours: [
+      { id: "ink", name: "Ink", hex: "#16181c", family: "black", stockMetres: 5.2, pattern: { work: "embroidery", motif: "vine", colour: "gold", size: "small" } },
+      { id: "oxblood", name: "Oxblood", hex: "#581213", family: "red", stockMetres: 3.6, pattern: { work: "embroidery", motif: "blossom", colour: "rose-gold", size: "small" } },
+      { id: "pearl", name: "Pearl", hex: "#e6e3de", family: "neutral", stockMetres: 4.4, pattern: { work: "embroidery", motif: "rose", colour: "sage", accent: "coral", size: "small" } },
+    ],
+  },
+  {
+    id: "embroidered-silk",
+    name: "Embroidered silk",
+    fibre: "Silk",
+    composition: "100% silk, silk and metallic embroidery thread",
+    weave: "Satin weave, embroidered all over",
+    weightGsm: 150,
+    widthCm: 112,
+    pricePerMetre: 58,
+    directional: true,
+    drape: "fluid",
+    stretch: false,
+    swatch: "sheen",
+    texture: "crepe-satin",
+    goodFor: ["dresses", "flared", "tops"],
+    care: "Dry clean. Press from the back on the silk setting.",
+    description: "A soft silk that comes ready embroidered all over, for evening skirts and sleeves with nothing left to stitch. Cut every piece the same way up.",
+    origin: "Unused lengths from a London bridal atelier that changed its collection.",
+    colours: [
+      { id: "ivory", name: "Ivory", hex: "#f1ead8", family: "neutral", stockMetres: 4.5, pattern: { work: "embroidery", motif: "blossom", colour: "blush", accent: "antique-gold", size: "small" } },
+      { id: "midnight", name: "Midnight", hex: "#1a2140", family: "blue", stockMetres: 5, pattern: { work: "embroidery", motif: "star", colour: "silver", size: "small" } },
+    ],
+  },
+  {
+    id: "printed-viscose",
+    name: "Printed viscose",
+    fibre: "Viscose",
+    composition: "100% viscose",
+    weave: "Plain weave, printed",
+    weightGsm: 120,
+    widthCm: 140,
+    pricePerMetre: 17,
+    directional: true,
+    drape: "fluid",
+    stretch: false,
+    swatch: "crepe",
+    texture: "crepe-georgette",
+    goodFor: ["flared", "gathered", "dresses", "tops"],
+    care: "Machine wash 30°C, dry flat, cool iron from the back.",
+    description: "A light, swingy viscose with a pattern printed all over it. Cut every piece the same way up.",
+    origin: "Surplus from a Leicester blouse maker: the last lengths of three prints.",
+    colours: [
+      { id: "teal", name: "Teal", hex: "#1f5a5f", family: "green", stockMetres: 7, pattern: { work: "print", motif: "fan", colour: "antique-gold", size: "small" } },
+      { id: "black", name: "Black", hex: "#18181a", family: "black", stockMetres: 6.4, pattern: { work: "print", motif: "rose", colour: "green", accent: "coral", size: "small" } },
+      { id: "blush", name: "Blush", hex: "#e0b4ac", family: "pink", stockMetres: 5.8, pattern: { work: "print", motif: "leaf", colour: "oxblood", size: "small" } },
     ],
   },
 ];

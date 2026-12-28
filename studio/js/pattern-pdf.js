@@ -1,7 +1,7 @@
 // Vector export of the studio's own print tiles. The drafting code owns all geometry,
 // registration and the paper size. Draw its shared SVG layer once as a PDF form, then
 // clip it at the original overlap on each page. No uploads, fonts or print dialog.
-const num = (v) => {
+export const num = (v) => {
   if (!Number.isFinite(v)) throw new Error("Invalid pattern coordinate");
   return String(+v.toFixed(7));
 };
@@ -19,7 +19,7 @@ function transform(s) {
 }
 
 // All objects and cross-reference offsets are ASCII. Labels use WinAnsi hex strings.
-function label(s) {
+export function label(s) {
   const map = { "—": 151, "–": 150, "’": 146, "‘": 145, "“": 147, "”": 148, "•": 149 };
   return Array.from(s.normalize("NFC").replaceAll("→", "->").replaceAll("−", "-"), c =>
     (map[c] ?? (c.charCodeAt(0) <= 255 ? c.charCodeAt(0) : 63)).toString(16).padStart(2, "0")).join("");

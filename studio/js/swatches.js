@@ -7,13 +7,18 @@ import { SITE } from "./config.js";
 
 // Each listed cloth with how it behaves (the shop's own words: finish, fibre, drape, weight, stretch,
 // goodFor) and its colour family, for the stylist (js/stylist.js) and the fabric advice.
-export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({
+const listed = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({
   key:f.id+"/"+c.id, fabric:f.id, colour:c.id, label:c.name, hex:c.hex, family:c.family,
   name:f.name.startsWith(c.name+" ") ? f.name : c.name+" "+f.name.toLowerCase(),
   stock:c.stockMetres, price:f.pricePerMetre, width:f.widthCm,
-  finish:f.finish, fibre:f.fibre, drape:f.drape, weightGsm:f.weightGsm, stretch:f.stretch, goodFor:f.goodFor
+  finish:f.finish, fibre:f.fibre, drape:f.drape, weightGsm:f.weightGsm, stretch:f.stretch, goodFor:f.goodFor,
+  ...(c.pattern ? {pattern:c.pattern} : {})
 })));
-export const cloth = key => fabrics.find(f => f.key===key);
+/** The plain ones: what a colour or a mood picks from. An embroidered or printed fabric is worn when somebody chooses it. */
+export const fabrics = listed.filter(f=>!f.pattern);
+export const everyFabric = listed;
+export const patterned = listed.filter(f=>f.pattern);
+export const cloth = key => listed.find(f => f.key===key);
 
 export const aliases = {
   black:["ink","black"], purple:["plum"], violet:["plum"], burgundy:["garnet","oxblood"],

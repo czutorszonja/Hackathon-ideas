@@ -23,8 +23,8 @@ export const THREADS = Object.freeze([
 export const THREAD_IDS = Object.freeze(THREADS.map((t) => t.id));
 export const threadOf = (id) => THREADS.find((t) => t.id === id) || null;
 
-/** Worked on the fabric itself. */
-export const SURFACE_WORKS = Object.freeze(["embroidery", "sequins", "beads"]);
+/** Worked on the fabric itself: sewn, or printed in flat colour (no thread, no shine). */
+export const SURFACE_WORKS = Object.freeze(["embroidery", "sequins", "beads", "print"]);
 /** Sewn on along an edge or as one thing at one place. */
 export const TRIM_WORKS = Object.freeze(["piping", "braid", "pearls", "lace", "fringe", "ruffle", "buttons", "bow"]);
 export const WORKS = Object.freeze([...SURFACE_WORKS, ...TRIM_WORKS]);
@@ -54,7 +54,7 @@ export const placesFor = (kind) => TAKES[kind] || [];
 const EDGE = Object.freeze({ bodice: "neckline", sleeve: "cuff", "skirt-base": "hem", "skirt-length": "hem", "shorts-base": "hem", "trouser-leg": "hem" });
 
 /** The words above in one line, for the design agent (App.startDesign guide.decor, and what a refused decor answers). */
-export const DECOR_TEXT = `faces.decor[{work ${WORKS.join("|")} motif ${MOTIFS.join("|")} place ${PLACES.join("|")} colour/accent ${THREAD_IDS.join("|")} size small|[medium]|large}]<=${MAX_DECOR}: real embroidery, beads and trims on any fabric, velvet too. motif own + draw "ivory M20 70 C.. Z | gold line 2 M8 90 L..": your own drawing, a thread colour and an SVG path in a 0-100 box per shape, filled or line wide`;
+export const DECOR_TEXT = `faces.decor[{work ${WORKS.join("|")} motif ${MOTIFS.join("|")} place ${PLACES.join("|")} colour/accent ${THREAD_IDS.join("|")} size small|[medium]|large}]<=${MAX_DECOR}: embroidery, beads, a print or trims on any fabric, velvet too. motif own + draw "ivory M20 70 C.. Z | gold line 2 M8 90 L..": your own drawing, a thread colour and an SVG path in a 0-100 box per shape, filled or line wide`;
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 /**

@@ -1403,6 +1403,7 @@ export class PageView {
     this.renderPreviewPanel(st);
     this.renderPreview();
     this.renderPatterns(st);
+    this.renderArtwork();
     this.renderFabric(st);
     this.renderDesign(st);
   }
@@ -1733,6 +1734,15 @@ export class PageView {
     ] : el("li", { text: "Nothing to make yet: your outfit is empty." }));
   }
 
+  /** The embroidery and prints on the flat pattern (artwork-panel.js): its code loads with the first decorated piece. */
+  renderArtwork() {
+    const root = $("#artwork"); if (!root) return;
+    const worn = this.page.previewDrafts().some((d) => d.decor);
+    if (!worn && !this.artwork) return;
+    if (!this.artwork) { this.artwork = "loading"; import("./artwork-panel.js").then(({ ArtworkPanel }) => { this.artwork = new ArtworkPanel(root, { page: this.page, save: (file, name, type) => this.download(file, name, type), message: (text, kind) => this.setMsg($("#artwork-msg"), text, kind) }); this.renderArtwork(); }).catch((e) => { console.error(e); this.artwork = null; }); return; }
+    if (this.artwork !== "loading") this.artwork.update(this.patternIndex, this.draftsKey(), this.patternFileStem());
+  }
+
   renderFabric(st) {
     const f = st.fabric;
     const width = $("#f-width");
@@ -1741,7 +1751,7 @@ export class PageView {
     $("#f-directional").checked = f.directional;
     const fab = this.page.derived && this.page.derived.fabric;
     const faces = $("#fabric-faces");
-    this.rebuild(faces, JSON.stringify([f.perFace, f.side1Metres, f.problem]), () => {
+    this.rebuild(faces, JSON.stringify([f.perFace, f.side1Metres, f.problem, this.page.modules.some((m) => ((m.faces || this.page.faces).decor || []).length)]), () => {
       if (!fab) return el("p", { text: "Add a piece to see how much fabric it needs." });
       if (fab.ok === false) return el("p", { class: "note warn", text: `${fab.problem} The metres and the cutting layout show once every piece fits the fabric.` });
       if (fab.none) return el("p", { text: fab.notes[0] });
@@ -1755,7 +1765,7 @@ export class PageView {
           el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
         el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${widthsText(f.perFace, f.widthCm)} wide fabric${f.directional ? ", side 1 laid one way" : ""}.`),
         f.totalPriceGBP != null ? el("p", { class: "hint fabric-price", text: `About £${f.totalPriceGBP.toFixed(2)} at ${SITE.fabricShopName}'s prices${f.perFace.some((x) => x.onRequest) ? "; a colour marked on request is out of stock there, so ask first" : ""}.` }) : null,
-        f.madeToOrder ? el("p", { class: "fabric-made" }, el("b", { text: `Made to order: about £${f.madeToOrder.totalGBP}` }), ` with £${f.madeToOrder.patternsGBP} for the patterns and £${f.madeToOrder.makingGBP} for about ${f.madeToOrder.makingHours} hours of making. Demo prices; nothing is bought.`) : null,
+        f.madeToOrder ? el("p", { class: "fabric-made" }, el("b", { text: `Made to order: about £${f.madeToOrder.totalGBP}` }), ` with £${f.madeToOrder.patternsGBP} for the patterns and £${f.madeToOrder.makingGBP} for about ${f.madeToOrder.makingHours} hours of making. ${this.page.modules.some((m) => ((m.faces || this.page.faces).decor || []).length) ? "Embroidery, prints and trims are extra. " : ""}Demo prices; nothing is bought.`) : null,
       ];
     });
     // the totals are said once, in the fabric form's message, when the visitor changes the

@@ -3,7 +3,7 @@
 import { asFace, cloth, clothsIn, fabrics, findColour, requestedColour, wornCloth } from "./swatches.js";
 import { clothFor, hangNote, coloursOf, recommend, gap, lab, SAME, paletteById, roleOf, asOneWith } from "./stylist.js";
 import { suitability as clothSuits, constructionWord } from "./cloth.js";
-export { fabrics } from "./swatches.js";
+export { fabrics, everyFabric } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { draftModule } from "./garments/index.js";
 import { joinSideFacts, claimLine } from "./join-facts.js";

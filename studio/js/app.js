@@ -174,6 +174,12 @@ export function fabricById(id) {
   return FABRIC_OPTIONS.find((f) => f.id === id) || null;
 }
 
+/** What a fabric already has all over it (catalog.js pattern), as decoration.js says it: ready, so nobody stitches or prints it. */
+export function fabricDecor(face) {
+  const x = face && face.fabric && fabricColour(face.fabric, face.colour);
+  return x && x.c.pattern ? [{ ...x.c.pattern, place: "all-over", ready: true }] : [];
+}
+
 /** {f, c}: a fabric and one of its colours, or null. */
 function fabricColour(fabricId, colourId) {
   const f = fabricById(fabricId);
@@ -3488,6 +3494,11 @@ export class StudioPage {
     const l = fab && fab.layouts && fab.layouts[layoutIndex];
     return l ? layoutToSVG({ drafts: l.idx.map((i) => this.derived.drafts[i]) }, l.est) : "";
   }
+  /** The decoration a piece shows: what its fabric came with, then its own. neutral: drawn in a stand-in fabric. */
+  decorOn(m, neutral = false) {
+    const f = m.faces || this.faces, all = [...(neutral ? [] : fabricDecor(f[m.faceOut || "side1"])), ...(f.decor || [])];
+    return all.length ? all : null;
+  }
   /**
    * Drafts as the 3D preview wants them: the worn ones, each with its uid, its faces and which face
    * is out. The stage diffs by uid (BUILD C1), and a marketplace design's decoration and fullness
@@ -3501,7 +3512,7 @@ export class StudioPage {
     if (modules) { const r = this.compute({ modules }); d = r.ok ? r.derived : null; }
     if (!d) return [];
     // (madeIn: a marketplace design's maker's cloth, so the cloth model draws it as designed in that cloth and moves it in another; cloth.js)
-    return d.worn.map((i) => { const mk = this.makerOf(mods[i]); return { ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1", decor: ((mods[i].faces || this.faces).decor) || null, hang: this.hangOf(mods[i], d.drafts[i]), madeIn: mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null }; });
+    return d.worn.map((i) => { const mk = this.makerOf(mods[i]); return { ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1", decor: this.decorOn(mods[i], !!faces), hang: this.hangOf(mods[i], d.drafts[i]), madeIn: mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null }; });
   }
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }

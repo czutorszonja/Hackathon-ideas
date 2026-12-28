@@ -168,6 +168,19 @@ main:focus { outline: none; }
 .ws-panel .make-part > h3{ font: var(--fw-sub) var(--fs-sub)/1.3 var(--font); margin: 0 0 6px; }
 .ws-panel #cloth-more { margin-top: 24px; }
 .ws-panel .pattern-view { max-height: 60svh; }
+/* the embroidery and prints on the flat pieces, and the two ways to have them made */
+.artwork-view { display: flex; align-items: flex-end; gap: 14px; overflow-x: auto; margin: 12px 0; padding: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-card); scrollbar-width: thin; }
+.artwork-view[aria-busy="true"]:empty { min-height: 200px; }
+.artwork-view[hidden] { display: none; }
+.artwork-view figure { flex: none; margin: 0; }
+.artwork-view canvas { display: block; width: auto; height: calc(var(--h, 1) * 230px); }
+.artwork-view figcaption { margin-top: 6px; font-size: .78rem; line-height: 1.3; color: var(--ink-2); text-align: center; }
+.artwork-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.artwork-way { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-card); }
+.artwork-way h4 { margin: 0; font: var(--fw-sub) 1rem/1.3 var(--font); }
+.artwork-way p { margin: 0; font-size: var(--fs-small); }
+.artwork-way .artwork-price { margin-top: auto; }
+.artwork-way .btn { align-self: flex-start; min-height: 44px; }
 
 /* ---------------------------------------------------------------------------
    How it works

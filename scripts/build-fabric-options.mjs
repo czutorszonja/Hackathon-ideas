@@ -48,7 +48,7 @@ export function fabricOptions(fabrics) {
     weightGsm: f.weightGsm,
     stretch: !!f.stretch,
     goodFor: [...(f.goodFor || [])],
-    colours: f.colours.map((c) => ({ id: c.id, name: c.name, hex: c.hex.toLowerCase(), family: c.family, stockMetres: c.stockMetres, inStock: c.stockMetres > 0 })),
+    colours: f.colours.map((c) => ({ id: c.id, name: c.name, hex: c.hex.toLowerCase(), family: c.family, stockMetres: c.stockMetres, inStock: c.stockMetres > 0, ...(c.pattern ? { pattern: c.pattern } : {}) })),
   }));
 }
 
@@ -72,6 +72,8 @@ export function render(options, cutting) {
     "// with inStock false can still be asked for (on request). fibre, drape (crisp | medium | fluid),",
     "// weightGsm, stretch and goodFor are the shop's own words on how the cloth behaves, for the",
     "// stylist's fabric advice (js/stylist.js); family is the shop's colour family of each colour.",
+    "// pattern: the embroidery or print the cloth already has all over it (decoration.js words), which the",
+    "// mannequin draws and nobody has to stitch.",
     "export const FABRIC_OPTIONS = Object.freeze([",
     ...lines,
     "]);",

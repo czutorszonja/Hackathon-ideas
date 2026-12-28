@@ -154,7 +154,11 @@ export function coloursIn(text) {
   return one.map(({ end, ...c }) => (c.words === c.name ? { name: c.name, ...(c.hex ? { hex: c.hex } : {}) } : c));
 }
 
+// a fabric that comes embroidered or printed (catalog.js pattern): "embroidered silk", "the printed viscose", "a floral fabric".
+// Only when the words say it is the fabric: "add embroidery" is sewn on (decor-words.js).
 const FABRIC_WORDS = [
+  [/\bembroidered (?:\w+ )?(?:silk|satin)\b|\bsilk (?:\w+ )?(?:that (?:is|comes) |already )*embroidered\b/, ["embroidered-silk"]], [/\bembroidered (?:\w+ )?(?:wool(?: crepe)?|crepe)\b/, ["embroidered-crepe"]], [/\bembroidered (?:\w+ )?(?:fabrics?|cloths?|materials?)\b|\bfabrics? (?:\w+ )?(?:that (?:is|are|comes?) |already )+embroidered\b/, ["embroidered-crepe", "embroidered-silk"]],
+  [/\b(?:printed|patterned) (?:\w+ )?(?:viscose|fabrics?|cloths?|materials?|cottons?|silk)\b|\bfabrics? (?:\w+ )?(?:that (?:is|are|comes?) |already )+(?:printed|patterned)\b/, ["printed-viscose"]],
   [/\b(velvet|velour)\b/, ["cotton-velvet"]], [/\b(stretch(y)? denim)\b/, ["stretch-denim"]], [/\b(denim|jean)\b/, ["rigid-denim", "stretch-denim"]],
   [/\bchambray\b/, ["cotton-chambray"]], [/\b(drill|canvas|chino)\b/, ["cotton-drill"]], [/\btwill\b/, ["ember-twill", "cotton-drill"]], [/\bsateen\b/, ["caramel-cotton"]], [/\bpoplin\b/, ["cotton-poplin"]], [/\bcotton\b/, ["cotton-poplin", "cotton-drill", "cotton-chambray"]],
   [/\b(silk|silky|crepe de chine)\b/, ["silk-crepe-de-chine"]], [/\b(wool|woollen|woolen|crepe)\b/, ["wool-crepe", "oxblood-crepe"]], [/\b(viscose|rayon|challis)\b/, ["viscose-challis"]],
@@ -181,7 +185,8 @@ const sayList = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs
 const SUITS = { bodice: ["cotton-poplin", "silk-crepe-de-chine", "ponte-roma", "viscose-challis", "wool-crepe", "cotton-chambray"], low: ["wool-crepe", "ponte-roma", "cotton-drill", "ember-twill", "viscose-challis", "oxblood-crepe", "cotton-velvet"] };
 export function pickCloth(colour, fabric, now = null, base = null, kind = null) {
   const wornIn = cloth(now);
-  const among = fabric ? fabrics.filter((f) => fabric.ids.includes(f.fabric)) : OUTER;
+  // an embroidered or printed fabric is worn when its name is said, never picked for its colour alone
+  const among = fabric ? everyFabric.filter((f) => fabric.ids.includes(f.fabric)) : OUTER;
   const order = SUITS[kind === "bodice" || kind === "sleeve" ? "bodice" : "low"];
   const place = (f) => { const i = order.indexOf(f.fabric); return i < 0 ? 20 + (f.fabric === "nylon-ripstop" ? 5 : 0) : i; };
   // the shop's first cloth of a colour name is the truest one; among equals, the one that suits the garment
@@ -196,7 +201,7 @@ export function pickCloth(colour, fabric, now = null, base = null, kind = null) 
   // "sage satin": the shop has no satin in any colour, so the colour decides
   if (!pick && fabric && fabric.missing) pick = named.find((f) => f.stock && OUTER.includes(f));
   if (!pick && fabric && !colour) pick = USUAL[fabric.word] ? cloth(USUAL[fabric.word]) : wornIn && among.find((f) => f.stock && f.label === wornIn.label);
-  const others = fabric && !colour && !fabric.missing && fabrics.filter((f) => f.stock && f.fabric === fabric.ids[0]);
+  const others = fabric && !colour && !fabric.missing && everyFabric.filter((f) => f.stock && f.fabric === fabric.ids[0]);
   if (!pick && like) { pick = nearestCloth(like, among, fabric && !colour ? null : undefined); close = Boolean(colour); }
   if (!pick) pick = among.find((f) => f.stock) || among[0];
   if (!pick) return null;
