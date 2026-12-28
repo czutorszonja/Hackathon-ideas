@@ -41,7 +41,11 @@
 .buy-row .stock { flex: none; }
 .card-more .cuts { border-top: 0; margin: 0 0 12px; padding: 0; }
 #agent-app { --ns-bg: #fffdf7; --ns-fg: #281e19; --ns-accent: #4d3b31; --ns-border: #dfcfb9; --ns-panelbg: #fffdf7; --ns-msgbg: #f3e8d7; --ns-muted: #654e41; }
-#agent-app .ns-consent { background: #f6e7dc; }
+/* as in the Studio: answers are white cards on a darker paper, the visitor's own words are wine */
+#agent-app .ns-msgs { padding: 16px; gap: 14px; background: #ecdabd; }
+#agent-app .ns-msg.bot:not(.ns-consent) { padding: 12px 16px 13px; border-radius: 2px; background: #fffefa; box-shadow: 0 1px 3px #4f281e33; }
+#agent-app .ns-msg.user { padding: 11px 16px 12px; border-radius: 2px; background: var(--wine); color: #fff9ec; box-shadow: 0 1px 3px #4f281e33; }
+#agent-app .ns-consent { background: #fffdf7; border: 1px solid var(--wine); }
 /* the chat is the Studio's: a wine Send, square corners */
 #agent-app :is(.ns-chat, #ns-input, #ns-send, #ns-newchat, .ns-widget, .ns-w-choice, .ns-w-btn, .ns-consent) { border-radius: 0; }
 #agent-app #ns-send { background: var(--wine); border-color: var(--wine); color: #fff9ee; }

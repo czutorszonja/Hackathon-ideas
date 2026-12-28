@@ -78,7 +78,8 @@ Ready to paste, field by field: [DEVPOST-FORM.md](DEVPOST-FORM.md).
 
 ## 5. The video: what goes in the two minutes
 
-One story, not a list of features: **my size and my wish, what goes with it, its pattern, its fabric, its leftovers.**
+One story, not a list of features: **my size and my wish, what goes with it, its pattern, its
+fabric, its leftovers, and who sews it.**
 Each part shows one thing the judges look for. This is only the picture: the founder says why it matters, in their
 own words, which are kept on their computer and not in this public project.
 
@@ -91,9 +92,10 @@ own words, which are kept on their computer and not in this public project.
 | 0:48 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
 | 0:55 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
 | 1:06 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
-| 1:16 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
-| 1:30 | The marketplace: one design with its designer and prices, then the other designers | Who it is for: independent designers |
-| 1:49 | The finished outfit | The last line, held still |
+| 1:15 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
+| 1:28 | The marketplace: one design with its designer and prices, then the other designers | Who it is for: independent designers |
+| 1:38 | "Who can sew this near Manchester?", the map with the closest and the best match, "Book the best match", **Yes, book it**, then their profile | A third agent, for real life: a local seamstress, booked only after your yes. Sewing gets paid too |
+| 1:50 | The finished outfit | The last line, held still |
 
 - **One sentence each, no clicking:** every chat is saved with its design, so you can come back and carry on; it also
   works with no AI key.

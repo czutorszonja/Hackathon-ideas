@@ -42,6 +42,19 @@ test("a town in, the closest and the best match out, and nothing leaves the brow
   assert.deepEqual(await leads(page), [["Closest to you", "Ruth Calder"], ["Best match for the style", "Vex Marlowe"]]);
   assert.match(await page.textContent("#sm-first"), /Doesn’t sew latex/);
   assert.ok(await page.locator("#sm-map .tape").count(), "a tape measure runs to the closest");
+  // the map says what is going on: who is near and how far, where the circle ends, and that the best match sews by post
+  await page.waitForSelector("#sm-map .towns text");
+  const map = await page.evaluate(() => { const m = document.getElementById("sm-map"), all = (s) => [...m.querySelectorAll(s)].map((e) => e.textContent); return { names: all(".pin-name"), far: all(".pin-far"), photos: m.querySelectorAll(".pin image").length, tags: all(".pin-tag text"), rings: all(".ring-word"), arrow: m.querySelectorAll(".post-tip").length, key: m.querySelector(".sm-key").textContent, towns: all(".towns text"), said: m.querySelector("svg").getAttribute("aria-label") }; });
+  assert.ok(map.names.includes("Ruth") && map.names.includes("Vex") && map.names.length >= 3, map.names.join());
+  assert.equal(map.photos, map.names.length, "each person has a photograph of their work");
+  assert.ok(map.far.every((f) => /mile/.test(f)) && map.rings.includes("40 miles"), map.far.concat(map.rings).join());
+  assert.deepEqual([map.tags, map.arrow], [["Closest", "Best match"], 1]);
+  assert.match(map.key, /Inside the circle you can visit.*Outside it, they sew by post/);
+  assert.match(map.said, /The closest is Ruth Calder.*Vex Marlowe.*by post/);
+  assert.ok(map.towns.length >= 3, "real towns for bearings");
+  await page.locator("#sm-map .pin", { hasText: "Ruth" }).locator(".pin-name").click();
+  assert.equal(await page.textContent("#sm-name"), "Ruth Calder", "a photograph on the map opens the profile");
+  await page.locator("#sm-profile .mk-close").click();
   await page.fill("#sm-near", "Zzqqxx");
   await page.locator("#sm-find [type=submit]").click();
   await page.waitForFunction(() => /don’t know/.test(document.getElementById("sm-said").textContent));

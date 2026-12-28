@@ -59,7 +59,7 @@ export function drawMap(box, { place, near, match, miles, far, lookOf, open }) {
   if (away) {
     const s = { who: match, size: 25, kind: "match", ...spot(place, match.person, OUTER + 40) }, x = Math.min(W - 44, Math.max(44, s.x)), y = Math.min(H - 76, Math.max(52, s.y));
     const side = Math.abs(s.x - CX) > 60 ? Math.sign(s.x - CX) : 1, corner = { ...s, x: side * (x - CX) > 170 ? x : CX + side * 196, y: Math.abs(y - CY) > 176 ? y : CY + (y >= CY ? 1 : -1) * 196 };
-    const a = Math.atan2(corner.y - CY, corner.x - CX), from = OUTER * 0.62, to = Math.hypot(corner.x - CX, corner.y - CY) - corner.size - 9, at = (r) => `${CX + r * Math.cos(a)} ${CY + r * Math.sin(a)}`;
+    const a = Math.atan2(corner.y - CY, corner.x - CX), from = OUTER * 0.62, to = Math.hypot(corner.x - CX, corner.y - CY) - corner.size - (Math.sin(a) > 0.2 ? 44 : 10), at = (r) => `${CX + r * Math.cos(a)} ${CY + r * Math.sin(a)}`;
     svg.append(draw("path", { d: `M${at(from)}L${at(to)}`, class: "post" }), draw("path", { d: "M-9 -5.5L0 0L-9 5.5", class: "post-tip", transform: `translate(${at(to)}) rotate(${(a * 180) / Math.PI})` }));
     spots.push(corner);
   }
@@ -95,7 +95,8 @@ export function drawMap(box, { place, near, match, miles, far, lookOf, open }) {
     let n = 0;
     for (const t of list) {
       const s = spot(place, t, ringAt(t.miles)), wide = t.name.length * 6.3 + 12, left = s.x > CX, b = [left ? s.x - wide : s.x - 5, s.y - 9, left ? s.x + 5 : s.x + wide, s.y + 9];
-      if (n >= 9 || t.name.length > 16 || taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+      const cross = [[b[0], b[1]], [b[0], b[3]], [b[2], b[1]], [b[2], b[3]]].some(([x, y]) => Math.hypot(x - CX, y - CY) > OUTER - 3);
+      if (n >= 9 || t.name.length > 16 || cross || taken.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
       towns.append(draw("circle", { cx: s.x, cy: s.y, r: 2.6 }), draw("text", { x: s.x + (left ? -7 : 7), y: s.y + 4, "text-anchor": left ? "end" : "start" }, t.name));
       taken.push(b);
       n++;

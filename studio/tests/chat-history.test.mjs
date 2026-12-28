@@ -207,6 +207,15 @@ test("a chat and its design outlive a visit to the marketplace and a reload; His
   assert.deepEqual(await worn(page), first);
   await say(page, "Make it shorter");
   assert.equal((await users(page)).length, 2, "the chat goes on");
+  // the founder, 28 Dec: "the chat and the information in the chat blends in too much to the chat box"
+  const layers = await page.evaluate(() => {
+    const rgb = (e, k) => getComputedStyle(e)[k].match(/[\d.]+/g).slice(0, 3).map(Number), light = (c) => { const [r, g, b] = c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const against = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }, one = (s) => document.querySelector(`#ns-msgs ${s}`);
+    const under = rgb(document.getElementById("ns-msgs"), "backgroundColor"), bot = one(".ns-msg.bot:not(.ns-consent, .ns-private-note)"), me = one(".ns-msg.user");
+    return { answer: against(rgb(bot, "backgroundColor"), under), mine: against(rgb(me, "backgroundColor"), under), answerWords: against(rgb(bot, "color"), rgb(bot, "backgroundColor")), myWords: against(rgb(me, "color"), rgb(me, "backgroundColor")) };
+  });
+  assert.ok(layers.answer > 1.3 && layers.mine > 5, `answers and messages stand apart from the box behind them: ${JSON.stringify(layers)}`);
+  assert.ok(layers.answerWords > 7 && layers.myWords > 7, `and are easy to read: ${JSON.stringify(layers)}`);
   // a new chat: an empty mannequin of the same size
   await page.click('.studio-tabs a[data-studio-tab="history"]');
   await page.click("#history-new");

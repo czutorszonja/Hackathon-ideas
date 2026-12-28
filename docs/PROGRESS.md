@@ -60,7 +60,18 @@ best match for the style or fabric, who may live further away but in the same co
   `book_fitting` (`js/fitting-room.js`, the same rules as the page). Booking is the studio's first action that asks
   the visitor before it runs, in the studio's own dialog. Without an AI key the same agent runs: `js/seamstress-words.js`
   reads "who can sew this near Leeds" and "book Ruth on Wednesday". A fourth robot, the fitter, joined the workshop.
+- **The map says what is going on** (founder: "a little more designed visually, just to make it obvious").
+  `js/seamstress-map.js`: a photograph of each person's work, real towns for bearings, coloured circles with
+  their miles, the tape measure to the closest, and an arrow out of the circle to a best match who sews by post.
+- **A tech pack** for the seamstress (`js/tech-pack.js`): style sheet, materials, measurements, how to sew it and the
+  pattern pieces, in one PDF. It comes with the pattern licence and is free only in this demo.
 - A visitor can add a profile of their own; it stays in that browser.
+
+### D29. The chat stands out from its box
+
+Founder, 28 December: "the chat and the information in the chat blends in too much to the chat box". The talk lies
+on a darker paper, answers are white cards, the visitor's own words are wine, and the pop-up has a wine top edge.
+The Remnant Room's chat has the same look. `chat-history.test.mjs` holds the contrast.
 
 ### D27. The film follows the founder's words
 
@@ -70,7 +81,7 @@ minutes, and answer what this competition looks for, not only tell a fashion sto
 - **The words are private.** They are in a text file on the founder's computer; `scripts/demo/words.mjs`
   reads it (`--words <file>`), prints each line with its step, and says when a line is too long for its
   step. `steps.mjs` says only what each step does and what it shows.
-- **Ten steps, new journey:** Home, the agents, one wish (size, shape, velvet, embroidery), the best matches
+- **Eleven steps since the seamstress scene (28 Dec, 1:58 in all).** The journey: Home, the agents, one wish (size, shape, velvet, embroidery), the best matches
   with the agents' panel open, the sewing pattern, the second website, the bag, the leftovers, the
   marketplace, the finished outfit. Short captions in the site's top bar name the agentic part of a step.
 - Long waits are now shortened, and marked on the picture, in takes without an AI key as well.
