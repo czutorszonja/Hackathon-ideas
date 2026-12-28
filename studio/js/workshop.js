@@ -550,8 +550,15 @@ export function drawScene(ctx, d, f) {
 
 // ---------- the panel in Ask ----------
 
-/** Where each robot stands when the home page hangs its name under it. */
-export const STAND = Object.freeze({ stylist: SPOTS.stylist.idle[0], cutter: SPOTS.cutter.idle[0], shop: SPOTS.shop.idle[0] });
+/**
+ * The whole workshop in a space `width` CSS px wide, for the home page on a phone: how big one of its pixels is,
+ * and how many fit across. A pixel is a whole number of the screen's own (`dpr` of them to a CSS px), so the
+ * drawing stays sharp, unless that would leave the workshop much narrower than the space: then it fills it.
+ */
+export function roomFit(width, dpr = 1) {
+  const d = dpr > 0 ? dpr : 1, sharp = Math.floor((width * d) / W) / d, scale = sharp * W >= width * 0.75 ? sharp : width / W;
+  return { scale, wide: Math.max(W, Math.ceil(width / scale - 1e-6)) };
+}
 
 /**
  * What stands around the workshop when the picture is wider or taller than its 192 x 88: the pattern

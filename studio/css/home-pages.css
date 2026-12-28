@@ -35,7 +35,7 @@
 /* ---- Meet the makers: the workshop is the page ---- */
 #home .spread-makers { display: flex; flex-direction: column; background: #f5dfbd; color: #2e202a; }
 #home .room-view { order: 2; overflow: hidden; }
-#home #room { display: block; image-rendering: pixelated; max-width: none; transition: transform 0.9s cubic-bezier(0.4, 0.1, 0.2, 1); }
+#home #room { display: block; image-rendering: pixelated; max-width: none; }
 #home .makers-words { order: 1; padding: 2.4em 1.4em 1.5em; }
 #home .spread-makers h2 { font-size: 3.3em; }
 #home .makers-words p { max-width: 22em; margin: 0.8em 0 1.1em; font-size: 1.1em; }
@@ -118,7 +118,6 @@
 
   #home .spread-makers { display: block; }
   #home .room-view { position: absolute; inset: 0; }
-  #home #room { transition: none; }
   #home .makers-words { position: absolute; z-index: 1; left: 3.4em; top: 2.4em; padding: 0; display: grid; grid-template-columns: auto auto; align-items: center; justify-items: start; gap: 0 2em; }
   #home .spread-makers h2 { grid-column: 1 / -1; font-size: 6em; }
   #home .makers-words p { font-size: 1.5em; margin: 0.6em 0; max-width: 14em; }

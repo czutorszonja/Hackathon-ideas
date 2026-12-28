@@ -38,6 +38,15 @@ test("site actions put the right robot to the right job", () => {
   assert.equal(robotForAgent({ agent: "remnant_room_assistant", network: "remnant_room" }), "shop");
 });
 
+test("on a phone the home page shows the whole workshop, all three robots, from edge to edge", () => {
+  for (const [width, dpr] of [[320, 2], [360, 2], [360, 3], [375, 2], [390, 3], [412, 2.625], [430, 3], [390, 1], [600, 2], [768, 2], [999, 1]]) {
+    const { scale, wide } = W.roomFit(width, dpr), left = -Math.floor((wide - W.W) * 0.55), at = `${width} px at ${dpr}x`; // left: as paper-doll.js layout() places it
+    assert.ok(wide * scale >= width - 0.01, `${at}: the picture reaches both edges`);
+    assert.ok((W.W - left) * scale <= width + 0.01, `${at}: the workshop's right side is in view (${(W.W - left) * scale})`);
+    assert.ok(left <= 0 && W.W * scale >= width * 0.75, `${at}: the workshop fills the picture`);
+  }
+});
+
 test("every action the two sites' agents may call has a job in the picture", () => {
   const names = new Set();
   for (const f of ["site-actions.js", "../fabric-shop/site-actions.js", "../fabric-shop/bridge/bridge-actions.js"]) {

@@ -1,6 +1,6 @@
 // Home only. These paper fittings are local illustrations, separate from a saved Create look.
 // The original film still owns frame timing, lazy loading, focus and visibility.
-import { Director, STAND, W, drawAround, drawScene } from "./workshop.js";
+import { Director, W, drawAround, drawScene, roomFit } from "./workshop.js";
 import { pageByPage } from "./page-by-page.js";
 const home = document.getElementById("home");
 const $ = (s, r = home) => r.querySelector(s),
@@ -330,7 +330,8 @@ function setupMakers() {
     fullPage = matchMedia("(min-width: 1000px)"),
     around = document.createElement("canvas");
   // On a full page the picture is the page: one grid pixel is a whole number of screen pixels, and
-  // the workshop's surroundings grow to the edges. On a phone the picture follows whoever is at work.
+  // the workshop's surroundings grow to the edges. On a phone the whole workshop fits the width of the
+  // screen, all three robots in it (founder's note, 28 Dec: it was cut off).
   let view = { left: 0, top: 0, wide: W, high: 88 },
     scale = 1;
   function layout() {
@@ -339,9 +340,9 @@ function setupMakers() {
       w = box.clientWidth,
       h = full ? page.clientHeight : 0;
     if (!w) return;
-    if (full) scale = Math.max(3, Math.floor(Math.min(h / 128, w / 236)));
-    else scale = w >= 800 ? Math.floor(w / 200) : Math.max(3, Math.round(w / 98));
-    const wide = full ? Math.ceil(w / scale) : Math.max(212, Math.ceil(w / scale)),
+    const whole = roomFit(w, devicePixelRatio);
+    scale = full ? Math.max(3, Math.floor(Math.min(h / 128, w / 236))) : whole.scale;
+    const wide = full ? Math.ceil(w / scale) : whole.wide,
       high = full ? Math.ceil(h / scale) : 98;
     // the stylist's side has the clothes rail, the shop's side its rolls of cloth
     view = { left: -Math.floor((wide - W) * 0.55), top: (full ? 93 : 88) - high, wide, high };
@@ -363,11 +364,8 @@ function setupMakers() {
     ctx.translate(-view.left, -view.top);
     drawScene(ctx, game, frame);
   }
-  /** On a phone, bring the maker at work into the picture. */
-  function follow(who) {
-    const seen = pane.parentElement.clientWidth / scale,
-      x = Math.min(Math.max(STAND[who] - view.left - seen / 2, 0), Math.max(0, view.wide - seen));
-    pane.style.transform = fullPage.matches ? "" : "translateX(" + -Math.round(x) * scale + "px)";
+  /** Mark the maker at work in the list. */
+  function light(who) {
     for (const b of $$("[data-agent]")) b.classList.toggle("at-work", b.dataset.agent === who);
   }
   const toggle = $("#playroom"),
@@ -397,7 +395,7 @@ function setupMakers() {
     if (game.robots[action]) game.ring(who, action, line);
     else game.beat({ who, act: action, line });
     $(".task").textContent = line;
-    follow(who);
+    light(who);
   }
   function stepRoom() {
     clock += 160;
@@ -420,12 +418,8 @@ function setupMakers() {
   let curr = 0;
   setJob(0);
   game.tick(480);
-  const fit = () => {
-    layout();
-    follow(sample[curr][0]);
-  };
-  fit();
-  if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(page);
+  layout();
+  if (typeof ResizeObserver === "function") new ResizeObserver(layout).observe(page);
   toggle.addEventListener("click", () => {
     freeze = !freeze;
     roomState();
