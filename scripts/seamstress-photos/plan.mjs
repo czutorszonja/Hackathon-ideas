@@ -43,7 +43,7 @@ const P = {
   giulia: [white, "cool", ["solitude_interior@.57", "r", -10, "locket plinth pillar"],
     ["solitude_interior@.11 f 8 locket plinth pillar", "solitude_interior@.36 f -12 leaf atlas meridian", "solitude_interior@.85 f 14 noir atlas tide"],
     ["catwalk f 0 locket=midnight opera=midnight", "piazza_bologni@.22 f -10 leaf=camel tram", "paper:#efe9df f 12 noir=ivory absinthe=ivory"]],
-  hana: [linen, "deep", ["photo_studio_loft_hall@.33", "r", -14, "locket opera"],
+  hana: [linen, "rich", ["photo_studio_loft_hall@.332", "r", -14, "locket opera"],
     ["photo_studio_loft_hall@.17 h 172 locket opera", "photo_studio_loft_hall@.3 b 10 noir eclipse", "photo_studio_loft_hall@.62 h -10 vow absinthe=emerald"],
     ["catwalk f 0 noir sonnet opera=silk", "stage:#7c1020 f 10 overture=emerald souffle=emerald opera=emerald", "paper:#e8bfa4 f -12 vow=garnet eclipse=garnet"]],
   harriet: [linen, "cool", ["cayley_interior@.47", "r", -10, "hibiscus buoy sirocco=teal"],

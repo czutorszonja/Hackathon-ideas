@@ -92,7 +92,7 @@ Where things live on this site:
 - **UK postcode districts:** https://github.com/Gibbs/uk-postcodes, CC0 1.0. Changed: the first halves only, with rounded positions.
 - **Rooms behind the photographs:** Poly Haven panoramas (https://polyhaven.com/hdris), CC0 1.0. Each is named in
   `scripts/seamstress-photos/plan.mjs`. The clothes and the dress stands are the studio's own renders.
-- **The lettering of the name labels:** 13 fonts under the SIL Open Font License 1.1, listed with their authors in
+- **The lettering of the name labels:** 17 fonts under the SIL Open Font License 1.1, listed with their authors in
   `fonts/OFL-labels.txt`.
 
 ## What was not taken

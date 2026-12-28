@@ -69,9 +69,8 @@ test("everyone has a whole profile, with lettering and colours that can be read"
     assert.ok(existsSync(new URL(`fonts/label-${v.face}.woff2`, STUDIO)), `${at}: the lettering's font`);
     assert.ok(contrast(v.paper, v.ink) >= 7 && contrast(v.paper, v.accent) >= 4.5, `${at}: words can be read on the paper`);
     looks.add([v.face, v.paper, v.accent].join());
-    // a person speaking: their years as the rest of the site gives them, what they do full time and on SZUGAR
-    const own = new RegExp(`\\b${p.years} years\\b`);
-    assert.match(v.story, own, `${at}: the story gives the same years as the facts`);
+    // a person speaking: what they do full time and on SZUGAR
+    for (const [, n] of v.story.matchAll(/\b(\d+) years\b/g)) assert.equal(+n, p.years, `${at}: the story gives the same years as the line above it`);
     assert.match(`${v.story} ${v.now}`, /\bI\b|\bI’m\b|\bI’ve\b/, `${at}: in the first person`);
     assert.match(v.now, /SZUGAR/, `${at}: and how SZUGAR fits in`);
     assert.doesNotMatch(`${v.story} ${v.now} ${v.other.join(" ")}`, /\{|cloth\b|out of laziness/, at);
@@ -84,6 +83,11 @@ test("everyone has a whole profile, with lettering and colours that can be read"
     for (const id of [...p.sews]) assert.ok(FABRICS[id], id);
   }
   assert.equal(looks.size, 35, "no two profiles look the same");
+  const all = Object.values(PROFILES);
+  for (const key of ["note", "review", "from"]) assert.equal(new Set(all.map((v) => v[key])).size, 35, `everyone has a ${key} of their own`);
+  // the fabric in a caption is the one in the photograph: "vow absinthe=emerald" in the plan, "in emerald cotton velvet" in the profile
+  assert.equal(PROFILES.hana.sewn[2].inFabric, "in emerald cotton velvet");
+  for (const v of all) for (const s of v.sewn) assert.ok(/^in [a-z]/.test(s.inFabric) && !/cloth\b/.test(s.inFabric), s.inFabric);
 });
 
 test("the profiles' photographs are there, and small", () => {

@@ -32,7 +32,7 @@ async function open(width, height, hash = "#seamstresses") {
   return { context, page, asked, errors };
 }
 const look = async (page, near, want = "") => { if (want) await page.selectOption("#sm-for", want); await page.fill("#sm-near", near); await page.locator("#sm-find [type=submit]").click(); await page.waitForSelector("#sm-found:not([hidden]) article"); };
-const leads = (page) => page.evaluate(() => [...document.querySelectorAll("#sm-found article")].map((a) => [a.querySelector(".sm-tag").textContent, a.querySelector(".sm-label").textContent]));
+const leads = (page) => page.evaluate(() => [...document.querySelectorAll("#sm-found article")].map((a) => [a.querySelector(".sm-tag").textContent, a.querySelector(".sm-name").textContent]));
 
 test("a town in, the closest and the best match out, and nothing leaves the browser", { skip, timeout: 60000 }, async () => {
   const { context, page, asked, errors } = await open(1440, 900);
@@ -59,14 +59,17 @@ test("a profile is the person's own page: their colours, lettering, room, story,
     await page.locator("#sm-grid article", { hasText: name }).locator(".sm-open").click();
     const p = await page.evaluate(() => {
       const d = document.getElementById("sm-profile"), css = getComputedStyle(d);
-      return { open: d.open, paper: css.backgroundColor, face: getComputedStyle(d.querySelector("#sm-name span")).fontFamily, cover: d.querySelector("#sm-cover img").getAttribute("src"), story: d.querySelector("#sm-story").textContent, heads: [...d.querySelectorAll("h3")].map((h) => h.textContent), sewn: d.querySelectorAll("#sm-work figure").length, other: d.querySelectorAll("#sm-other figure").length, sheets: d.querySelectorAll(".mk-image").length, facts: d.querySelector("#sm-facts").textContent };
+      return { open: d.open, paper: css.backgroundColor, face: getComputedStyle(d.querySelector("#sm-name")).fontFamily, town: d.querySelector("#sm-town").textContent, note: d.querySelector(".sm-note").textContent, review: d.querySelector("#sm-review").textContent, captions: [...d.querySelectorAll("#sm-work figcaption")].map((c) => c.textContent), cover: d.querySelector("#sm-cover img").getAttribute("src"), story: d.querySelector("#sm-story").textContent, heads: [...d.querySelectorAll("h3")].map((h) => h.textContent), sewn: d.querySelectorAll("#sm-work figure").length, other: d.querySelectorAll("#sm-other figure").length, sheets: d.querySelectorAll(".mk-image").length, facts: d.querySelector("#sm-where").textContent };
     });
     assert.ok(p.open);
     assert.equal(p.cover, PROFILES[id].cover);
-    assert.equal(p.story, PROFILES[id].story + PROFILES[id].now);
-    assert.ok(p.heads.includes("Sewn for SZUGAR") && p.heads.some((h) => /’s other work, outside SZUGAR$/.test(h)), p.heads.join());
+    assert.equal(p.story, `${PROFILES[id].story} ${PROFILES[id].now}`);
+    assert.ok(p.town.length > 2 && p.note === PROFILES[id].note, `${name}: where they are, and a line on the photograph of their room`);
+    assert.equal(p.review, `“${PROFILES[id].review}”${PROFILES[id].from}`, "what somebody they sewed for says");
+    assert.deepEqual(p.captions, PROFILES[id].sewn.map((s) => `${s.title} ${s.inFabric}`), "each picture says what it is and its fabric");
+    assert.ok(p.heads.includes("Sewn for SZUGAR") && p.heads.includes("My other work"), p.heads.join());
     assert.deepEqual([p.sewn, p.other, p.sheets], [3, 3, 0], `${name}: three and three, and no marketplace picture`);
-    assert.match(p.facts, /Sewing for\d+ years/);
+    assert.match(p.facts, /^\d+ years sewing · \d+ pieces sewn here/);
     seen.add(p.paper + p.face);
     await page.locator("#sm-profile .mk-close").click();
   }

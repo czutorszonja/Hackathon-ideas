@@ -1,42 +1,43 @@
 // Each seamstress's own profile, the way they set it up: their colours, the lettering of their label, how they stick their
-// pictures in, their story and what they sewn outside SZUGAR. Everyone and everything here is made up for the demo.
+// pictures in, their story and what they sew outside SZUGAR. Everyone and everything here is made up for the demo.
 // The pictures are media/seamstresses/<id>.webp (their room) and <id>-work.webp (three they sewed for SZUGAR, three of their
 // other work); scripts/seamstress-photos/plan.mjs says what is in them, and `sewn` below names the same designs in the same order.
 import { SEAMSTRESSES } from "./seamstresses.js";
 import { pieces } from "./collective-data.js";
+import { fabricRecord } from "./cloth.js";
 
 /** The lettering of the labels: the font (css/seamstresses.css) and how much bigger it needs to be to read as large as the others. */
-export const FACES = Object.freeze({ pinyon: 1.42, cormorant: 1.22, bebas: 1.22, abril: 1, alfa: 0.88, mono: 0.86, righteous: 1, josefin: 1.04, limelight: 0.98, unifraktur: 1.2, sacramento: 1.5, rye: 0.92, syne: 0.92 });
+export const FACES = Object.freeze({ pinyon: 1.42, cormorant: 1.22, bebas: 1.22, abril: 1, alfa: 0.88, mono: 0.86, righteous: 1, josefin: 1.04, limelight: 0.98, unifraktur: 1.2, sacramento: 1.5, rye: 0.92, syne: 0.92, shrikhand: 1, archivo: 0.86, cinzel: 0.92, yeseva: 1.02 });
 /** How the pictures are stuck in. */
 export const FRAMES = Object.freeze(["tape", "film", "print", "polaroid", "pins", "plain"]);
 
 // id: [lettering, paper, ink, accent, frames, on SZUGAR for, story ({years} = from seamstresses.js), what they do now, three pictures in the room, three captions]
 const rows = {
-  hana: ["cormorant", "#e9efe6", "#1c2a22", "#7c1530", "print", "2 years",
-    "My name is Hana, and I’ve been making evening gowns for {years} years. I trained as a corset maker, so I build a dress from the inside out: the boning first, the beads last.",
-    "At the moment I sew full time for a gown studio in Hackney. In the evenings I freelance on SZUGAR.", ["locket opera", "noir eclipse", "vow absinthe"], ["Black silk and velvet, a London show", "A concert singer’s gown", "Garnet velvet, for a magazine"]],
+  hana: ["abril", "#edeee6", "#26302a", "#1f4a38", "tape", "2 years",
+    "I started in a theatre wardrobe, sewing hooks and eyes for six years.",
+    "Now I make evening wear full time for my own clients in Hackney. On the side I’ve sewn for SZUGAR for two years.", ["locket opera", "noir eclipse", "vow absinthe=cotton-velvet/emerald"], ["Black silk gown, spring show", "Chorus gown, for an opera", "Velvet two-piece, magazine shoot"]],
   marta: ["syne", "#e6eef8", "#16202e", "#1d4fbf", "tape", "18 months",
     "I’m Marta. {years} years ago I started by taking tracksuits apart to see how they were made. Now I make them. Zips, taped seams and stretch are what I do all day.",
     "Four days a week I cut samples for a sportswear brand. The fifth day is for SZUGAR and my own dancers.", ["slipstream halo", "apex cherry gantry", "beacon boro"], ["A red shell suit for a street dancer", "All in ice, a student show", "Pink tennis set, a studio shoot"]],
   ada: ["pinyon", "#fbf5ee", "#3b2b26", "#93344f", "plain", "14 months",
     "Hello, I’m Ada. I’ve sewn wedding dresses for {years} years, first in Lyon and now in London. Lace, silk and hand embroidery. A sleeve like the one above takes me a week.",
     "I have my own bridal studio, one bride at a time. On the side I sew bridal pieces for SZUGAR.", ["aisle heirloom wake", "pas-de-deux curtain", "clover aria wake"], ["A town hall wedding, then Venice", "My own bridal collection", "A bridesmaid in rose silk"]],
-  vex: ["unifraktur", "#17131a", "#f5eaf2", "#ff73b4", "film", "2 years",
-    "Vex. {years} years of latex, vinyl, boning and tartan. I started with stage clothes for friends in bands, because nobody else would touch them.",
-    "Full time I run a small latex workshop in Camden. On SZUGAR I take the pieces other people turn down.", ["axis checkmate", "remnant riot", "slipstream glacier checkmate"], ["Tour clothes for a punk band", "My own label, after dark", "Red tartan, a magazine cover"]],
+  vex: ["unifraktur", "#211d22", "#f2e9ec", "#f2647a", "film", "2 years",
+    "I made my first corset for a band I was in. The band is gone, the corset is not.",
+    "I run a small latex studio full time, and I do SZUGAR jobs at night, when the glue is drying.", ["axis checkmate", "remnant riot", "slipstream glacier checkmate"], ["Stage outfit, second album", "Club night, all vinyl", "Red mini, zine cover"]],
   joan: ["abril", "#fbf0d5", "#33261a", "#7a3b12", "print", "3 years",
     "I’m Joan. I’ve been a seamstress for {years} years, most of them doing alterations on Tooting High Street. Waistbands, hems, jackets. I’ve seen every way a pair of trousers can go wrong.",
     "I’m half retired now, so three days a week are for SZUGAR and for people who come back.", ["leaf tram", "margin plinth", "leaf ledger"], ["A pearl trouser suit, a second wedding", "A choir leader’s suit", "A market-day skirt"]],
-  priya: ["cormorant", "#fbeeec", "#3a2326", "#9c2f4c", "polaroid", "2 years",
+  priya: ["yeseva", "#f8eeec", "#3a2629", "#96415b", "polaroid", "2 years",
     "My name is Priya. I grew up under my mother’s cutting table, and I’ve sewn for a living for {years} years. Silk, draping and embroidery, for weddings mostly.",
-    "I run a workshop of four in Leicester. SZUGAR is my own time: I pick the pieces I’d like to wear.", ["noir sonnet eclipse", "clover souffle curtain", "vow lagoon sirocco"], ["Coral, for a cousin’s wedding", "Midnight velvet, a Leicester show", "Teal and daisies, a garden party"]],
+    "I run a workshop of four in Leicester. SZUGAR is my own time: I pick the pieces I’d like to wear.", ["noir sonnet eclipse=silk-crepe-de-chine/black", "clover souffle curtain", "vow lagoon sirocco"], ["Coral, for a cousin’s wedding", "Midnight velvet, a Leicester show", "Teal and daisies, a garden party"]],
   ruth: ["abril", "#f5ecdd", "#2b2420", "#7a2a1c", "pins", "2 years",
-    "I’m Ruth. I’ve been a tailor for {years} years. I learned in a Leeds suit factory before it closed, and I still press every seam the way they taught me.",
-    "I sew full time from my front room. Mornings are my own customers, afternoons are SZUGAR.", ["margin atlas meridian", "leaf quill plinth", "overture tram"], ["A camel suit, a Leeds show", "An oxblood suit, made to last", "Concert black for a string quartet"]],
-  imogen: ["pinyon", "#f6ecd2", "#33260f", "#7b2430", "plain", "16 months",
+    "I trained in tailoring in Leeds and cut jackets for nine years for a men’s tailor.",
+    "Now I work for myself: mornings on suits, afternoons on whatever is interesting. SZUGAR has been interesting for two years.", ["margin atlas meridian", "leaf quill plinth", "overture tram"], ["A camel suit, a Leeds show", "An oxblood suit, made to last", "Concert black for a string quartet"]],
+  imogen: ["cinzel", "#eee6ce", "#33270f", "#674812", "plain", "16 months",
     "I’m Imogen, a costume maker. For {years} years I’ve sewn period clothes for theatre and film: frogging, court sleeves, skirts that need three people to lift.",
     "I work full time in a theatre wardrobe in York. On SZUGAR I get to make the same things for someone to wear home.", ["overture gilt opera", "vow sarabande eclipse", "overture vesper curtain"], ["Film costume, a winter scene", "Lady Macbeth, on stage in York", "A court dress for an opera"]],
-  dele: ["bebas", "#f3ede4", "#211a16", "#a8321a", "tape", "18 months",
+  dele: ["archivo", "#eee4da", "#261d17", "#9c4022", "tape", "18 months",
     "Dele, Manchester. {years} years of streetwear. I got into sewing because I couldn’t find cargos that fitted, so every pair I make starts with the pockets.",
     "By day I make samples for two local labels. Nights and weekends I’m on SZUGAR.", ["beacon yard", "axis glacier halo", "remnant gantry"], ["Ecru cargos for a local label", "Festival clothes, plum and pink", "A red set for a music video"]],
   wen: ["josefin", "#f1f2f1", "#22272a", "#335c6b", "plain", "20 months",
@@ -45,10 +46,10 @@ const rows = {
   sana: ["pinyon", "#fbf2ec", "#33251f", "#8a2f4a", "print", "2 years",
     "My name is Sana. For {years} years I’ve sewn for weddings, often the whole family at once. I bead by hand, and I have never delivered a dress late.",
     "I run a bridal shop with my sister in Birmingham. From October to March I take SZUGAR orders.", ["aisle wake", "vow absinthe", "locket heirloom opera"], ["A mehndi night, in emerald", "All white, a bridal show", "A maid of honour, in rose"]],
-  tom: ["bebas", "#eef1f1", "#1b2529", "#1f5f86", "tape", "1 year",
+  tom: ["abril", "#e6e9e2", "#1f2a2f", "#2c5270", "tape", "1 year",
     "I’m Tomasz, Tom is fine. I made sails for six years before I made clothes, {years} years of sewing in all. Strong seams, light fabrics, nothing that flaps.",
     "I make outdoor kit full time in Nottingham. I take one SZUGAR piece a week.", ["apex yard", "beacon flarepath halo", "apex cherry match"], ["A top for a sailing club", "Kit for a climbing group", "Workwear in navy and mustard"]],
-  bea: ["righteous", "#fbecd2", "#2c211b", "#a43a12", "polaroid", "15 months",
+  bea: ["shrikhand", "#f1e1c4", "#2d2118", "#8e3b20", "polaroid", "15 months",
     "Bea, from Sheffield. {years} years, nearly all of it denim. I fade it, patch it and flare it. I buy old jeans by the kilo and nothing goes in the bin.",
     "I run a repair and remake shop full time. SZUGAR jeans are my Thursday.", ["remnant jukebox", "ripple boro", "daisy encore"], ["Orange flares, a studio shoot", "Patchwork, from eleven old pairs", "My sister’s birthday outfit"]],
   nell: ["rye", "#f8efdd", "#2f261b", "#a03c17", "pins", "2 years",
@@ -66,7 +67,7 @@ const rows = {
   oscar: ["alfa", "#eef4e6", "#212a1c", "#2f5f86", "polaroid", "8 months",
     "Oscar, Exeter. {years} years in. I started by making my own surf shorts, then everybody’s surf shorts. Simple clothes, clean insides, out of the door on Friday.",
     "I sew for a surf school in summer. In winter I’m on SZUGAR nearly full time.", ["ferry orchard", "beacon buoy match", "hibiscus citron sirocco"], ["For a surf school on the coast", "Tennis whites", "A blouse for a boat trip"]],
-  leah: ["abril", "#f6ecee", "#2e2126", "#8c2340", "plain", "2 years",
+  leah: ["limelight", "#ebe6ee", "#2a2030", "#4b2a68", "plain", "2 years",
     "My name is Leah. For {years} years I’ve made evening and ballroom dresses for every size and shape, because I was tired of hearing that the shop had nothing left.",
     "I have a fitting studio in Newcastle, full time. SZUGAR sends me the velvet, and I’m glad of it.", ["noir opera", "vow eclipse", "locket encore"], ["A ballroom final, in rose silk", "Midnight velvet, a show for all sizes", "A sixtieth birthday by the quay"]],
   isla: ["alfa", "#fbebe2", "#2c211e", "#8a3b22", "print", "2 years",
@@ -83,7 +84,7 @@ const rows = {
     "I’m full time in a theatre wardrobe in Dublin. SZUGAR is Mondays and Tuesdays.", ["locket absinthe", "ripple atlas tide", "noir vesper absinthe"], ["A Christmas ball by the docks", "The lead in a Dublin play", "A camel suit for the races"]],
   clem: ["cormorant", "#f2f1ef", "#1d1c1b", "#4a4744", "film", "2 years",
     "Je m’appelle Clémence. {years} years in Paris ateliers, the last nine as head of the dress workroom. Give me a photograph and three measurements, and I’ll tell you what is wrong with the drawing.",
-    "I now work for two couture houses, by the season. Between the shows I sew for SZUGAR.", ["noir eclipse", "fold souffle opera", "noir wake"], ["The last look of a winter show", "Black silk, for a magazine", "An orange dress for a premiere"]],
+    "I now work for two couture houses, by the season. Between the shows I sew for SZUGAR.", ["noir eclipse=silk-crepe-de-chine/black", "fold souffle opera=silk-crepe-de-chine/black", "noir wake"], ["The last look of a winter show", "Black silk, for a magazine", "An orange dress for a premiere"]],
   jonas: ["mono", "#1b1f22", "#eceae3", "#9fd3ea", "film", "1 year",
     "Jonas, Berlin. {years} years. I used to build stage sets, and I sew the same way: load first, looks second. Straps, taped seams, eight pockets.",
     "Full time I make bags and shells for bike couriers. SZUGAR is where I get to use fabric that drapes.", ["axis glacier gantry", "apex yard", "axis riot"], ["A red shell for a courier", "Tour clothes for a band", "Graphite, my own label"]],
@@ -107,7 +108,7 @@ const rows = {
     "The workshop is full time, for brides across Karnataka. I keep the SZUGAR pieces for myself.", ["aisle sonnet wake", "clover lagoon curtain", "vow souffle opera"], ["The bride’s sister, in teal", "Cherry red, a Bengaluru show", "A naming day, in rust"]],
   farhan: ["josefin", "#fbf1e0", "#2b2219", "#14553b", "print", "2 years",
     "I’m Farhan. For {years} years I’ve made clothes for big evenings: weddings, premieres, one very nervous best man. Beading by hand, and a lining that suits the occasion.",
-    "I dress film dancers full time in Mumbai. SZUGAR orders I do myself, start to finish.", ["vow absinthe", "overture encore", "locket sonnet eclipse"], ["An engagement party, in emerald", "A dance number, for a film", "Midnight velvet, a Mumbai show"]],
+    "I dress film dancers full time in Mumbai. SZUGAR orders I do myself, start to finish.", ["vow absinthe", "overture encore", "locket sonnet eclipse=silk-crepe-de-chine/black"], ["An engagement party, in emerald", "A dance number, for a film", "Midnight velvet, a Mumbai show"]],
   zola: ["alfa", "#fdf2cf", "#2b2211", "#a8321c", "tape", "11 months",
     "Zola, Johannesburg. {years} years of colour. I grew up next to a fabric market, and black was never on the table.",
     "I sew for a choir, two dance crews and my own stall, so that’s full time. SZUGAR is my Sunday.", ["beacon amarena", "daisy jukebox", "beacon citron boro"], ["Gold, for a gospel choir", "Caramel, first day at work", "Pink flares, a magazine"]],
@@ -116,17 +117,65 @@ const rows = {
     "Full time I make samples for a sports label. SZUGAR is two evenings a week.", ["slipstream curtain", "fold vault tide", "apex match"], ["A red rain set, a studio shoot", "White on white, a Singapore show", "A party by the harbour"]],
   harriet: ["righteous", "#e9f3f4", "#1c2a2d", "#a5401b", "polaroid", "10 months",
     "I’m Harriet. {years} years of swimwear, linen and anything you can wear with sand on it. The studio is ten steps from the beach.",
-    "I run a small swim label full time. In our winter I sew for SZUGAR.", ["hibiscus buoy sirocco", "ferry sirocco", "ferry citron match"], ["Kit for a swim club", "A guest at a beach wedding", "Ivory and teal, a summer shoot"]],
+    "I run a small swim label full time. In our winter I sew for SZUGAR.", ["hibiscus buoy sirocco=viscose-challis/teal", "ferry sirocco", "ferry citron match"], ["Kit for a swim club", "A guest at a beach wedding", "Ivory and teal, a summer shoot"]],
+};
+
+// id: [the line on the photograph of their room, what somebody they sewed for says, who that is]
+const notes = {
+  hana: ["My studio. Green walls, one good window.", "It closed first time, and I danced until two.", "Amy, Dalston"],
+  marta: ["Blue walls, yellow sofa, loud music.", "Four pockets, and it survived a festival.", "Kwame, Peckham"],
+  ada: ["The roses are silk. The dress took a month.", "My mother cried, and she never cries.", "Josephine, Leyton"],
+  vex: ["Bring sunglasses. The neon stays on.", "The loudest thing I own. It fits like a glove.", "Robin, Camden"],
+  joan: ["My sister does the flowers. I do the rest.", "She saw the problem before I took my coat off.", "Grace, Balham"],
+  priya: ["The pink sofa is for whoever comes with you.", "Everyone asked who made it, so I keep her number ready.", "Meera, Leicester"],
+  ruth: ["My flat above a bakery. It smells of bread until ten.", "The first trousers that have ever fitted my back.", "Colin, Headingley"],
+  imogen: ["My landlady chose the wallpaper. I agree with her.", "I felt like a duchess on the number ten bus.", "Frances, York"],
+  dele: ["Behind the red curtain is the fitting room.", "Eight pockets. I counted.", "Jermaine, Salford"],
+  wen: ["The quiet room. Phones stay in the hall.", "It looks like nothing on the hanger. Then you put it on.", "Alice, Liverpool"],
+  sana: ["Fresh flowers every Monday, wedding or not.", "Ready four days early, in May.", "Zainab, Birmingham"],
+  tom: ["My half of a shared workshop. The other half builds boats.", "It rained for two days, and I stayed dry.", "Hannah, Matlock"],
+  bea: ["The shop, the stove, and the pile I’m working on.", "She saved the jeans I was about to throw away.", "Luca, Sheffield"],
+  nell: ["The wool shop downstairs. We share the big table.", "Mended so well that I can’t find the hole.", "Martha, Bedminster"],
+  cerys: ["The dance hall, before anybody arrives.", "Three turns, and nothing moved that shouldn’t.", "Elin, Cardiff"],
+  ivo: ["Blue walls, white sofa. I iron in the next room.", "I sat down in them for nine hours. Still sharp.", "Daniel, Hove"],
+  freya: ["The kitchen. The table is mine until four.", "People stop me to look at the roses.", "Ingrid, Cromer"],
+  oscar: ["My garden. The best light in Exeter is outside.", "Ordered on Monday, worn on Saturday, wet by Sunday.", "Beth, Topsham"],
+  leah: ["The fitting room. The mirror is kind, and so am I.", "Size 24, and nobody talked about hiding anything.", "Denise, Gateshead"],
+  isla: ["The old front doors. Come up the stairs and shout.", "At last, shoulders that are mine.", "Fraser, Glasgow"],
+  kit: ["Nearly empty, so I can see the shape.", "At the exhibition, people looked at my sleeves.", "Morag, Leith"],
+  orla: ["The view from my table. Yes, I do get work done.", "Full skirt, full dance floor, no regrets.", "Niamh, Lisburn"],
+  sinead: ["My mother’s sitting room. She checks every hem.", "The hem was perfect. She did swear.", "Aoife, Rathmines"],
+  clem: ["Second floor, no lift. The sofa came up in four pieces.", "One fitting, eleven pins, the best dress I own.", "Camille, Paris"],
+  jonas: ["An old yard behind the station. Wear a jumper.", "I came off my bike. The jacket is fine.", "Nils, Berlin"],
+  dora: ["The plants came with the flat. I came later.", "My grandmother checked the stitches, and she nodded.", "Eszter, Budapest"],
+  giulia: ["The arches behind my studio, at seven in the morning.", "The inside is better made than the outside of my other skirts.", "Chiara, Milan"],
+  renee: ["These windows are why I pay this rent.", "I sang two sets and never touched the zip.", "Nia, Harlem"],
+  maya: ["The glass room, up in the hills. Drive slowly.", "Sand, wind, an ocean. The dress stayed put.", "Alma, Santa Monica"],
+  theo: ["My uncle built the attic. I filled it.", "Minus eighteen, and I was warm at the bus stop.", "Simone, Toronto"],
+  lakshmi: ["Early morning, before the nine of us arrive.", "My sister wants the same one, in every colour.", "Divya, Mysuru"],
+  farhan: ["The café under my workshop. Fittings come with chai.", "I was the best man, and somebody thought I was the groom.", "Arjun, Mumbai"],
+  zola: ["Where we have lunch, and where I sew after lunch.", "The whole choir wants one now.", "Thandi, Soweto"],
+  mei: ["White walls, one mirror, strong air conditioning.", "Thirty-three degrees, and I forgot I was wearing it.", "Shermaine, Singapore"],
+  harriet: ["Ten steps to the water. I have counted.", "Sand everywhere, except in the seams.", "Tilly, Manly"],
 };
 
 const and = (list) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
 const nameOf = (id) => pieces.find((p) => p.id === id).name;
+/** "garnet cotton velvet": the fabric a piece was photographed in, as The Remnant Room names it. */
+function fabricWords(ref) {
+  const [id, colour] = ref.split("/"), rec = fabricRecord(id), name = rec.name.toLowerCase(), said = rec.colours.find((c) => c.id === colour).name.toLowerCase();
+  return (name.includes(said) ? name : `${said} ${name}`).replace(" oz", "\u00a0oz");
+}
+/** One outfit from "locket opera" or "vow absinthe=cotton-velvet/emerald": its designs, its title, and the fabric of its last piece. */
+function sewnOf(look) {
+  const parts = look.split(" ").map((x) => x.split("=")), ids = parts.map(([id]) => id), [last, other] = parts.at(-1), fabric = other || pieces.find((p) => p.id === last).fabric;
+  return Object.freeze({ ids: Object.freeze(ids), title: and(ids.map((id, i) => (i ? nameOf(id)[0].toLowerCase() + nameOf(id).slice(1) : nameOf(id)))), fabric, inFabric: `in ${fabricWords(fabric)}` });
+}
 export const PROFILES = Object.freeze(Object.fromEntries(SEAMSTRESSES.map(({ id, years }) => {
-  const [face, paper, ink, accent, frame, since, story, now, sewn, other] = rows[id];
+  const [face, paper, ink, accent, frame, since, story, now, sewn, other] = rows[id], [note, review, from] = notes[id];
   return [id, Object.freeze({
-    face, paper, ink, accent, frame, since, dark: parseInt(paper.slice(1, 3), 16) < 90, story: story.replace("{years}", years), now,
-    cover: `media/seamstresses/${id}.webp`, sheet: `media/seamstresses/${id}-work.webp`,
-    sewn: Object.freeze(sewn.map((look) => { const ids = look.split(" "); return Object.freeze({ ids: Object.freeze(ids), title: and(ids.map(nameOf)) }); })), other: Object.freeze(other),
+    face, paper, ink, accent, frame, since, dark: parseInt(paper.slice(1, 3), 16) < 90, story: story.replace("{years}", years), now, note, review, from,
+    cover: `media/seamstresses/${id}.webp`, sheet: `media/seamstresses/${id}-work.webp`, sewn: Object.freeze(sewn.map(sewnOf)), other: Object.freeze(other),
   })];
 })));
 export const profileOf = (id) => PROFILES[id] || null;

@@ -219,7 +219,7 @@ Lumina Studio's fashion-production guide has no licence, so it was read for idea
 Lookbook guide is SZUGAR's own text. Full credits, commits, changes and licence texts:
 `studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`. The fonts, DM Sans, DM Serif Display
 and Caveat (`@fontsource` packages), are under the SIL Open Font License; each licence file is
-beside the fonts in the site's `fonts/` folder, and so is the list of the 13 fonts that letter the seamstresses' names
+beside the fonts in the site's `fonts/` folder, and so is the list of the 17 fonts that letter the seamstresses' names
 (`studio/fonts/OFL-labels.txt`); Three.js is MIT. The Fashionpedia annotation licence is still to be confirmed
 against the project's own page
 (see `studio/skills/ATTRIBUTION.md`).

@@ -341,7 +341,7 @@
         <div id="sm-grid"></div>
         <button type="button" id="sm-all">Show everyone</button>
         <div class="sm-foot">
-          <p>The seamstresses, their work and their ratings are made up for this demo, like the designers. The distances are real, worked out in your browser. Nobody is contacted and nothing is paid.</p>
+          <p>The seamstresses, their work, ratings and reviews are made up for this demo, like the designers. The distances are real, worked out in your browser. Nobody is contacted and nothing is paid.</p>
           <button type="button" id="sm-join">Join as a seamstress</button>
         </div>
       </div>
@@ -925,20 +925,19 @@
     <button type="button" class="mk-close" aria-label="Close profile">×</button>
     <div id="sm-cover"></div>
     <div class="sm-page">
-      <header>
-        <h2 id="sm-name" class="sm-label"></h2>
-        <p id="sm-where"></p>
-        <button type="button" id="sm-jump" class="sm-go"></button>
-      </header>
+      <header class="sm-label"><h2 id="sm-name"></h2><p id="sm-town"></p></header>
       <div class="sm-main">
-        <p id="sm-says"></p>
-        <div id="sm-story"></div>
+        <p id="sm-where"></p>
+        <p id="sm-story"></p>
+        <button type="button" id="sm-jump" class="sm-go"></button>
         <section class="sm-album"><h3>Sewn for SZUGAR</h3><div id="sm-work" class="sm-pics"></div><p id="sm-also"></p></section>
-        <section class="sm-album"><h3 id="sm-other-h"></h3><div id="sm-other" class="sm-pics"></div></section>
+        <section class="sm-album"><h3>My other work</h3><div id="sm-other" class="sm-pics"></div></section>
+        <blockquote id="sm-review"><p></p><footer></footer></blockquote>
       </div>
       <aside>
-        <dl id="sm-facts"></dl>
+        <p id="sm-says" class="sm-quote"></p>
         <div id="sm-ratings"></div>
+        <p id="sm-good"></p>
         <div id="sm-paid"></div>
         <form id="sm-book" novalidate>
           <fieldset id="sm-times"><legend></legend><div></div></fieldset>
@@ -946,6 +945,7 @@
           <button type="submit" class="sm-go"></button>
         </form>
         <p id="sm-msg" role="status"></p>
+        <div id="sm-tech"><button type="button">Download the tech pack</button><p>It comes with the pattern licence. Free only in this demo.</p></div>
       </aside>
     </div>
   </dialog>
