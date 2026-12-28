@@ -14,6 +14,7 @@ import { SIZE_MARKS } from "./size-marks.js";
 import { shownSize, isShaped, sizeOption, CHART } from "./shown-size.js";
 import { leftoversOf } from "./ordered-leftovers.js";
 import { cutPictures, many } from "./small-makes.js";
+import { uploadImage } from "./small-photo.js";
 
 const $ = id => document.getElementById(id);
 const node = (tag, cls, text) => {
@@ -662,23 +663,6 @@ $("mk-remove").addEventListener("click",()=>{
   refresh();
 });
 
-// Save a small re-encoded image. The browser discards file names and camera metadata.
-// No body scan or reference image is ever picked from the workspace automatically.
-async function uploadImage(file) {
-  if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size>8000000) throw Error("Choose a JPEG, PNG or WebP under 8 MB.");
-  const bitmap=await createImageBitmap(file);
-  try {
-    const canvas=node("canvas");
-    const ratio=Math.min(1,720/Math.max(bitmap.width,bitmap.height));
-    canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
-    canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
-    const ctx=canvas.getContext("2d");
-    ctx.fillStyle="#f5e9d9";
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    return canvas.toDataURL("image/jpeg",.86);
-  } finally { bitmap.close(); }
-}
 const form=$("mk-upload"), fields=form.elements;
 function payout() { $("mk-cut").textContent="Your 80% share · "+money(Math.round((fields.price.valueAsNumber || 0)*100*royalty)); }
 fields.price.addEventListener("input",payout);

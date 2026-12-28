@@ -185,7 +185,8 @@
 #mk-msg:empty,#mk-form-msg:empty { display:none; }
 #mk-stock,#mk-share,#mk-create .mk-caption { font-size:.87rem; color:var(--ink-2); }
 .mk-dialog label { display:grid; gap:.28rem; font-weight:600; }
-.mk-dialog label :is(input,textarea,select) { width:100%; min-width:0; font-weight:400; }
+.mk-dialog label :is(input,textarea,select) { width:100%; min-width:0; }
+:is(#market,.mk-dialog) label :is(input,textarea,select) { font-weight:400; }
 .mk-choose { gap:.7rem; margin:-.5rem 0; }
 #mk-swatch { border:1px solid #9b7c60; width:36px; height:36px; flex:none; transform:rotate(-4deg); }
 #mk-fabric { min-width:0; flex:1; }

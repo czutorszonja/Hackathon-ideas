@@ -1,0 +1,162 @@
+/* The seamstress network: the search on the cutting table, a map with a tape measure to the closest, the two suggestions, then the rest. */
+:root[data-current-view="seamstresses"] {
+  --ground:#fff8ed; --ink:#2d2018; --ink-2:#584232; --ink-3:#654c3b; --line:#d8c5ae;
+  --line-strong:#926b52; --surface-2:#fffdf6; --wine:#682232; --ring:#702431; color-scheme:light;
+}
+#seamstresses { width:100%; color:var(--ink); background:#fff8ed; padding:0 0 6rem; }
+#seamstresses :where(p) { margin:0; }
+.sm-shell { max-width:1490px; width:90%; margin-inline:auto; padding-top:clamp(20px,2.6vw,44px); }
+#seamstresses :is(button,input,select) { font:inherit; color:inherit; border-radius:0; }
+#seamstresses :is(button,input,select) { min-height:44px; border:1px solid var(--line-strong); background:transparent; padding:.57rem .95rem; max-width:100%; }
+#seamstresses button { font-weight:600; cursor:pointer; }
+#seamstresses :is(input,select) { background:#fffdf7; font-size:1rem; }
+#seamstresses button.mk-fill { background:var(--wine); color:#fff9ec; border-color:var(--wine); padding-inline:1.5rem; }
+#seamstresses button.mk-fill:hover { background:#46131c; }
+#seamstresses :is(button,input,select):focus-visible { outline:3px solid var(--wine); outline-offset:3px; }
+
+#sm-find { background:linear-gradient(90deg,#f4e8d6 0 46%,#f4e8d600 82%), #ecd7bf url("../media/paper/cuttingtable.webp") 80% 47% / cover; padding:1.4rem 2rem .8rem; box-shadow:0 2px 5px #4f210f1a; }
+#sm-find h1 { font:400 clamp(2.5rem,4.6vw,4.6rem)/1 pattern,Georgia,serif; letter-spacing:-.04em; color:#542128; margin:0 0 1.1rem; }
+#sm-find h1 label { display:inline-block; cursor:text; font:inherit; letter-spacing:inherit; color:inherit; margin:0; }
+.sm-field { display:flex; align-items:center; }
+.sm-field > * { min-height:52px !important; }
+#sm-near { flex:3; min-width:0; padding-left:1.1rem; }
+#sm-for { flex:3; min-width:0; border-left:0 !important; text-overflow:ellipsis; }
+#seamstresses button#sm-ask { display:inline-flex; align-items:center; gap:.55em; margin-left:1rem; padding-inline:1.26rem; background:var(--ink); border-color:var(--ink); color:var(--on-ink); }
+#sm-ask::before { content:""; flex:none; width:1.35em; height:1.35em; background:currentColor; mask:url("../media/paper/robot.svg") center/contain no-repeat; }
+#seamstresses button#sm-ask:hover { background:#61242c; border-color:#61242c; }
+#sm-find .sm-how { margin:.85rem 0 0; max-width:62ch; font-size:1rem; line-height:1.45; }
+#sm-find .sm-examples { display:flex; flex-wrap:wrap; align-items:center; gap:0 1rem; margin:.18rem 0 0; font-size:.88rem; color:#542b1d; }
+#sm-find .sm-examples button { border:0; padding:.2rem 0; min-height:38px; text-decoration:underline; text-underline-offset:.24em; font-weight:500; }
+
+#sm-booked { margin-top:1.4rem; }
+#sm-booked p { margin:0; padding:.55rem 1rem; background:#f7e6d7; border-left:4px solid var(--wine); max-width:none; }
+#sm-booked button, #sm-said button, .sm-remove { border:0 !important; padding:.2rem 0 !important; min-height:36px !important; text-decoration:underline; text-underline-offset:.24em; color:var(--wine); }
+#sm-said { margin:1.5rem 0 0; font-size:1.06rem; max-width:none; color:var(--ink-2); }
+#sm-said:empty { display:none; }
+
+#sm-found { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,4fr); gap:0 clamp(18px,2.4vw,40px); align-items:stretch; margin-top:1rem; }
+#sm-found[data-cards="1"] { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+#sm-found.is-far { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#sm-found[hidden], #sm-match[hidden] { display:none; }
+#sm-map { margin:0; background:#f6ecdc; display:grid; align-items:center; }
+#sm-map[hidden] { display:none; }
+#sm-map svg { display:block; width:100%; height:100%; max-height:40rem; }
+#sm-map .ring { fill:none; stroke:#b69c81; stroke-width:1.4; stroke-dasharray:6 6; }
+#sm-map .ring-word { font:500 12px var(--font); fill:#74563f; text-anchor:middle; paint-order:stroke; stroke:#f6ecdc; stroke-width:5px; }
+#sm-map .tape-strip { transform-origin:0 0; }
+#sm-map .tape rect { fill:#f0bd45; stroke:#5a3a14; stroke-width:1.2; }
+#sm-map .tape path { stroke:#4a2e10; stroke-width:1.1; }
+#sm-map .pin { cursor:pointer; }
+#sm-map .pin circle { fill:#fffaf1; stroke:var(--wine); stroke-width:2.4; }
+#sm-map .pin.is-first circle { fill:var(--wine); stroke:#fffaf1; }
+#sm-map .pin text { font:600 15px var(--font); fill:var(--ink); paint-order:stroke; stroke:#f6ecdc; stroke-width:5px; }
+#sm-map .pin.is-first text { font-size:18px; fill:var(--wine); }
+#sm-map .pin .pin-far, #sm-map .pin.is-first .pin-far { font-size:12.5px; font-weight:500; fill:var(--ink-2); }
+#sm-map .you { fill:var(--ink); }
+#sm-map .you-word { font:600 14px var(--font); fill:#fff9ec; text-anchor:middle; }
+
+.sm-photos { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:6px; }
+.sm-photos > :first-child { grid-row:1 / 3; }
+.sm-lead .sm-photos > * { height:100%; aspect-ratio:auto; min-height:0; }
+.sm-lead .sm-photos { aspect-ratio:3 / 2; }
+.sm-photos.is-one { grid-template-columns:1fr; }
+.sm-photos > img { width:100%; height:100%; aspect-ratio:1; object-fit:cover; display:block; }
+.sm-lead { display:grid; gap:.35rem; align-content:start; justify-items:start; }
+.sm-lead .sm-photos { width:100%; margin-bottom:.7rem; }
+#seamstresses .mk-pen { font:600 clamp(1.5rem,1.9vw,1.9rem)/1 hand,cursive; color:#932d24; }
+.sm-lead h2 { font:400 clamp(2.1rem,3vw,3.1rem)/1 pattern,Georgia,serif; letter-spacing:-.045em; margin:0; }
+.sm-where { color:var(--wine); font-weight:600; }
+.sm-rate { display:inline-flex; align-items:baseline; gap:.5em; color:var(--ink-2); font-size:.95rem; }
+.sm-rate b { color:var(--ink); font-size:1.06rem; }
+.sm-rate b::before { content:"★ "; color:#b5782a; }
+.sm-suits { line-height:1.45; }
+.sm-price, .sm-next { color:var(--ink-2); font-size:.96rem; }
+.sm-price b { color:var(--wine); font-size:1.3rem; font-weight:600; }
+.sm-lead > button { margin-top:.6rem; }
+
+.sm-more { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.4rem 1.5rem; margin:2.8rem 0 1.1rem; padding-top:1.6rem; border-top:1px solid #835841; }
+#sm-sort { display:inline-flex; }
+#sm-sort[hidden] { display:none; }
+#sm-sort button { min-height:40px; padding:.2rem .9rem; font-weight:500; font-size:.9rem; border-color:#b69c81; }
+#sm-sort button + button { border-left:0; }
+#sm-sort button[aria-pressed=true] { background:var(--wine); color:#fff9ec; }
+#sm-more-h { font:400 clamp(1.9rem,2.9vw,3rem)/1.05 pattern,Georgia,serif; letter-spacing:-.04em; margin:0; }
+#sm-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2.2rem clamp(18px,2.8vw,52px); }
+.sm-card { position:relative; display:grid; align-content:start; gap:.3rem; padding-bottom:1.1rem; border-bottom:1px dashed #af8f6f; }
+.sm-card .sm-photos { grid-template-columns:1fr 1fr; margin-bottom:.8rem; }
+.sm-card .sm-photos > :first-child { grid-row:auto; }
+.sm-card .sm-photos > :only-child { grid-column:1 / -1; aspect-ratio:2; }
+#seamstresses .sm-open { border:0; padding:0; min-height:0; text-align:left; }
+.sm-open::after { content:""; position:absolute; inset:0; }
+.sm-remove { position:relative; z-index:1; justify-self:start; }
+.sm-open strong { display:block; font:400 clamp(1.6rem,2.2vw,2.4rem)/1.1 pattern,Georgia,serif; letter-spacing:-.04em; }
+#seamstresses .sm-open:focus-visible { outline:0; }
+.sm-card:has(.sm-open:focus-visible) { outline:3px solid var(--wine); outline-offset:3px; }
+#sm-all { display:block; margin:1.8rem auto 0; }
+#sm-all[hidden] { display:none; }
+.sm-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem 2rem; margin-top:2.4rem; padding:1.5rem 0; border-top:1px solid #835841; }
+.sm-foot p { max-width:72ch; font-size:.95rem; line-height:1.5; }
+#sm-join { flex:none; }
+@media (hover:hover) { .sm-card:hover strong { color:var(--wine); } }
+
+/* a profile */
+#sm-profile .mk-right { align-content:start; }
+#sm-work { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:1rem 6px; background:#f6ecdc; padding-bottom:1.2rem; }
+#sm-work figure { position:relative; margin:0; }
+#sm-work figure:first-child { grid-column:1 / -1; }
+.sm-like { position:absolute; top:.6rem; left:.5rem; font:600 1.25rem/1 hand,cursive; color:var(--wine); background:#fffdf5; padding:.2rem .6rem .3rem; transform:rotate(-3deg); box-shadow:1px 2px 4px #4f281e25; }
+#sm-work img { display:block; width:100%; }
+#sm-work figcaption { padding:.3rem .8rem 0; font-size:.88rem; color:var(--ink-2); }
+#sm-work figcaption b { color:var(--ink); }
+#sm-ratings { display:grid; gap:.3rem; }
+#sm-ratings div { display:grid; grid-template-columns:4.6rem 1fr 2.2rem; gap:.7rem; align-items:center; }
+#sm-ratings i { height:8px; background:linear-gradient(#b5782a 0 0) 0 / var(--full) 100% no-repeat #eadbc4; }
+#sm-ratings b { text-align:right; }
+#sm-ratings .sm-count, #sm-gets, #sm-sews { font-size:.93rem; color:var(--ink-2); }
+#sm-paid h3 { margin:0 0 .3rem; font-size:1rem; }
+#sm-paid dl { display:grid; grid-template-columns:1fr auto; gap:.25rem 1rem; margin:0; font-size:.95rem; }
+#sm-paid dd { margin:0; text-align:right; font-weight:600; }
+#sm-paid .sm-sum { border-top:1px solid var(--line); padding-top:.3rem; font-weight:600; color:var(--wine); }
+#sm-book { display:grid; gap:.8rem; }
+#sm-book fieldset, .sm-skills { border:0; margin:0; padding:0; min-width:0; }
+#sm-book legend, .sm-skills legend { padding:0; margin-bottom:.45rem; font-weight:600; }
+#sm-times div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.mk-dialog #sm-times label { position:relative; font-weight:500; }
+#sm-times input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+#sm-times span { display:grid; place-items:center; min-height:52px; padding:.3rem .4rem; border:1px solid #a88c71; text-align:center; font-size:.93rem; line-height:1.25; }
+#sm-times input:checked + span { border-color:var(--wine); background:#f7e6d7; color:var(--wine); box-shadow:inset 0 -3px var(--wine); font-weight:600; }
+#sm-times input:focus-visible + span { outline:3px solid var(--wine); outline-offset:2px; }
+#sm-msg { color:var(--wine); font-weight:600; }
+:is(#sm-msg,#sm-form-msg):empty { display:none; }
+
+/* join */
+#sm-new { width:min(94vw,640px); }
+#sm-form { padding:2.5rem 2rem 2rem; display:grid; gap:1rem; }
+.sm-skills label, .sm-tick { display:inline-flex !important; flex-direction:row !important; align-items:center; gap:.5rem !important; min-height:40px; margin-right:1.1rem; font-weight:500 !important; }
+.mk-dialog :is(.sm-skills, .sm-tick) input { width:20px; min-height:20px; height:20px; padding:0; margin:0; accent-color:var(--wine); }
+#sm-form-msg { color:var(--wine); font-weight:600; }
+#sm-form .mk-caption { font-size:.87rem; color:var(--ink-2); }
+
+@media (max-width:1100px) {
+  #sm-found, #sm-found[data-cards="1"] { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.4rem; }
+  #sm-found[data-cards="2"] #sm-map { grid-column:1 / -1; }
+  #sm-map svg { max-height:24rem; }
+}
+@media (max-width:760px) {
+  #sm-find { padding:1rem .9rem .73rem; background-image:linear-gradient(#f4e8d6e6,#f4e8d6e6), url("../media/paper/cuttingtable.webp"); }
+  .sm-field { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .sm-field > * { min-height:46px !important; }
+  .sm-field :is(#sm-near,#sm-for) { grid-column:1 / -1; width:100%; }
+  #sm-for { border-left:1px solid var(--line-strong) !important; }
+  #seamstresses .sm-field button { margin:0; padding-inline:.4rem; font-size:.9rem; justify-content:center; gap:.4em; white-space:nowrap; }
+  #sm-found, #sm-found[data-cards="1"], #sm-found.is-far { grid-template-columns:minmax(0,1fr); gap:1.8rem; }
+  .sm-lead > button { justify-self:stretch; }
+  #sm-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.6rem .9rem; }
+  .sm-card .sm-suits { display:none; }
+  .sm-card .sm-photos { grid-template-columns:1fr; }
+  .sm-card .sm-photos > :nth-child(2) { display:none; }
+  .sm-card .sm-photos > :only-child { aspect-ratio:1; }
+  .sm-card :is(.sm-where,.sm-rate,.sm-price) { font-size:.88rem; }
+  .sm-foot { flex-direction:column; align-items:start; }
+  #sm-form { padding:2.2rem 1.1rem 1.4rem; }
+}

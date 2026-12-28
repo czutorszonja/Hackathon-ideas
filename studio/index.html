@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/fitting.css">
   <link rel="stylesheet" href="css/chat.css">
   <link rel="stylesheet" href="css/market.css">
+  <link rel="stylesheet" href="css/seamstresses.css">
   <link rel="stylesheet" href="css/look.css">
   <link rel="stylesheet" href="css/phone.css">
   <!-- the home view paints from the markup and the router alone; js/views.js imports js/app.js (the Studio) when it is needed -->
@@ -42,6 +43,7 @@
           <li><a href="#home" data-nav="home">Home</a></li>
           <li><a href="#create" data-nav="create">Create</a></li>
           <li><a href="#market" data-nav="market">Marketplace</a></li>
+          <li><a href="#seamstresses" data-nav="seamstresses">Seamstresses</a></li>
           <li><a href="#how" data-nav="how">How it works</a></li>
           <li><a href="ai.html">AI setup</a></li>
         </ul>
@@ -307,6 +309,40 @@
           <a href="#make">Your outfit’s PDF patterns ↗</a>
         </div>
         <aside id="mk-sales" hidden></aside>
+      </div>
+    </div>
+
+    <!-- The seamstress network (js/seamstress-page.js): who can sew it, the closest first -->
+    <div class="view" id="seamstresses" data-view="seamstresses" hidden>
+      <div class="sm-shell">
+        <form id="sm-find" role="search">
+          <h1 id="seamstresses-h" data-view-heading><label for="sm-near">Find a seamstress near you</label></h1>
+          <div class="sm-field">
+            <input type="text" id="sm-near" maxlength="80" placeholder="Your town or postcode" autocomplete="off" enterkeyhint="search">
+            <select id="sm-for" aria-label="What they should be good at"></select>
+            <button type="submit" class="mk-fill">Find a seamstress</button>
+            <button type="button" id="sm-ask" class="ask-btn">Ask the studio</button>
+          </div>
+          <p class="sm-how">You get two names: the closest, who can measure you in person, and the best match, who has sewn this style and fabric before. Your place stays in this browser.</p>
+          <p class="sm-examples"><span>Try</span> <button type="button">Leeds</button> <button type="button">E8</button> <button type="button">Manchester</button> <button type="button">Brooklyn</button> <button type="button">Budapest</button></p>
+        </form>
+        <div id="sm-booked" hidden></div>
+        <p id="sm-said" role="status"></p>
+        <section id="sm-found" aria-labelledby="sm-said" hidden>
+          <figure id="sm-map"></figure>
+          <div id="sm-first"></div>
+          <div id="sm-match"></div>
+        </section>
+        <div class="sm-more">
+          <h2 id="sm-more-h">Seamstresses in the collective</h2>
+          <div id="sm-sort" role="group" aria-label="Order" hidden><button type="button" data-sort="near" aria-pressed="true">Closest first</button><button type="button" data-sort="match" aria-pressed="false">Best match first</button></div>
+        </div>
+        <div id="sm-grid"></div>
+        <button type="button" id="sm-all">Show everyone</button>
+        <div class="sm-foot">
+          <p>The seamstresses, their work and their ratings are made up for this demo, like the designers. The distances are real, worked out in your browser. Nobody is contacted and nothing is paid.</p>
+          <button type="button" id="sm-join">Join as a seamstress</button>
+        </div>
       </div>
     </div>
 
@@ -878,6 +914,49 @@
       <p class="mk-caption">This demo saves your listing and picture in this browser. Buyers here can find it in Ask. Only the listing details needed for matches go to your chosen AI. Measurements, scans and reference photos stay out of the listing.</p>
       <p id="mk-form-msg" role="status"></p>
       <button type="submit" class="mk-fill">Publish to demo marketplace</button>
+    </form>
+  </dialog>
+  <dialog class="mk-dialog" id="sm-profile" aria-labelledby="sm-name">
+    <button type="button" class="mk-close" aria-label="Close profile">×</button>
+    <div class="mk-body">
+      <div id="sm-work"></div>
+      <section class="mk-right">
+        <p id="sm-where"></p>
+        <h2 id="sm-name"></h2>
+        <p id="sm-says"></p>
+        <div id="sm-ratings"></div>
+        <p id="sm-sews"></p>
+        <div id="sm-paid"></div>
+        <form id="sm-book" novalidate>
+          <fieldset id="sm-times"><legend></legend><div></div></fieldset>
+          <p id="sm-gets"></p>
+          <button type="submit" class="mk-fill"></button>
+        </form>
+        <p id="sm-msg" role="status"></p>
+      </section>
+    </div>
+  </dialog>
+  <dialog class="mk-dialog" id="sm-new" aria-labelledby="sm-new-h">
+    <button type="button" class="mk-close" aria-label="Close the form">×</button>
+    <form id="sm-form">
+      <p class="mk-pen">Come and sew with us</p>
+      <h2 id="sm-new-h">Join as a seamstress</h2>
+      <p>People near you find your profile. You get the pattern, the tech pack and the fabric, and you are paid for the sewing.</p>
+      <div class="mk-pair">
+        <label>Your name<input name="name" maxlength="40" required></label>
+        <label>Your town or postcode<input name="town" maxlength="60" required></label>
+      </div>
+      <label>One line about you<input name="says" maxlength="110" placeholder="Bridal, alterations, and very straight seams" required></label>
+      <fieldset class="sm-skills" data-of="knows"><legend>What you are experienced in</legend></fieldset>
+      <fieldset class="sm-skills" data-of="sews"><legend>Fabrics and handwork you take on</legend></fieldset>
+      <div class="mk-pair">
+        <label>Pounds an hour<input name="rate" type="number" min="5" max="90" step="1" value="16" required></label>
+        <label>A picture of your work<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      </div>
+      <label class="sm-tick"><input name="post" type="checkbox"><span>I also sew by post</span></label>
+      <p class="mk-caption">A demo: the profile stays in this browser, and nobody else sees it.</p>
+      <p id="sm-form-msg" role="status"></p>
+      <button type="submit" class="mk-fill">Add my profile</button>
     </form>
   </dialog>
   <footer class="footer">
