@@ -1,9 +1,10 @@
 // The workshop: a small pixel picture of the agents at work. The chat's button "See your agents
 // at work" opens it beside the chat, with who is doing what now and what happened before.
 //
-// Three robots share one workplace. The assistant (the Studio's front agent) dresses the figure
+// Four robots share one workplace. The assistant (the Studio's front agent) dresses the figure
 // at a mannequin and picks colours at a swatch board; the cutting room (the Studio's second
-// agent) measures and cuts at the pattern table; across the wall, the shopkeeper of The Remnant
+// agent) measures and cuts at the pattern table; the fitting room (its third) finds a seamstress on
+// its map and keeps the diary of fittings; across the wall, the shopkeeper of The Remnant
 // Room (another website) searches its bolts, matches offcuts to small makes and wraps parcels.
 // When one agent asks another, a tin-can telephone string joins the two, with the message
 // travelling along it.
@@ -23,14 +24,16 @@ const P = Object.freeze({
   wine:'#792235', cherry:'#b93846', rose:'#d75b55', coral:'#f09278',
   indigo:'#334465', blue:'#456695', sky:'#8ca6c0', glass:'#bcd4d7', cloud:'#fff8e9',
   golden:'#e59226', light:'#ffdc80', ochre:'#b56823', pink:'#efb7aa',
+  moss:'#4d6048', leaf:'#7d9269', mint:'#c3d0a6',
 });
 export const SHADES = Object.freeze(Object.values(P));
 
-export const NAMES = Object.freeze({ stylist: "Assistant", cutter: "Cutting room", shop: "The Remnant Room" });
+export const NAMES = Object.freeze({ stylist: "Assistant", fitter: "Fitting room", cutter: "Cutting room", shop: "The Remnant Room" });
 
 // What each robot is doing, in plain words, for the labels under the picture.
 export const DOING = Object.freeze({
   stylist: { idle: "waiting for you", drape: "dressing the figure", swatch: "choosing the colour", read: "reading the outfit", think: "thinking", talk: "on the line" },
+  fitter: { idle: "keeping the diary", find: "looking for a seamstress", book: "booking the fitting", read: "reading the outfit", think: "thinking", talk: "on the line" },
   cutter: { idle: "at the table", measure: "measuring the fabric", cut: "cutting the pattern", read: "reading the outfit", think: "working it out", talk: "on the line" },
   shop: { idle: "minding the shop", browse: "searching the bolts", read: "checking the stock", sew: "matching offcuts to makes", wrap: "wrapping a parcel", think: "thinking", talk: "on the line" },
 });
@@ -39,7 +42,8 @@ export const DOING = Object.freeze({
 // 1 right, 0 to the wall).
 const SPOTS = {
   stylist: { idle: [36, 1], drape: [27, -1], swatch: [49, 0], read: [38, 1], think: [36, 1], talk: [40, 1] },
-  cutter: { idle: [94, -1], measure: [86, 1], cut: [96, 1], read: [94, -1], think: [94, -1], talk: [92, -1] },
+  fitter: { idle: [65, 1], find: [64, 1], book: [64, 1], read: [64, 1], think: [65, 1], talk: [66, -1] },
+  cutter: { idle: [98, -1], measure: [92, 1], cut: [99, 1], read: [98, -1], think: [98, -1], talk: [97, -1] },
   shop: { idle: [170, -1], browse: [151, 0], read: [164, 0], sew: [172, -1], wrap: [166, -1], think: [170, -1], talk: [164, -1] },
 };
 
@@ -52,7 +56,9 @@ const TOOLS = {
   set_preview: ["stylist", "drape"],
   set_measurements: ["stylist", "read"],
   restyle: ["stylist", "swatch"],
-  set_fabric: ["stylist", "swatch"],
+  set_fabric: ["cutter", "measure"],
+  find_seamstress: ["fitter", "find"],
+  book_fitting: ["fitter", "book"],
   get_studio_state: ["stylist", "read"],
   estimate_outfit: ["cutter", "measure"],
   draft_pattern: ["cutter", "cut"],
@@ -70,11 +76,12 @@ export function bareTool(name) {
   return String(name || "").replace(/^.*website_/, "").replace(/^.*__/, "");
 }
 
-/** Which robot an agent span belongs to: stylist, cutter or shop (null for none). */
+/** Which robot an agent span belongs to: stylist, fitter, cutter or shop (null for none). */
 export function robotForAgent(ev) {
   const agent = String((ev && ev.agent) || "");
   const network = String((ev && ev.network) || "");
   if (/cutting_room/.test(agent)) return "cutter";
+  if (/fitting_room/.test(agent)) return "fitter";
   if (/remnant/.test(agent) || /remnant/.test(network)) return "shop";
   if (/szugar_studio/.test(agent) || /szugar_studio/.test(network)) return "stylist";
   return null;
@@ -91,7 +98,7 @@ export function beatForTool(name, by = null) {
   let [who, act] = hit;
   if (by && by !== who) {
     if (by === "cutter") act = who === "shop" ? "think" : act === "cut" || act === "measure" ? act : "read";
-    else if (by === "shop") act = who === "shop" ? act : "read";
+    else if (by === "shop" || by === "fitter") act = "read";
     else if (by === "stylist" && who !== "stylist") return { who, act }; // the shop's own robot does its job
     who = by;
   }
@@ -175,10 +182,12 @@ export class Director {
       if (phase === "start") {
         this.spans.set(ev.id, who);
         if (who === "cutter") this.ring("stylist", "cutter", "The assistant rings the cutting room on the tin-can line.");
+        if (who === "fitter") this.ring("stylist", "fitter", "The assistant rings the fitting room on the tin-can line.");
         if (who === "shop" && !this.calls.has(callKey("stylist", "shop"))) this.ring("stylist", "shop", "The assistant rings The Remnant Room, another website.");
         if (who !== "stylist") this.beat({ who, act: "think" });
       } else if (phase === "end") {
         if (who === "cutter") this.hangUp("stylist", "cutter", ev.status === "error" ? "The cutting room could not finish." : "The cutting room hangs up: the sums are done.");
+        if (who === "fitter") this.hangUp("stylist", "fitter", ev.status === "error" ? "The fitting room could not finish." : "The fitting room hangs up.");
         if (who === "shop") this.hangUp("stylist", "shop", "The Remnant Room hangs up.");
         if (this.thinking === who) this.thinking = null;
       }
@@ -267,7 +276,7 @@ export class Director {
     return Object.keys(SPOTS).map((who) => {
       const act = this.thinking === who && this.robots[who].act === "idle" ? "think" : this.robots[who].act;
       const call = act === "talk" && [...this.calls.values()].find((c) => c.a === who || c.b === who);
-      const doing = call ? `talking to ${NAMES[call.a === who ? call.b : call.a].replace(/^(Assistant|Cutting)/, (w) => `the ${w.toLowerCase()}`)}` : DOING[who][act] || DOING[who].idle;
+      const doing = call ? `talking to ${NAMES[call.a === who ? call.b : call.a].replace(/^(Assistant|Cutting|Fitting)/, (w) => `the ${w.toLowerCase()}`)}` : DOING[who][act] || DOING[who].idle;
       return { who, name: NAMES[who], doing, busy: act !== "idle" };
     });
   }
@@ -388,27 +397,27 @@ function shelves(ctx,f,busy){
 }
 function table(ctx, f, act) {
   const top = 56;
-  px(ctx, 66, top - 1, 54, 1, 0); // pattern paper
-  px(ctx, 68, top - 2, 48, 1, 0);
-  for (let x = 70; x < 114; x += 3) px(ctx, x, top - 2, 1, 1, 2);
-  px(ctx, 64, top, 58, 3, 3);
-  px(ctx,64,top+3,58,1,P.pine);px(ctx,64,top+4,58,1,P.walnut);
-  px(ctx,65,top,56,1,P.honey);
+  px(ctx, 77, top - 1, 43, 1, 0); // pattern paper
+  px(ctx, 79, top - 2, 37, 1, 0);
+  for (let x = 81; x < 114; x += 3) px(ctx, x, top - 2, 1, 1, 2);
+  px(ctx, 75, top, 47, 3, 3);
+  px(ctx,75,top+3,47,1,P.pine);px(ctx,75,top+4,47,1,P.walnut);
+  px(ctx,76,top,45,1,P.honey);
   // A pair of folded fabric stacks and the pin cushion.
-  for(let i=0;i<3;i++){px(ctx,68+i%2,52-i*2,8,2,[P.indigo,P.cherry,P.ivory][i]);}
+  for(let i=0;i<3;i++){px(ctx,78+i%2,52-i*2,8,2,[P.indigo,P.cherry,P.ivory][i]);}
   px(ctx,110,51,7,3,P.wine);px(ctx,111,50,5,2,P.rose);px(ctx,112,48,1,3,P.ink);px(ctx,115,49,1,2,P.ink);px(ctx,112,47,1,1,P.golden);
-  px(ctx, 67, top + 5, 2, FLOOR - top - 5, 3);
+  px(ctx, 78, top + 5, 2, FLOOR - top - 5, 3);
   px(ctx, 117, top + 5, 2, FLOOR - top - 5, 3);
   if (act === "cut") {
-    const x = 74 + ((f * 2) % 38);
+    const x = 84 + ((f * 2) % 28);
     px(ctx, x, top - 6, 1, 1, 3); px(ctx, x + 1, top - 5, 1, 1, 3); px(ctx, x + 2, top - 4, 1, 1, 3);
     px(ctx, x + 2, top - 6, 1, 1, 3); px(ctx, x, top - 4, 1, 1, 3);
     px(ctx, x - 2, top - 3, 2, 1, 3);
-    for (let i = 72; i < x; i += 2) px(ctx, i, top - 1, 1, 1, 3); // the cut so far
+    for (let i = 82; i < x; i += 2) px(ctx, i, top - 1, 1, 1, 3); // the cut so far
   }
   if (act === "measure") {
-    const len = 6 + ((f * 3) % 30);
-    for (let i = 0; i < len; i += 2) px(ctx, 92 + i, top - 3, 1, 1, i % 6 ? 2 : 3);
+    const len = 6 + ((f * 3) % 20);
+    for (let i = 0; i < len; i += 2) px(ctx, 98 + i, top - 3, 1, 1, i % 6 ? 2 : 3);
   }
 }
 
@@ -430,14 +439,13 @@ function counter(ctx, f, act) {
 }
 
 // Each robot: a box head with a face screen, an antenna, a round body on two wheels. The
-// assistant wears a beret, the cutter a tape measure, the shopkeeper an apron.
+// assistant wears a beret, the cutter a tape measure, the shopkeeper an apron, the fitter a headscarf
+// and a pin cushion.
 function robot(ctx, who, r, f, calls, thinking) {
   const x = Math.round(r.x);
   const busy = r.act !== "idle";
   const y = FLOOR - (busy && f % 2 ? 1 : 0);
-  const paint = who === 'stylist' ? P.cherry : who === 'cutter' ? P.blue : P.golden;
-  const shade = who === 'stylist' ? P.wine : who === 'cutter' ? P.indigo : P.ochre;
-  const light = who === 'stylist' ? P.pink : who === 'cutter' ? P.sky : P.light;
+  const [paint, shade, light] = { stylist: [P.cherry, P.wine, P.pink], fitter: [P.leaf, P.moss, P.mint], cutter: [P.blue, P.indigo, P.sky], shop: [P.golden, P.ochre, P.light] }[who];
   px(ctx,x-6,FLOOR,13,1,P.walnut);
   // wheels
   px(ctx, x - 5, y - 4, 4, 4, 3); px(ctx, x + 1, y - 4, 4, 4, 3);
@@ -468,6 +476,7 @@ function robot(ctx, who, r, f, calls, thinking) {
   px(ctx, x, y - 25, 1, 3, 3);
   px(ctx,x-1,y-27,3,2,thinking&&f%2?P.ink:paint);px(ctx,x-1,y-27,1,1,P.ivory);
   if (who === "stylist") { px(ctx,x-6,y-24,10,2,P.wine);px(ctx,x-4,y-25,7,2,P.cherry);px(ctx,x-1,y-26,1,1,P.ink); }
+  if (who === "fitter") { px(ctx,x-6,y-23,12,2,P.wine);px(ctx,x-5,y-24,10,1,P.rose);px(ctx,x-4,y-23,1,1,P.ivory);px(ctx,x-1,y-23,1,1,P.ivory);px(ctx,x+2,y-23,1,1,P.ivory);px(ctx,x-8,y-22,2,2,P.rose);px(ctx,x-8,y-20,1,2,P.wine); }
   // arms
   const call = [...calls.values()].find((c) => c.a === who || c.b === who);
   const side = r.face === 0 ? 1 : r.face;
@@ -485,6 +494,17 @@ function robot(ctx, who, r, f, calls, thinking) {
     if (r.face === 0) { px(ctx, x - 6, y - 17 - wave, 1, 6, 3); px(ctx, x + 5, y - 17 - (1 - wave), 1, 6, 3); }
     else { px(ctx, x + side * 5, y - 11 - wave, side * 5, 1, 3); px(ctx, x - side * 6, y - 12, 1, 5, 3); }
     if (r.act === "read") { px(ctx, x + side * 8 - 1, y - 16, 5, 6, 3); px(ctx, x + side * 8, y - 15, 3, 4, 0); px(ctx, x + side * 8, y - 13, 3, 1, 2); }
+    // the fitter's map of seamstresses, with the pin that hops to the closest, and its diary
+    if (r.act === "find") {
+      px(ctx, x + 6, y - 19, 11, 9, P.ink); px(ctx, x + 7, y - 18, 9, 7, P.ivory); px(ctx, x + 8, y - 17, 3, 3, P.mint); px(ctx, x + 11, y - 15, 4, 3, P.mint); px(ctx, x + 10, y - 18, 1, 7, P.glass);
+      const [ax, ay] = [[8, -16], [13, -14], [11, -17], [14, -17]][(f >> 2) % 4];
+      px(ctx, x + ax, y + ay, 2, 2, P.cherry);
+    }
+    if (r.act === "book") {
+      px(ctx, x + 6, y - 18, 10, 8, P.wine); px(ctx, x + 7, y - 17, 8, 6, P.cloud); px(ctx, x + 11, y - 17, 1, 6, P.sand);
+      for (let i = 0; i < 2; i++) { px(ctx, x + 8, y - 16 + i * 2, 2, 1, P.pine); px(ctx, x + 12, y - 16 + i * 2, 2, 1, P.pine); }
+      if (f % 6 > 1) { px(ctx, x + 12, y - 13, 1, 1, P.moss); px(ctx, x + 13, y - 12, 1, 1, P.moss); px(ctx, x + 14, y - 14, 1, 2, P.moss); }
+    }
     if (r.act === "swatch") px(ctx, x - 7, y - 20 - wave, 3, 3, 2);
   } else {
     px(ctx, x - 6, y - 12, 1, 5, 3); px(ctx, x + 5, y - 12, 1, 5, 3);
@@ -542,6 +562,7 @@ export function drawScene(ctx, d, f) {
   shelves(ctx, f, R.shop.act === "browse");
   robot(ctx, "cutter", R.cutter, f, d.calls, d.thinking === "cutter");
   table(ctx, f, R.cutter.act);
+  robot(ctx, "fitter", R.fitter, f, d.calls, d.thinking === "fitter");
   robot(ctx, "shop", R.shop, f, d.calls, d.thinking === "shop");
   counter(ctx, f, R.shop.act);
   robot(ctx, "stylist", R.stylist, f, d.calls, d.thinking === "stylist");

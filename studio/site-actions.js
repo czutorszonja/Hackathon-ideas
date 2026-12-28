@@ -14,6 +14,7 @@ import { recolour } from "./js/swatches.js";
 import { PALETTES, styleOutfit, restoreOriginal } from "./js/stylist.js";
 import { App, presetFaces } from "./js/app.js";
 import { MODULES, KINDS } from "./js/garments/index.js";
+import { bookFitting, findSeamstress } from "./js/fitting-room.js";
 import { SIDE1_PRINTS, PRESETS, FACE_COLOURS, SITE } from "./js/config.js";
 import { FABRIC_OPTIONS } from "./js/fabric-options.js";
 import { DECOR } from "./js/copy.js";
@@ -62,7 +63,7 @@ const MEASUREMENTS = {
 };
 
 /** The pages set_preview can open: the views of this one document, so the chat stays (js/fitting.js). */
-export const PAGES = Object.freeze({ home: "#home", studio: "#create", marketplace: "#market", how: "#how" });
+export const PAGES = Object.freeze({ home: "#home", studio: "#create", marketplace: "#market", seamstresses: "#seamstresses", how: "#how" });
 /** Open one of PAGES around the chat. False when there is no page to move, as in a test. */
 function openPage(name) {
   if (typeof window === "undefined" || !window.dispatchEvent || typeof CustomEvent === "undefined") return false;
@@ -78,7 +79,7 @@ export class SiteActions {
       SiteActions.readStateAction(pg), SiteActions.startDesignAction(pg), SiteActions.makeDesignAction(pg),
       SiteActions.draftPatternAction(pg), SiteActions.setMeasurementsAction(pg), SiteActions.setFitAction(pg),
       SiteActions.changeOutfitAction(pg), SiteActions.setClothAction(pg), SiteActions.setFabricAction(pg),
-      SiteActions.setPreviewAction(pg),
+      SiteActions.setPreviewAction(pg), SiteActions.findSeamstressAction(pg), SiteActions.bookFittingAction(pg),
     ];
     return Object.fromEntries(list.map((a) => [a.name, a]));
   }
@@ -94,6 +95,8 @@ export class SiteActions {
     actions.register(SiteActions.setClothAction());
     actions.register(SiteActions.setFabricAction());
     actions.register(SiteActions.setPreviewAction());
+    actions.register(SiteActions.findSeamstressAction());
+    actions.register(SiteActions.bookFittingAction());
   }
 
   static readStateAction(pg = APP_PAGE) {
@@ -433,6 +436,47 @@ export class SiteActions {
         },
       },
       execute: (args) => pg().setFabric(args),
+    };
+  }
+
+  /** The fitting room's two tools (js/fitting-room.js). Both open the Seamstresses page beside the chat. */
+  static findSeamstressAction(pg = APP_PAGE) {
+    return {
+      name: "find_seamstress",
+      description: "Find who can sew the outfit on the page: the closest person, and the best match for its style and fabric in the same country. Opens the Seamstresses page. Changes nothing.",
+      effect: "read",
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          near: { type: "string", maxLength: 80, description: "The visitor's town or postcode. Without it: the place they looked at last." },
+          style: { type: "string", maxLength: 200, description: "Their own words for a style or fabric, such as 'latex corset'. Without it: what the outfit needs." },
+        },
+      },
+      execute: async (args) => {
+        const got = await findSeamstress(pg(), args);
+        if (got.ok) openPage("seamstresses");
+        return got;
+      },
+    };
+  }
+
+  static bookFittingAction(pg = APP_PAGE) {
+    return {
+      name: "book_fitting",
+      description: "Book a fitting, or a video call when they are far away, only when the visitor chose this person. The browser asks the visitor to confirm.",
+      effect: "irreversible",
+      inputSchema: {
+        type: "object", additionalProperties: false, required: ["seamstress"],
+        properties: {
+          seamstress: { type: "string", maxLength: 80, description: "Their name, from find_seamstress." },
+          time: { type: "string", maxLength: 80, description: "One of their freeTimes, or a day. Without it: the first." },
+        },
+      },
+      execute: (args) => {
+        const got = bookFitting(pg(), args);
+        if (got.ok) openPage("seamstresses");
+        return got;
+      },
     };
   }
 

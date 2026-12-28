@@ -87,10 +87,11 @@ export function turnOf(messages = []) {
   return { text, pick, results, before, pictured };
 }
 
-/** Which agent the request is for: "front", "cutter" or "shop", by the tools it has. */
+/** Which agent the request is for: "front", "fitter", "cutter" or "shop", by the tools it has. */
 export function agentOf(tools = [], system = "") {
   const names = new Set(tools.map((t) => t.function && t.function.name));
   if (names.has("szugar_cutting_room")) return "front";
+  if (names.has("website_find_seamstress")) return "fitter";
   // before the shop: the cutting room's own instructions name The Remnant Room
   if (names.has("website_draft_pattern") && !names.has("website_change_outfit") || /^\s*you are the cutting room/i.test(system)) return "cutter";
   if (names.has("website_search_fabrics") || names.has("website_suggest_offcut_makes") || /remnant room/i.test(system) && !names.has("website_change_outfit")) return "shop";
@@ -1442,6 +1443,27 @@ function* front(steps, talk, text, buttons = false) {
       return failed(r) ? said(r) : bare ? `${s.say} Nothing is on the mannequin yet: try “a white top and a black mini”.` : s.say;
     },
 
+    // the seamstress network: the fitting room looks and books, this passes on what it says
+    * seamstress(s) {
+      if (s.join) return "Yes, please join. Open the Seamstresses page and choose Join as a seamstress: your name, your town, what you sew, your prices and pictures of your work. In this demo your profile stays in your own browser.";
+      if (s.cancel || s.more || s.who) {
+        yield ["website_set_preview", { page: "seamstresses" }];
+        if (s.cancel) return "Your booking is on the Seamstresses page, with a button to cancel it.";
+        return s.who ? `${s.who}’s profile is on the Seamstresses page, which is open now: their work, what people say, prices and free times. To book, say “book ${s.who.split(" ")[0]}”.` : "The Seamstresses page is open now. Everyone is there, with the closest first.";
+      }
+      const got = said(yield ["szugar_fitting_room", { request: `Who can sew the outfit on the figure${s.near ? ` near ${s.near}` : ""}?${s.style ? ` They asked for: ${s.style}` : ""}` }]);
+      const lead = s.us ? "SZUGAR doesn’t sew, sell or post finished clothes, but a seamstress in our collective can sew this for you.\n\n" : "";
+      if (!got) return "The fitting room gave no answer. The Seamstresses page can look for you: type your town there.";
+      const people = [...got.matchAll(/\*\*[^*:]+: ([^*]+)\*\*[\s\S]*?First free (fitting|video call): ([^.\n]+)/g)].map(([, name, kind, when]) => ({ name, kind, when }));
+      if (!people.length) return `${lead}${got}`;
+      if (w.buttons) yield* choices("seamstress", "Book a time", people.map((p) => ({ title: `${p.name.split(" ")[0]}, ${p.when}`, value: `sew:${p.name}|${p.when}`, subtitle: p.kind === "fitting" ? "A fitting in person" : "A video call first", meta: "You confirm it first · demo" })), "Book");
+      // someone who leaves this fabric to others is not the one to suggest
+      const able = people.find((p) => !new RegExp(`${p.name}[^]*?Doesn’t sew`).test(got.split("\n\n").find((x) => x.includes(p.name)))) || people[0];
+      return `${lead}${got}\n\nTheir work is on the Seamstresses page. To book, say “book ${able.name.split(" ")[0]}”. You see what is sent, and nothing is booked without your yes.`;
+    },
+    * fitting(s) {
+      return said(yield ["szugar_fitting_room", { request: `Book ${s.who}${s.when ? `, ${s.when}` : ""}.` }]) || "The fitting room gave no answer, so nothing is booked.";
+    },
     * cloth(s) {
       yield* read();
       // with nothing on there is nothing to add up: the general figures instead
@@ -1793,6 +1815,36 @@ function cutter(text, results) {
   return reply(`${clothLines(state.fabric, short)}${left}`);
 }
 
+/** The fitting room: looks for a seamstress, or books the one the visitor chose. */
+function fitter(text, results) {
+  const last = results.at(-1), why = last && (said(last) || last.text).replace(/^Error from tool:?\s*/i, "");
+  const booking = /^Book ([^,.]+)(?:, (.+?))?\.?$/.exec(text.trim());
+  if (booking) {
+    if (!last) return call("website_book_fitting", { seamstress: booking[1], time: booking[2] || "first" });
+    if (last.status === "cancelled" || /declin|cancel/i.test(last.status)) return reply("Not booked, and nothing was sent.");
+    const d = last.data;
+    if (!d || !d.ok) return reply(`Nothing is booked. ${why}`.trim());
+    return reply(`Booked: ${d.booked[0].toLowerCase()}${d.booked.slice(1)}, ${d.when}${d.insteadOf ? `, instead of ${d.insteadOf}` : ""}. They get ${d.theyGet}, not your chat or your address. This is a demo, so nobody was contacted. It is on the Seamstresses page, where you can cancel it.`);
+  }
+  if (!last) {
+    const near = / near ([^?]+)\?/.exec(text), style = /They asked for: (.+)$/.exec(text);
+    return call("website_find_seamstress", { ...(near ? { near: near[1].trim().slice(0, 80) } : {}), ...(style ? { style: style[1].slice(0, 200) } : {}) });
+  }
+  const d = last.data;
+  if (!d || !d.ok) return reply(d && d.field === "near" ? `${/^I don't know/.test(d.reason || "") ? `${d.reason.split(". ")[0].replace(/'/g, "’").replace(/"([^"]*)"/, "“$1”")}. ` : ""}Where are you? A town, or the first half of your postcode, is enough. It stays in your browser.` : why || "I could not look just now.");
+  const both = d.bestMatch === "the same person", kind = (p) => (p.inPerson ? "fitting" : "video call");
+  const person = (title, p) => {
+    const like = (p.similarPiecesSewn || []).length;
+    const suits = [p.knowsWhatYouNeed && `Good at ${p.knowsWhatYouNeed}`, like && `${like === 1 ? "one piece" : `${like} pieces`} like yours already sewn`].filter(Boolean).join(", with ");
+    return `**${title}: ${p.name}**, ${p.town}, ${p.distance} away${p.inPerson ? "" : ", so by post"}\n${suits ? `${suits}. ` : ""}Rated ${p.rating}, ${p.yearsSewing} years sewing. ${p.price}.${p.doesNotSew ? ` Doesn’t sew ${list(p.doesNotSew)}.` : ""} First free ${kind(p)}: ${p.freeTimes[0]}.`;
+  };
+  const out = [person(both ? "Closest, and the best match" : d.closest.inPerson ? "Closest to you" : "Closest, by post", d.closest)];
+  if (d.bestMatch && !both) out.push(person("Best match for the style", d.bestMatch));
+  if (d.lookingFor) out.unshift(`Near ${d.near}, for ${d.lookingFor}:`);
+  if (d.outfit === "nothing on the mannequin") out.push("Put an outfit on the mannequin, and the price and the match follow it.");
+  return reply(out.join("\n\n"));
+}
+
 function parseOffcuts(text) {
   const out = [];
   // "78 × 15" or "2 of 143 × 7"
@@ -1885,10 +1937,11 @@ function frontStep(text, pick, results, before, has, pictured = false) {
   // a marketplace button sends its design and cloth: fit:<id>:<fabric/colour>
   const chosen = /^fit:([\w-]{1,60}):([a-z0-9-]+\/[a-z0-9-]+)?$/.exec(pick || "");
   const small = /^make:([a-z-]{2,20})$/.exec(pick || "");
+  const sewer = /^sew:([^|]{2,60})\|([^|]{2,40})$/.exec(pick || "");
   // embroidery, beads and trims are read first; the rest of the message is a request of its own
   const sew = chosen || small || pick ? null : decorAsk(text) || decorNext(text, sewn), rest = sew ? sew.rest : text;
   const other = sew && !rest ? [] : null;
-  const steps = other || (chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(rest, talk).filter((s) => !sew || !["unknown", "lost", "ok"].includes(s.do)));
+  const steps = other || (sewer ? [{ do: "fitting", who: sewer[1], when: sewer[2] }] : chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(rest, talk).filter((s) => !sew || !["unknown", "lost", "ok"].includes(s.do)));
   if (sew) steps.push({ do: "sew", ...sew });
   if (pictured && !text) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
   if (pictured && steps.every((s) => ["unknown", "lost", "ok"].includes(s.do))) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
@@ -1920,7 +1973,7 @@ export function scriptedStep(body = {}) {
   const { text, pick, results, before, pictured } = turnOf(messages);
   const who = agentOf(tools, system);
   const has = new Set(tools.map((t) => t.function && t.function.name));
-  let out = who === "shop" ? shop(text, results, tools) : who === "cutter" ? cutter(text, results) : frontStep(text, pick, results, before, has, pictured);
+  let out = who === "shop" ? shop(text, results, tools) : who === "cutter" ? cutter(text, results) : who === "fitter" ? fitter(text, results) : frontStep(text, pick, results, before, has, pictured);
   // never call a tool the agent was not given
   if (out.toolCalls && !out.toolCalls.every((c) => has.has(c.function.name))) out = reply(HELP);
   if (results.length >= 11 && out.toolCalls) out = reply(`I stopped after ${results.length} steps. ${NOTE}`);

@@ -16,7 +16,7 @@
         "If I gained 6 cm, would this outfit still fit? Which adjusters would change?",
         "Zip bell sleeves onto my crew top, then make them in rust viscose.",
         "How many metres of each fabric do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
-        "Can you sew this outfit and post it to me?"
+        "Who can sew this near Leeds, and who knows bridal wear best?"
       ]
     }
   ],
@@ -85,7 +85,9 @@
       "change_outfit",
       "restyle",
       "set_fabric",
-      "set_preview"
+      "set_preview",
+      "find_seamstress",
+      "book_fitting"
     ]
   }
 }

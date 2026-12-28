@@ -81,7 +81,7 @@ test("Change colour on a phone leaves the outfit you are colouring in view", { s
   }
 });
 
-test("the workshop beside its words: roomFit keeps all three robots inside a width and a height", () => {
+test("the workshop beside its words: roomFit keeps all four robots inside a width and a height", () => {
   for (const [width, height, dpr] of [[504, 298, 3], [415, 240, 2], [307, 237, 2], [360, 200, 2], [700, 260, 1]]) {
     const { scale, wide } = W.roomFit(width, dpr, height), left = -Math.floor((wide - W.W) * 0.55), at = `${width} by ${height} at ${dpr}x`;
     assert.ok(wide * scale >= width - 0.01, `${at}: the picture reaches both edges`);

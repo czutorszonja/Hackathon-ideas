@@ -9,6 +9,7 @@
 // It matches words; it does not understand a sentence as an AI does. When nothing matches it
 // says so ({do: "unknown"}), and a request for something SZUGAR does not make is told apart
 // ({do: "none"}) so the answer can be a plain "there are no baby clothes here".
+import { peopleIn, seamstressAsk } from "./seamstress-words.js";
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS } from "./themes.js";
 import { pieces, namedDesign } from "./collective-data.js";
 import { artworkAsk } from "./decor-words.js";
@@ -1088,6 +1089,8 @@ export function talkSoFar(messages = []) {
     const offers = [...m.text.matchAll(/(?:Say|say|Ask|ask) “([^”]{3,80})”/g)].map((x) => x[1]).filter((x) => !/^(?:start again|undo|help)$/.test(x) && !(/^I’m a size/.test(x) && !/ your (?:dress )?size\?/.test(m.text)));
     talk.offer = offers.length === 1 ? offers[0] : null;
     talk.sized = / your dress size\?/.test(m.text);
+    talk.where = /Where are you\?/.test(m.text);
+    if (peopleIn(m.text).length) talk.people = peopleIn(m.text);
     if (/no AI key|No AI key|Without an AI key/.test(m.text)) talk.noted = true;
     said = null;
   }
@@ -1360,6 +1363,8 @@ function wished(text, talk) {
 export function understand(text, talk = talkSoFar(), again = false) {
   if (SAMPLE_BACK.test(String(text).trim())) return [{ do: "sample" }];
   if (artworkAsk(text)) return [{ do: "answer", about: "artwork" }];
+  const sewer = sewerIn(text, talk, again);
+  if (sewer) return sewer;
   // a child's size is answered before any size is read
   if (childIn(text)) return [{ do: "none", what: "children", word: "", themes: [], kinds: [] }];
   // "make the mannequin bigger": 5 cm more all round
@@ -1411,8 +1416,19 @@ function pickIn(t) {
   if (!m) return null;
   return /\b(?:me|my (?:body|figure|shape|size|type)|us)\b/.test(m[2] || "") || !/match|coordinat/.test(m[1]) ? "me" : "look";
 }
+/** "Who can sew this near Leeds?", also after another request: "make it red and find me a seamstress". */
+function sewerIn(text, talk, again) {
+  if (typedKey(text)) return null;
+  const two = /^(.{6,}?)[,.;]? (?:and then|and|then) ((?:find|get|who|is there|can (?:someone|anyone)|book)\b.*)$/i.exec(String(text).trim());
+  const second = two && !seamstressAsk(two[1]) && seamstressAsk(two[2]);
+  if (second) return [...understand(two[1], talk, again).filter((s) => !["unknown", "lost"].includes(s.do)), second];
+  const step = seamstressAsk(text, talk);
+  return step && [step];
+}
 function understood(text, talk = talkSoFar(), again = false) {
   if (typedKey(text)) return [{ do: "answer", about: "pasted" }];
+  const sewer = sewerIn(text, talk, again);
+  if (sewer) return sewer;
   const face = String(text).replace(/[\s.!?,]+/g, "");
   if (/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D)+$/u.test(face)) return [{ do: "answer", about: /[👎😡😠🤮😞😢😭💩]/u.test(face) ? "grumble" : "thanks" }];
   if (/\p{L}/u.test(face) && !/[a-z]/i.test(face)) return [{ do: "answer", about: "language" }];

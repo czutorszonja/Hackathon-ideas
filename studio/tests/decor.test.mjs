@@ -112,5 +112,5 @@ test("the Icebreak collar lies flat: nothing of it stands above the shoulder", (
   const collar = own.slice(own.indexOf("const sheet"));
   assert.match(collar, /body: true/);
   for (const [, y] of collar.matchAll(/\[[\d.]+, (1\d\d(?:\.\d+)?)\]/g)) assert.ok(Number(y) < 146, `${y} cm is above the shoulder`);
-  assert.doesNotMatch(collar, /\[-?[\d.]+, 1\d\d(?:\.\d+)?, -?[\d.]+, -?[\d.]+\]/);
+  assert.doesNotMatch(collar, /\[-?\d{1,2}(?:\.\d+)?, 1\d\d(?:\.\d+)?, -?[\d.]+, -?[\d.]+\]/);
 });

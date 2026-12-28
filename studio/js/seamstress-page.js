@@ -7,7 +7,7 @@ import { cloth } from "./swatches.js";
 import { baseOf } from "./assembly.js";
 import { uploadImage } from "./small-photo.js";
 import { place, distanceWords, bearing, countryName } from "./places.js";
-import { STYLES, FABRICS, NEAR_MILES, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
+import { STYLES, FABRICS, NEAR_MILES, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, searched, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -17,7 +17,7 @@ const one = (n) => n.toFixed(1);
 const first = (p) => p.name.split(" ")[0];
 const words = (ids) => and(ids.map(wordFor));
 
-const state = { place: lastPlace(), page: null, all: false, open: null, sort: "near", asked: null };
+const state = { place: lastPlace(), page: null, all: false, open: null, sort: "near", asked: searched.wants };
 const outfit = () => outfitOf(state.page);
 /** What they should be good at: what was asked for (the list, or the agent), or what the outfit on the mannequin asks for. */
 function wants() {
@@ -304,6 +304,7 @@ $("sm-ask").addEventListener("click", async () => {
 
 if (state.place) $("sm-near").value = state.place.name;
 render();
+if (state.asked) { $("sm-for").value = "asked"; render(); }
 // what is on the mannequin decides who suits it and what it costs
 window.SZUGAR_VIEWS.boot().then(async (m) => {
   if (!m) return;

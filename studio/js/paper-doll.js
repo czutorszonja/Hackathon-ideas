@@ -331,7 +331,7 @@ function setupMakers() {
     around = document.createElement("canvas");
   // On a full page the picture is the page: one grid pixel is a whole number of screen pixels, and
   // the workshop's surroundings grow to the edges. On a phone the whole workshop fits the width of the
-  // screen, all three robots in it (founder's note, 28 Dec: it was cut off); held sideways it fills the
+  // screen, all four robots in it (founder's note, 28 Dec: it was cut off); held sideways it fills the
   // space beside the words (css/phone.css takes it out of the flow there).
   let view = { left: 0, top: 0, wide: W, high: 88 },
     scale = 1;
@@ -389,6 +389,9 @@ function setupMakers() {
     ["shop", "sew", "The shopkeeper matches the offcuts."],
     ["shop", "wrap", "The shopkeeper wraps the fabric."],
     ["shop", "stylist", "The shopkeeper replies to the stylist."],
+    ["stylist", "fitter", "The stylist asks the fitter who can sew it."],
+    ["fitter", "find", "The fitter finds the closest seamstress."],
+    ["fitter", "book", "The fitter books the fitting, after your yes."],
   ];
   function setJob(i) {
     for (const { a, b } of [...game.calls.values()]) game.hangUp(a, b);
@@ -426,13 +429,9 @@ function setupMakers() {
     freeze = !freeze;
     roomState();
   });
-  $$("[data-agent]").forEach((btn, i) =>
+  $$("[data-agent]").forEach((btn) =>
     btn.addEventListener("click", () => {
-      let group = [
-        [0, 1, 2],
-        [3, 4, 5],
-        [6, 7, 8, 9],
-      ][i];
+      const group = { stylist: [0, 1, 2], cutter: [3, 4, 5], shop: [6, 7, 8, 9], fitter: [11, 12, 10] }[btn.dataset.agent];
       curr = group[(group.indexOf(curr) + 1) % group.length];
       setJob(curr);
       step = 0;

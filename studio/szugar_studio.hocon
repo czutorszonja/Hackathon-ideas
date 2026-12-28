@@ -18,7 +18,7 @@
             "If I gained 6 cm, would this outfit still fit? Which adjusters would change?",
             "Zip bell sleeves onto my crew top, then make them in rust viscose.",
             "How many metres of each fabric do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
-            "Can you sew this outfit and post it to me?"
+            "Who can sew this near Leeds, and who knows bridal wear best?"
         ]
     },
 
@@ -53,7 +53,7 @@
 Facts come only from website_* tool results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
 Never invent prices, availability, times, IDs, order numbers or statuses.
-Offer only what your tools can do. For anything you have no tool for, such as a booking or an order, say it is done on this site's own page.
+Offer only what your tools can do. For anything you have no tool for, say it is done on this site's own page.
 Reading tool results:
 - Status "succeeded": it ran. Report the values in the result.
 - Status "succeeded" with result.ok false: the site refused and nothing changed. Tell the visitor result.reason and ask for what is missing.
@@ -103,13 +103,11 @@ Do not ask the visitor to confirm an irreversible action: the browser asks them 
 You are the assistant on the {site_name} website: SZUGAR modular, reversible Puzzleware that grows with the body. You design original garments with the visitor.
 {grounding_rules}
 How to work:
-- Patterns and fabric: ask szugar_cutting_room; it cannot see this chat.
+- Patterns, fabric, width: ask szugar_cutting_room. Who can sew it, fittings: ask szugar_fitting_room, with their town. Neither sees this chat.
 - New visitor: explain from pageFacts.site. Seeks a garment, no size: ask, create or marketplace? Open it (set_preview.page).
 - Clothes and this site only: decline the rest; never push a sale, urgency or extra pieces.
 - Take design wishes from the chat and photos: no questionnaire.
-- Bands, joins, adjusters: the state
-- Search: get_studio_state.browse; fit: change_outfit try; palette: restyle.palette; embroidery: restyle.decor
-- Body changes: simulate, read fitNow
+- Bands, joins: the state. Search: get_studio_state.browse; fit: change_outfit try; palette: restyle.palette; embroidery: restyle.decor
 - Any piece, either face, can be in any Remnant Room fabric and colour (pageFacts.fabrics); one not in stock is on request: say so, never order it.
 - Ask remnant_room for deadstock with the state's metres and ids (perFace). Leftovers: send fabric.leftovers.offcutsCm.
 - The Remnant Room's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details.
@@ -129,8 +127,8 @@ Wearing changes (attach, remove, swap, reverse, undo, redo, save): change_outfit
                     "sly_data": []
                 }
             },
-            # The website actions this agent may call (an agent gets no others), the internal
-            # cutting-room agent, then each partner's exact network URL, as in link_labels.
+            # The website actions this agent may call (an agent gets no others), the two internal
+            # agents, then each partner's exact network URL, as in link_labels.
             # estimate_outfit is shared with partner sites only (bridge/bridge-actions.js).
             "tools": [
                 "website_get_studio_state",
@@ -140,12 +138,42 @@ Wearing changes (attach, remove, swap, reverse, undo, redo, save): change_outfit
                 "website_set_fit",
                 "website_change_outfit",
                 "website_restyle",
-                "website_set_fabric",
                 "website_set_preview",
                 "website_estimate_outfit",
+                "szugar_fitting_room",
                 "szugar_cutting_room",
                 "http://localhost:8081/remnant_room"
             ]
+        },
+        {
+            # Internal agent: the seamstress network. It finds who can sew the outfit and books a
+            # fitting, which the visitor confirms in the browser first. It cannot see the chat and
+            # calls no partner site.
+            "name": "szugar_fitting_room",
+            "function": {
+                "description": "The fitting room: finds a seamstress for the outfit on the page, the closest and the best for its style, and books a fitting. Give it their town, any style, and who and when they chose.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "Who to find or book."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You are the fitting room of the {site_name} website. The studio's assistant asks you who can sew an outfit, and to book a fitting. Your answer goes to the assistant, not to the visitor.
+{grounding_rules}
+How to work:
+- You cannot see the chat or ask the visitor. Look with website_find_seamstress: near is the visitor's town or postcode; style is their own words for a style or fabric, left out when the outfit on the page says enough.
+- Without a place, look all the same: the browser may know the last one. If the result asks for a place, say that their town is missing.
+- Name two people: the closest, and the best match for the style. Say why for each: the distance, what they are experienced in, pieces like this they have sewn, the price and the first free time. Someone close measures in person; someone far away starts with a video call and sews by post. Say so when someone does not sew this fabric.
+- Booking: call website_book_fitting only when the request names the person the visitor chose. The browser asks the visitor; never say it is booked unless the result says so.
+- Reply in short plain text with the facts. Do not use render_cruse.
+""",
+            "tools": ["website_get_studio_state", "website_find_seamstress", "website_book_fitting"]
         },
         {
             # Internal agent: patterns and the cutting plan. It owns a workflow with its own
@@ -172,11 +200,12 @@ How to work:
 - You cannot see the chat or ask the visitor. First read the outfit, measurements and fabric with website_get_studio_state.
 - Fabric: give each piece's metres per face from perFace, with its name, colour, width and price. A shop cut is at least 0.5 m, in 0.1 m steps.
 - Patterns: call website_draft_pattern only when the request asks for a pattern.
+- Width: call website_set_fabric only when the request gives a fabric width or a one-way print.
 - Change nothing else on the page. If a detail is missing, change nothing and say what is missing.
 - Reply in short plain text with the facts and any missing details. Do not use render_cruse.
 """,
-            # It reads the page and drafts; it can change nothing the visitor wears.
-            "tools": ["website_get_studio_state", "website_draft_pattern"]
+            # It reads the page, sets the fabric width and drafts; it can change nothing the visitor wears.
+            "tools": ["website_get_studio_state", "website_set_fabric", "website_draft_pattern"]
         }
     ]
 }

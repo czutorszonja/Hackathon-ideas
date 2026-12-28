@@ -35,10 +35,14 @@ test("site actions put the right robot to the right job", () => {
   assert.equal(beatForTool("szugar_cutting_room"), null, "an agent asked as a tool shows as a call");
   assert.equal(robotForAgent({ agent: "szugar_studio_assistant", network: "szugar_studio" }), "stylist");
   assert.equal(robotForAgent({ agent: "szugar_cutting_room", network: "szugar_studio" }), "cutter");
+  assert.deepEqual(beatForTool("website_find_seamstress"), { who: "fitter", act: "find" });
+  assert.deepEqual(beatForTool("website_book_fitting"), { who: "fitter", act: "book" });
+  assert.deepEqual(beatForTool("website_get_studio_state", "fitter"), { who: "fitter", act: "read" });
+  assert.equal(robotForAgent({ agent: "szugar_fitting_room", network: "szugar_studio" }), "fitter");
   assert.equal(robotForAgent({ agent: "remnant_room_assistant", network: "remnant_room" }), "shop");
 });
 
-test("on a phone the home page shows the whole workshop, all three robots, from edge to edge", () => {
+test("on a phone the home page shows the whole workshop, all four robots, from edge to edge", () => {
   for (const [width, dpr] of [[320, 2], [360, 2], [360, 3], [375, 2], [390, 3], [412, 2.625], [430, 3], [390, 1], [600, 2], [768, 2], [999, 1]]) {
     const { scale, wide } = W.roomFit(width, dpr), left = -Math.floor((wide - W.W) * 0.55), at = `${width} px at ${dpr}x`; // left: as paper-doll.js layout() places it
     assert.ok(wide * scale >= width - 0.01, `${at}: the picture reaches both edges`);
@@ -79,8 +83,14 @@ test("a live turn: the tin-can line rings, the robots work, then hang up", () =>
   d.onTrace({ phase: "start", kind: "agent", id: "a3", agent: "remnant_room_assistant", network: "remnant_room" });
   d.onTrace({ phase: "start", kind: "tool", id: "t3", parent: "a3", tool: "website_suggest_offcut_makes" });
   assert.equal(d.robots.shop.act, "sew");
-  assert.deepEqual(d.labels().map((l) => l.name), ["Assistant", "Cutting room", "The Remnant Room"]);
+  assert.deepEqual(d.labels().map((l) => l.name), ["Assistant", "Fitting room", "Cutting room", "The Remnant Room"]);
   d.onTrace({ phase: "end", kind: "remote_call", id: "rc", status: "ok" });
+  d.onTrace({ phase: "start", kind: "agent", id: "a4", agent: "szugar_fitting_room", network: "szugar_studio" });
+  assert.ok(d.calls.has("fitter+stylist"), "the assistant rings the fitting room");
+  assert.match(d.line, /rings the fitting room/);
+  d.onTrace({ phase: "start", kind: "tool", id: "t4", parent: "a4", tool: "website_book_fitting" });
+  assert.match(d.line, /Fitting room: booking the fitting/);
+  d.onTrace({ phase: "end", kind: "agent", id: "a4", agent: "szugar_fitting_room", network: "szugar_studio", status: "ok" });
   d.onTrace({ phase: "end", kind: "run", id: "r", status: "ok" });
   assert.equal(d.calls.size, 0);
   assert.equal(d.thinking, null);
@@ -109,6 +119,7 @@ test("the picture is drawn inside its 192 x 88 canvas using the workshop palette
   const d = new Director({ now: clock().now });
   d.ring("stylist", "shop");
   d.ring("stylist", "cutter");
+  d.beat({ who: "fitter", act: "find" });
   d.thinking = "shop";
   d.beat({ who: "cutter", act: "cut" });
   d.beat({ who: "shop", act: "wrap" });

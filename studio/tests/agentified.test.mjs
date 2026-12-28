@@ -50,6 +50,7 @@ const TOOL_CAPS = {start_design: 650, make_design: 700, draft_pattern: 420};
 const BASELINE = {
   prompt: 6905, tools: 9045, instructions: 4856,
   grounding_rules: 1676, partner_rules: 872, cruse_rules: 1270,
+  set_fabric: 416, // measured on 28 Dec 2026, before it moved to the cutting room; unchanged since the baseline
   get_studio_state: 535, estimate_outfit: 2278, change_outfit: 1389, restyle: 824, set_preview: 537, set_measurements: 1021,
   // the pipacs and kavics partner tools in the first call, measured at 79ac668 before the retirement (277 + 277)
   retired_partner_tools: 554,
@@ -124,18 +125,24 @@ const BASELINE = {
  * 27 December 2026, embroidery, beads and trims: restyle takes `decor`, a JSON list whose words travel in
  * start_design's guide and in the refusal, not in every call (+537 -> +591). The cutting room's own description
  * says it more shortly to pay for it (+450 -> +394).
+ *
+ * 28 December 2026, the seamstress network: a second internal agent, szugar_fitting_room, finds a seamstress and
+ * books a fitting. Its tool is paid for by set_fabric, which moves to the cutting room (the one that knows widths),
+ * so the list keeps its length. The hand-off line names both rooms; the line on body changes goes, since set_preview's
+ * description says the same (grounding +52 -> +21; other instruction words +275 -> +312). set_preview can open one more
+ * page (+235 -> +250). Call 15,676, margin 324.
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
-  ["grounding: photos are added on the page", 52],
+  ["grounding: photos are added on the page", 21],
   ["design block", 390],
-  ["other instruction words", 275],
+  ["other instruction words", 312],
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -209],
   ["change_outfit description and new preset ids", 34],
   ["restyle: fabric and colour per face, or whole outfit palette", 591],
-  ["set_preview lookbook and page", 235],
+  ["set_preview lookbook and page", 250],
   ["set_measurements: a size and shape in the visitor's words", 97],
   ["start_design", 650],
   ["make_design (one JSON string)", 700],
@@ -143,6 +150,8 @@ const LEDGER = [
   ["Pipacs and Kavics retired (two partner tools)", -554],
   ["tools in the list beyond twelve (separators)", 0],
   ["szugar_cutting_room: the internal agent's tool", 394],
+  ["szugar_fitting_room: the second internal agent's tool", 397],
+  ["set_fabric: the cutting room's alone", -416],
 ];
 
 // Page scripts touch the DOM when they load, so give them a stand-in first.
@@ -256,10 +265,11 @@ class AgentifiedSiteTest {
    * :param loaded: The result of load().
    * :param ctx: The runner context from context().
    * :param name: The action name, without "website_".
-   * :return: The tool entry, or undefined when the front agent is not offered it.
+   * :param agent: Another agent of the network to look at instead.
+   * :return: The tool entry, or undefined when the agent is not offered it.
    */
-  static async tool(loaded, ctx, name) {
-    const spec = loaded.network.getAgentSpec(loaded.network.findFrontMan());
+  static async tool(loaded, ctx, name, agent = null) {
+    const spec = loaded.network.getAgentSpec(agent || loaded.network.findFrontMan());
     const table = await buildToolTable(ctx, spec, [], null);
     return table.toolByName.get(`website_${name}`);
   }
@@ -268,14 +278,15 @@ class AgentifiedSiteTest {
    * Make a caller for one website tool, as the front agent calls it.
    *
    * :param name: The action name, without "website_".
+   * :param agent: The agent that has the tool, when it is not the front agent.
    * :return: A function of the arguments that returns the receipt.
    */
-  static async caller(name) {
+  static async caller(name, agent = null) {
     const loaded = await AgentifiedSiteTest.load();
     const registry = await AgentifiedSiteTest.registry();
     const ctx = AgentifiedSiteTest.context(loaded, registry, new ScriptedModel([]), AgentifiedSiteTest.approve);
-    const entry = await AgentifiedSiteTest.tool(loaded, ctx, name);
-    assert.ok(entry, `The front agent is not offered website_${name}.`);
+    const entry = await AgentifiedSiteTest.tool(loaded, ctx, name, agent);
+    assert.ok(entry, `${agent || "The front agent"} is not offered website_${name}.`);
     return (args) => dispatchToolCall(ctx, entry, args, null, []);
   }
 
@@ -487,11 +498,12 @@ class AgentifiedSiteTest {
     // The partners are declared everywhere the runtime and the consent card need them.
     // Each agent gets only the website actions it lists. Every action has an agent; only the read is on both.
     const actions = loaded.manifest.actions.agentTools.map((name) => `website_${name}`);
-    const ROOM_ONLY = ["website_draft_pattern"];
-    // Then the internal cutting-room agent, then the partners (spec section 6: a two-agent network).
-    assert.deepEqual([...front.tools].sort(), [...actions.filter((name) => !ROOM_ONLY.includes(name)), "szugar_cutting_room", ...Object.keys(PARTNERS)].sort());
-    assert.deepEqual(front.tools.slice(-2), ["szugar_cutting_room", ...Object.keys(PARTNERS)]);
+    const ROOM_ONLY = ["website_set_fabric", "website_draft_pattern"], FITTER_ONLY = ["website_find_seamstress", "website_book_fitting"];
+    // Then the two internal agents, then the partners (spec section 6: a network of agents).
+    assert.deepEqual([...front.tools].sort(), [...actions.filter((name) => ![...ROOM_ONLY, ...FITTER_ONLY].includes(name)), "szugar_fitting_room", "szugar_cutting_room", ...Object.keys(PARTNERS)].sort());
+    assert.deepEqual(front.tools.slice(-3), ["szugar_fitting_room", "szugar_cutting_room", ...Object.keys(PARTNERS)]);
     assert.deepEqual(loaded.network.getAgentSpec("szugar_cutting_room").tools, [`website_${READ_ACTION}`, ...ROOM_ONLY]);
+    assert.deepEqual(loaded.network.getAgentSpec("szugar_fitting_room").tools, [`website_${READ_ACTION}`, ...FITTER_ONLY]);
     for (const [url, label] of Object.entries(PARTNERS)) {
       assert.equal(loaded.config.link_labels[url], label);
     }
@@ -595,7 +607,8 @@ class AgentifiedSiteTest {
    * Every agentTools name is a registered, local-only action or an action only the bridge
    * shares, and no action's description or schema is still a TODO. Each write's
    * description says to call it only when the visitor asks, because a write runs with no
-   * dialog. Each read says it changes nothing. The studio has no irreversible action.
+   * dialog. Each read says it changes nothing. The one irreversible action, booking a fitting,
+   * has its own dialog in site.js.
    */
   static async testActionsMatchManifest() {
     const loaded = await AgentifiedSiteTest.load();
@@ -605,8 +618,11 @@ class AgentifiedSiteTest {
       registered.set(entry.name, entry);
       const words = JSON.stringify([entry.description, entry.inputSchema]);
       assert.ok(!words.includes("TODO"), `The ${entry.name} action still has a TODO in its description or schema.`);
-      // Every studio change can be undone on the page, so none is irreversible.
-      assert.notEqual(entry.effect, "irreversible", `${entry.name} is irreversible, but site.js has no dialog for it.`);
+      // Every change to the outfit can be undone on the page. A booking reaches another person, so it is confirmed first.
+      assert.equal(entry.effect === "irreversible", Object.hasOwn(AssistantMount.DIALOGS, entry.name), `${entry.name}: an irreversible action has a dialog in site.js, and only that.`);
+      if (entry.effect === "irreversible") {
+        assert.match(entry.description, /only when the visitor chose .*The browser asks the visitor to confirm\./);
+      }
       if (entry.effect === "read") {
         assert.ok(entry.description.includes("Changes nothing"), `The description of ${entry.name} does not say it changes nothing.`);
       }
@@ -809,6 +825,8 @@ class AgentifiedSiteTest {
       "Pipacs and Kavics retired (two partner tools)": (size.get("pipacs") || 0) + (size.get("kavics") || 0) - BASELINE.retired_partner_tools,
       "tools in the list beyond twelve (separators)": sent.tools.length - 12,
       "szugar_cutting_room: the internal agent's tool": size.get("szugar_cutting_room") || 0,
+      "szugar_fitting_room: the second internal agent's tool": size.get("szugar_fitting_room") || 0,
+      "set_fabric: the cutting room's alone": tool("set_fabric"),
     };
     const instructionRows = ["cruse_rules compressed", "partner_rules: restaurant-style lines cut", "grounding: photos are added on the page", "design block"];
     measured["other instruction words"] = instructions.length - BASELINE.instructions - instructionRows.reduce((sum, row) => sum + measured[row], 0);
@@ -1128,7 +1146,7 @@ class AgentifiedSiteTest {
   static async testClothFabricPreview() {
     AgentifiedSiteTest.resetToCargoSet();
     const cloth = await AgentifiedSiteTest.caller("restyle");
-    const fabric = await AgentifiedSiteTest.caller("set_fabric");
+    const fabric = await AgentifiedSiteTest.caller("set_fabric", "szugar_cutting_room");
     const preview = await AgentifiedSiteTest.caller("set_preview");
     let r = (await cloth({side1: {print: "flow", colour: "lilac"}, side2: {colour: "gunmetal"}})).result;
     assert.equal(r.faces.studioCloth.side1, "Mercury on lilac");
@@ -1270,11 +1288,15 @@ class AgentifiedSiteTest {
   }
 
   /**
-   * The studio has no irreversible action, so site.js has no dialog words, and its
-   * greeting promises only what the studio and its partners can do from here.
+   * The one irreversible action is booking a fitting: its dialog names the person, the time, what they
+   * get and the price, and says that nobody is contacted. The greeting promises only what the studio
+   * and its partners can do from here.
    */
-  static async testNoDialogsAndAnHonestGreeting() {
-    assert.deepEqual(AssistantMount.DIALOGS, {});
+  static async testOneDialogAndAnHonestGreeting() {
+    assert.deepEqual(Object.keys(AssistantMount.DIALOGS), ["book_fitting"]);
+    const { sentence, confirm, decline } = AssistantMount.DIALOGS.book_fitting;
+    assert.match(sentence, /not sent.*This is a demo.*nobody is contacted/);
+    assert.ok(!/\b(cancel|ok|confirm)\b/i.test(`${confirm} ${decline}`), "Each button says what it does.");
     const greeting = AssistantMount.GREETING;
     assert.ok(!greeting.includes("TODO"), "GREETING in site.js is not filled in.");
     // the page names a designer without the network's "SZUGAR × " (4B copy sweep)
@@ -1432,7 +1454,7 @@ class AgentifiedSiteTest {
   }
 
   /**
-   * Spec section 6: a two-agent network. The front agent hands patterns and cloth to the
+   * Spec section 6: a network of agents. The front agent hands patterns and cloth to the
    * internal agent szugar_cutting_room, which runs in the same browser on the same model,
    * reads the page with a website tool and answers the front agent. The cutting room calls
    * no partner site.
@@ -1448,7 +1470,8 @@ class AgentifiedSiteTest {
     assert.ok(room.instructions.includes("You cannot see the chat or ask the visitor."));
     assert.ok(room.instructions.includes("Never invent prices, availability, times, IDs, order numbers or statuses."));
     const front = loaded.network.getAgentSpec(loaded.network.findFrontMan());
-    assert.ok(front.instructions.includes("- Patterns and fabric: ask szugar_cutting_room; it cannot see this chat."));
+    assert.ok(front.instructions.includes("- Patterns, fabric, width: ask szugar_cutting_room."));
+    assert.ok(front.instructions.includes("Neither sees this chat."));
     const registry = await AgentifiedSiteTest.registry();
     const model = new ScriptedModel([
       {tool: "szugar_cutting_room", arguments: {request: "How much of each cloth does the outfit on the page need?"}},
@@ -1465,7 +1488,7 @@ class AgentifiedSiteTest {
     assert.ok(roomPrompt.includes("You are the cutting room of the SZUGAR Studio website."), "The second call runs the cutting room.");
     assert.ok(names(model.calls[1]).includes(`website_${READ_ACTION}`), "The cutting room reads the page.");
     assert.ok(!names(model.calls[1]).includes("remnant_room"), "The cutting room is not offered the partner site.");
-    assert.deepEqual(names(model.calls[1]).filter((name) => name.startsWith("website_")).sort(), ["website_draft_pattern", `website_${READ_ACTION}`], "The cutting room can change nothing on the page.");
+    assert.deepEqual(names(model.calls[1]).filter((name) => name.startsWith("website_")).sort(), ["website_draft_pattern", `website_${READ_ACTION}`, "website_set_fabric"], "The cutting room can change nothing the visitor wears.");
     assert.ok(!names(model.calls[0]).includes("website_draft_pattern"), "Patterns are the cutting room's job alone.");
     // The script that answers without an AI key tells the two agents apart in these same requests.
     assert.deepEqual([0, 1].map((i) => agentOf(model.calls[i].tools, model.calls[i].messages[0].content)), ["front", "cutter"]);
@@ -1473,6 +1496,47 @@ class AgentifiedSiteTest {
     assert.ok(!JSON.stringify(model.calls[1].messages).includes("How much cloth do I need?"));
     assert.ok(JSON.stringify(model.calls[3].messages).includes("The cutting room's answer."), "Its answer comes back to the front agent.");
     assert.ok(String(answer?.text ?? answer).includes("Done."));
+  }
+
+  /**
+   * The second internal agent: the fitting room finds a seamstress and books a fitting. The
+   * booking runs only after the visitor's yes, and a no books nothing.
+   */
+  static async testFittingRoomBooksOnlyAfterAYes() {
+    const loaded = await AgentifiedSiteTest.load();
+    const room = loaded.network.getAgentSpec("szugar_fitting_room");
+    assert.equal(loaded.network.classifyTool("szugar_fitting_room").kind, "agent");
+    assert.ok(room.instructions.trim().startsWith("You are the fitting room of the SZUGAR Studio website."));
+    assert.match(room.instructions, /call website_book_fitting only when the request names the person the visitor chose/);
+    assert.match(room.instructions, /never say it is booked unless the result says so/);
+    const registry = await AgentifiedSiteTest.registry();
+    // the browser's storage, where a booking is kept
+    const kept = new Map();
+    globalThis.localStorage = {getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v))};
+    for (const yes of [false, true]) {
+      const model = new ScriptedModel([
+        {tool: "szugar_fitting_room", arguments: {request: "Who can sew this near Leeds?"}},
+        {tool: "website_find_seamstress", arguments: {near: "Leeds"}},
+        {tool: "website_book_fitting", arguments: {seamstress: "Ruth Calder", time: "first"}},
+        {text: "The fitting room's answer."},
+        {text: "Done."},
+      ]);
+      const asked = [];
+      const ctx = AgentifiedSiteTest.context(loaded, registry, model, async (items) => { asked.push(...items); return yes; });
+      await runAgent(ctx, ctx.frontMan, "Who can sew this near me?", null, []);
+      assert.deepEqual(asked.map((item) => [item.action, item.effect]), [["book_fitting", "irreversible"]], "Only the booking is put to the visitor.");
+      const names = (call) => call.tools.map((tool) => tool.function.name);
+      assert.ok(!names(model.calls[0]).some((name) => /seamstress|fitting$/.test(name)), "Finding and booking are the fitting room's job alone.");
+      assert.ok(!names(model.calls[1]).includes("remnant_room"));
+      assert.deepEqual([0, 1].map((i) => agentOf(model.calls[i].tools, model.calls[i].messages[0].content)), ["front", "fitter"]);
+      const [found, done] = model.toolResults(3).slice(-2);
+      assert.equal(found.status, "succeeded");
+      assert.equal(found.result.closest.name, "Ruth Calder");
+      assert.equal(done.status, yes ? "succeeded" : "cancelled");
+      if (yes) assert.equal(done.result.booked, "A fitting with Ruth Calder, Leeds");
+      assert.equal(JSON.parse(kept.get("szugar.fittings.v1") || "[]").length, yes ? 1 : 0, "A no books nothing.");
+    }
+    delete globalThis.localStorage;
   }
 
   /**
@@ -1511,6 +1575,7 @@ class AgentifiedSiteTest {
 
 test("network is valid, has no demo mode and keeps its grounding and partner rules", AgentifiedSiteTest.testNetworkIsValid);
 test("spec section 6: the front agent hands patterns and cloth to the internal cutting-room agent", AgentifiedSiteTest.testCuttingRoomIsAnInternalAgent);
+test("the fitting room finds a seamstress, and books only after the visitor's yes", AgentifiedSiteTest.testFittingRoomBooksOnlyAfterAYes);
 test("private context is deny-by-default: nothing private reaches The Remnant Room", AgentifiedSiteTest.testNoPrivateContextReachesThePartner);
 test("agentTools are local-only page actions or shared bridge actions, with no TODO left", AgentifiedSiteTest.testActionsMatchManifest);
 test("a shared write lists exact callers, never \"*\"", AgentifiedSiteTest.testSharedWritesListExactCallers);
@@ -1524,7 +1589,7 @@ test("set_measurements and set_fit change the bands and refuse each rule", Agent
 test("change_outfit adds, updates, removes and swaps pieces, and refuses each rule", AgentifiedSiteTest.testChangeOutfit);
 test("restyle, set_fabric and set_preview change cloth, metres, shot and body change", AgentifiedSiteTest.testClothFabricPreview);
 test("restyle takes any Remnant Room fabric and colour, refuses what is not stocked, and the order carries them", AgentifiedSiteTest.testClothFabricAndColour);
-test("no irreversible action, no dialog words, and an honest greeting", AgentifiedSiteTest.testNoDialogsAndAnHonestGreeting);
+test("one irreversible action with its own dialog, and an honest greeting", AgentifiedSiteTest.testOneDialogAndAnHonestGreeting);
 test("the page has no template text left and says where the chat goes", AgentifiedSiteTest.testAssistantSectionIsFilledIn);
 test("a partner's action and the page's own actions get the runtime's dialog", AgentifiedSiteTest.testPartnerActionGetsRuntimeDialog);
 test("chat forms with several actions get the runtime's dialog", AgentifiedSiteTest.testOtherBundlesGetRuntimeDialog);

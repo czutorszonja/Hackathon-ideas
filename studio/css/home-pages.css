@@ -123,12 +123,13 @@
   #home .makers-words p { font-size: 1.5em; margin: 0.6em 0; max-width: 14em; }
   #home .shop-sign { display: block; position: absolute; left: calc((160 - var(--left)) * var(--px)); top: calc((-7.5 - var(--top)) * var(--px)); transform: translate(-50%, -50%); font: 400 2.6em/1 pattern, Georgia, serif; letter-spacing: -0.01em; color: #ffe3b0; white-space: nowrap; }
   #home .makers-tags { position: absolute; inset: auto 0 0; display: block; padding: 0; background: none; color: #2e202a; height: calc(24 * var(--px)); }
-  #home .makers-tags button { position: absolute; top: 0; width: 21em; padding: 0.8em 1.1em 0.9em; background: #fff8e9; transform: translateX(-50%) rotate(-1deg); box-shadow: 0.15em 0.3em 0 #2e202a55; --focus: #792235; }
-  #home .makers-tags [data-agent="stylist"] { left: calc((36 - var(--left)) * var(--px)); }
-  #home .makers-tags [data-agent="cutter"] { left: calc((94 - var(--left)) * var(--px)); transform: translateX(-50%) rotate(0.7deg); }
-  #home .makers-tags [data-agent="shop"] { left: calc((166 - var(--left)) * var(--px)); width: 27em; }
+  #home .makers-tags button { position: absolute; top: 0; width: 17.5em; padding: 0.8em 1em 0.9em; background: #fff8e9; transform: translateX(-50%) rotate(-1deg); box-shadow: 0.15em 0.3em 0 #2e202a55; --focus: #792235; }
+  #home .makers-tags [data-agent="stylist"] { left: calc((14 - var(--left)) * var(--px)); }
+  #home .makers-tags [data-agent="fitter"] { left: calc((61 - var(--left)) * var(--px)); transform: translateX(-50%) rotate(0.5deg); }
+  #home .makers-tags [data-agent="cutter"] { left: calc((108 - var(--left)) * var(--px)); transform: translateX(-50%) rotate(-0.6deg); }
+  #home .makers-tags [data-agent="shop"] { left: calc((166 - var(--left)) * var(--px)); width: 22em; transform: translateX(-50%) rotate(0.7deg); }
   #home .makers-tags b { font-size: 2.3em; }
-  #home .makers-tags span { font-size: 1.2em; }
+  #home .makers-tags span { font-size: 1.15em; }
   #home .makers-tags .at-work b { color: #952316; }
   #home .makers-now { position: absolute; left: calc((160 - var(--left)) * var(--px)); top: 2.6em; width: max-content; padding: 0.5em 1.3em 0.7em !important; flex-direction: column-reverse; align-items: center; gap: 0.1em; font-size: 1.2em; transform: translateX(-50%); }
   #home .makers-now .task { font: 600 1.9em/1.1 hand, cursive; color: #ffc46b; max-width: 10.4em; text-align: center; text-wrap: balance; }

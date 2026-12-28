@@ -20,11 +20,11 @@ export const NEAR_MILES = 40;
 /** What someone is experienced in: the marketplace's styles, and a few crafts of their own. */
 export const STYLES = Object.freeze({
   bridal: "bridal wear", evening: "evening wear", tailoring: "tailoring", streetwear: "streetwear", historical: "period costume", romantic: "romantic styles", sculptural: "sculptural shapes",
-  resort: "summer wear", sport: "sportswear", retro: "retro styles", folk: "folk and western", punk: "punk and gothic", corsetry: "corsets", dance: "dance and stage wear",
+  resort: "summer wear", sport: "sportswear", retro: "retro styles", folk: "folk styles", punk: "punk styles", corsetry: "corsets", dance: "dancewear",
 });
 /** Fabrics and handwork not everyone takes on. Plain wovens (crepe, poplin, viscose, cotton) everyone sews. */
 export const FABRICS = Object.freeze({
-  velvet: "velvet", silk: "silk", denim: "denim", stretch: "stretch fabrics", technical: "technical fabrics", latex: "latex and vinyl", embroidery: "embroidery", beading: "beading and sequins",
+  velvet: "velvet", silk: "silk", denim: "denim", stretch: "stretch fabrics", technical: "technical fabrics", latex: "latex", embroidery: "embroidery", beading: "beadwork",
 });
 export const wordFor = (id) => STYLES[id] || FABRICS[id] || id;
 
@@ -66,8 +66,10 @@ const rows = [
   ["mei", "Mei Tan", "Singapore", "SG", 1.29, 103.85, "sport tailoring", "silk stretch technical", 18, 4.8, 4.9, 4.9, 104, 1, "Light fabrics, clean insides.", "slipstream vault apex curtain tide"],
   ["harriet", "Harriet Quill", "Sydney", "AU", -33.87, 151.21, "resort sport", "silk denim stretch technical", 20, 4.7, 4.8, 4.8, 67, 1, "Swim, linen, summer. I sew with the door open.", "buoy citron ray hibiscus match"],
 ];
+/** How long each of them has been sewing. */
+const YEARS = { hana: 14, marta: 9, ada: 17, vex: 11, joan: 31, priya: 26, ruth: 19, imogen: 22, dele: 10, wen: 18, sana: 15, tom: 16, bea: 12, nell: 24, cerys: 13, ivo: 21, freya: 8, oscar: 7, leah: 16, isla: 20, kit: 12, orla: 28, sinead: 18, clem: 23, jonas: 9, dora: 34, giulia: 25, renee: 19, maya: 15, theo: 11, lakshmi: 27, farhan: 22, zola: 10, mei: 13, harriet: 12 };
 export const SEAMSTRESSES = Object.freeze(rows.map(([id, name, town, country, lat, lon, knows, sews, rate, fit, finish, onTime, sewn, byPost, says, work]) => Object.freeze({
-  id, name, town, country, lat, lon, knows: Object.freeze(knows.split(" ")), sews: Object.freeze(sews.split(" ")), rate, says, sewn, byPost: Boolean(byPost), work: Object.freeze(work.split(" ")),
+  id, name, town, country, lat, lon, years: YEARS[id], knows: Object.freeze(knows.split(" ")), sews: Object.freeze(sews.split(" ")), rate, says, sewn, byPost: Boolean(byPost), work: Object.freeze(work.split(" ")),
   ratings: Object.freeze({ fit, finish, onTime }), rating: Math.round(((fit + finish + onTime) / 3) * 10) / 10,
 })));
 
@@ -116,7 +118,7 @@ const SAID = [
   ["sport", /\b(?:sport(?:y|s|swear)?|racing|activewear|gym)\b/], ["resort", /\b(?:resort|beach|holiday|summer(?!\s+wedding))\b/], ["retro", /\b(?:retro|vintage|[2-9]0s|disco|seventies|sixties)\b/], ["folk", /\b(?:folk|western|cowboy|bohemian|boho)\b/],
 ];
 const SAID_FABRIC = [["latex", /\b(?:latex|vinyl|pvc|rubber)\b/], ["velvet", /\bvelvet\b/], ["silk", /\b(?:silk|satin|chiffon)\b/], ["denim", /\b(?:denim|jeans)\b/], ["stretch", /\b(?:stretch|jersey|ponte|lycra|spandex)\b/],
-  ["technical", /\b(?:ripstop|technical|nylon|waterproof)\b/], ["embroidery", /\bembroider(?:y|ed)\b/], ["beading", /\b(?:bead(?:s|ed|ing)?|sequins?|sequinned|pearls)\b/]];
+  ["technical", /\b(?:ripstop|technical|nylon|waterproof)\b/], ["embroidery", /\bembroider(?:y|ed)\b/], ["beading", /\b(?:bead(?:s|ed|ing|work)?|sequins?|sequinned|pearls)\b/]];
 /** What words ask for: "a latex corset for a party" → {styles: ["evening", "corsetry"], fabrics: ["latex"]}. */
 export function wantsIn(text) {
   const t = String(text || "").toLowerCase(), hits = (list) => list.filter(([, re]) => re.test(t)).map(([id]) => id);
@@ -177,11 +179,14 @@ export const byMatch = (list) => [...list].sort((a, b) => b.score - a.score || (
 export function lastPlace() {
   try { const p = JSON.parse(localStorage.getItem(PLACE) || "null"); return p && typeof p.name === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? { others: [], ...p } : null; } catch { return null; }
 }
+/** The style the agents searched for last, for a page that opens after the search. */
+export const searched = { wants: null };
 /** Look near a town or postcode and keep it for next time: {place, closest, match, list}, or null when nobody knows the place. */
 export async function lookNear(text, wants = null, { asked = null } = {}) {
   const at = text ? await place(text) : lastPlace();
   if (!at) return null;
   const { name, country, lat, lon } = at;
+  searched.wants = asked;
   try { localStorage.setItem(PLACE, JSON.stringify({ name, country, lat, lon })); } catch { /* it holds for this answer */ }
   if (typeof window !== "undefined" && window.dispatchEvent) window.dispatchEvent(new CustomEvent("szugar:seamstresses", { detail: { place: at, asked } }));
   return { place: at, ...suggest(at, wants) };

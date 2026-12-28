@@ -1,9 +1,9 @@
 // Mounts the assistant inside the existing page. Load it with:
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from assistant-section.html.
-// The studio has no irreversible actions, so reviewDetails() needs no page object and this
-// file imports none. Its actions (site-actions.js) import js/app.js by the URL index.html
-// loads it from, so there is one page state.
+// One action is irreversible, because it reaches another person: booking a fitting with a
+// seamstress. Its dialog says who, when, what they get and the price, from the fitting room's
+// own check (js/fitting-room.js) on the page state js/app.js holds.
 //
 // The runtime mounts once the page has loaded, into the closed Ask sheet (js/ask-panel.js), or
 // sooner on the first Ask, a live send, or a return from a provider sign-in. The page's own
@@ -27,10 +27,19 @@ export class AssistantMount {
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
-   * what it does, so that "Cancel" never has two meanings. With no irreversible action,
-   * leave this empty.
+   * what it does, so that "Cancel" never has two meanings.
    */
-  static DIALOGS = {};
+  static DIALOGS = {
+    book_fitting: {
+      title: "Book this seamstress?",
+      sentence: "Your chat, your address and your measurements are not sent. This is a demo: the booking is kept in this browser and nobody is contacted.",
+      confirm: "Yes, book it",
+      decline: "Not now",
+    },
+  };
+
+  /** The fitting room's check of a booking, set in start(); null until the page is up. */
+  static desk = null;
 
   /**
    * Boot the runtime and report the result in the status line.
@@ -41,6 +50,9 @@ export class AssistantMount {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     try {
+      // what a booking says before the visitor confirms it
+      const [{ checkFitting }, { App }] = await Promise.all([import("./js/fitting-room.js"), import("./js/app.js")]);
+      AssistantMount.desk = (args) => checkFitting(App.page, args);
       // Load the runtime here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -236,10 +248,23 @@ export class AssistantMount {
    * :return: Details by label, {refusal: reason}, or {} when the action has none.
    */
   static reviewDetails(action, args) {
-    // Every studio action can be undone on the page, so none is irreversible and none
-    // gets this dialog. A partner's write, such as adding a cut to The Remnant Room's bag,
-    // opens in the partner's own window instead.
-    return {};
+    // Every change to the outfit can be undone on the page, so only a booking gets this
+    // dialog. A partner's write, such as adding a cut to The Remnant Room's bag, opens in
+    // the partner's own window instead.
+    if (action !== "book_fitting" || !AssistantMount.desk) {
+      return {};
+    }
+    const check = AssistantMount.desk(args);
+    if (!check.ok) {
+      return { refusal: check.reason };
+    }
+    return {
+      Who: `${check.person.name}, ${check.person.town}`,
+      When: `${check.slot.said}, ${check.kind === "fitting" ? "a fitting in person" : "a video call"}`,
+      ...(check.outfit ? { Outfit: check.outfit.name } : {}),
+      "They get": check.theyGet,
+      Price: check.price,
+    };
   }
 
   /**

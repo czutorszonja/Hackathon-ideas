@@ -12,7 +12,7 @@ const agent = (name) => {
   const a = agents.find((x) => x.name === name);
   return { system: a.instructions, tools: [...a.tools.filter((t) => !/^https?:/.test(t)), ...(a.tools.some((t) => /remnant_room/.test(t)) ? ["http_localhost_8081_remnant_room"] : []), "render_cruse"].map(tool) };
 };
-const FRONT = agent("szugar_studio_assistant"), CUTTER = agent("szugar_cutting_room");
+const FRONT = agent("szugar_studio_assistant"), ROOMS = Object.fromEntries(["szugar_cutting_room", "szugar_fitting_room"].map((name) => [name, agent(name)]));
 
 export class NoKeyChat {
   /** `bare`: the mannequin with nothing on, as the studio opens; otherwise the sample outfit. */
@@ -21,13 +21,14 @@ export class NoKeyChat {
     if (!(bare ? this.page.startBare() : this.page.loadSample("capsule")).ok) throw new Error("no outfit to start from");
     this.history = [];
     this.turns = 0;
+    this.yes = true; // what the visitor answers when the browser asks before a booking
   }
 
-  /** One message. {reply, calls: [[tool, args]], options: marketplace choices shown} */
+  /** One message. {reply, calls: [[tool, args]], options: marketplace choices shown, inside: the calls of the two rooms} */
   async say(content) {
     this.page.request = `run-${++this.turns}`; // the page groups undo by request
     const api = SiteActions.tools(this.page);
-    const out = { calls: [], options: [] };
+    const out = { calls: [], options: [], inside: [] };
     const run = async (tools, messages, front) => {
       for (let i = 0; i < 12; i++) { // the manifest's max_steps
         const step = scriptedStep({ messages, tools });
@@ -38,10 +39,13 @@ export class NoKeyChat {
           if (front) out.calls.push([name.replace("website_", ""), args]);
           let result = "Rendered.";
           if (name === "render_cruse") out.options.push(...(args.presentation.components[0].options || []).map((o) => o.title));
-          else if (name === "szugar_cutting_room") result = await run(CUTTER.tools, [{ role: "system", content: CUTTER.system }, { role: "user", content: args.request }], false);
+          else if (ROOMS[name]) result = await run(ROOMS[name].tools, [{ role: "system", content: ROOMS[name].system }, { role: "user", content: args.request }], false);
           else if (/remnant_room/.test(name)) result = "In stock: 1.2 m.";
           else {
             const action = name.slice("website_".length);
+            if (!front) out.inside.push([action, args]);
+            // the browser puts an irreversible action to the visitor first
+            if (api[action].effect === "irreversible" && !this.yes) { messages.push({ role: "tool", tool_call_id: c.id, name, content: JSON.stringify({ action, requestId: "r", status: "cancelled" }) }); continue; }
             try { result = JSON.stringify({ action, requestId: "r", status: "succeeded", result: await api[action].execute(args) }); } catch (e) { result = `Error from tool: ${e.message}`; }
           }
           messages.push({ role: "tool", tool_call_id: c.id, name, content: String(result) });

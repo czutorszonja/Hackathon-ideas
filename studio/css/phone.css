@@ -154,7 +154,7 @@
   #home .makers-now .toggle { flex: none; }
   #home .room-view { grid-area: room; position: relative; }
   #home #room { position: absolute; left: 0; bottom: 0; }
-  #home .makers-tags { grid-area: tags; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.4em; padding: .3em 1.6em; }
+  #home .makers-tags { grid-area: tags; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.1em; padding: .3em 1.6em; }
   #home .makers-tags button { align-self: start; padding: .5em 0; }
   #home .makers-tags b { font-size: 1.55em; }
   #home .makers-tags span { font-size: .93em; line-height: 1.3; }
