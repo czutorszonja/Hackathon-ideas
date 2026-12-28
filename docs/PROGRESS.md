@@ -35,6 +35,29 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D25. Undo to the start, a different hem for every dress, and embroidery somebody can really make
+
+The founder, 28 Dec: Undo went back one change only; every dress from "Surprise me" ended in the same bottom; and if the
+embroidery is only a picture, there should be ready embroidered fabrics and a way to have it stitched or printed.
+
+- **Undo and Redo** step through every change until there is none left, in either direction: buttons on the stage, Ctrl/Cmd+Z
+  and Shift, and the chat ("undo the last three changes", "redo"). Both lists survive a reload. A new change clears Redo.
+- **The same bottom.** Two causes. The guide the design AI reads named godets at the knee first, so it chose them for
+  nearly every dress; it now deals a different starting shape each time and says to vary. And the mermaid skirt was drawn as
+  a shelf at the knee; its fullness now falls in folds, and a trumpet flares smoothly.
+- **Artwork on the pattern** (`artwork.js`, `artwork-panel.js`; Sewing patterns, "Embroidery and prints"). The motifs are drawn
+  afresh on each flat piece at real size: stitching stops 0.7 cm before every seam and dart, a print runs to the cutting
+  line. Two files: one page a piece with thread colours, crosses and a 5 cm check square for an embroiderer; one long page
+  with every piece in place for a fabric printer. The motifs are set out piece by piece, so they sit a little differently
+  from the mannequin.
+- **`print` is a fourth surface work**: flat colour, no shine. The no-key chat reads it, and tells it from printing the paper pattern.
+- **Fabrics that come ready**: embroidered wool crepe, embroidered silk and printed viscose at The Remnant Room. The pattern
+  belongs to the fabric (`catalog.js` `pattern`), shows on the mannequin and has nothing to stitch. A colour or a mood never
+  picks one by itself; somebody has to choose it. Card pictures: `scripts/bake-patterned.mjs`.
+- **Prices are estimates** (`RATES` in `artwork.js`): 150 stitches per cm² of worked motif, £1 per thousand, £30 set-up a piece,
+  £22 a metre printed, from published UK price lists. All-over stitching on a dress comes to hundreds of pounds; a print to about £60.
+- Not proven: nobody has stitched or printed one, no studio has opened the files, and a real AI has not yet been seen to vary the shapes.
+
 ### D24. The design AI decorates, and one colour for all pieces
 
 27 December, from the founder's own test with a real AI: "it seems like a pretty basic design AI here". It was asked for
@@ -52,8 +75,7 @@ gold embroidery on an emerald velvet dress and had no tool for it (it answered w
 - Without a key `decor-words.js` reads the same wishes: the thread's colour is no longer taken for the dress's, the rest
   of the sentence is still done, and a search ("tops with embroidery") stays a search.
 - A change of colour, a shorter skirt, Undo, a saved look and a reload keep the work. Marketplace designs keep their maker's.
-- Said plainly on the page and by both chats: decoration is shown on the figure and is not in the sewing pattern, nor
-  priced. Nobody has stitched one.
+- Nobody has stitched one. (Then it was on the figure only; since D25 the artwork, an estimate and the files are in Sewing patterns.)
 - Colour panel: "All pieces" is the first choice and the start for a new design; one change, one Undo.
 - The browser's own list of earlier messages no longer opens over the message box (`autocomplete="off"`).
 - Not proven: a real AI using the new tools (the tests drive them with a scripted one).

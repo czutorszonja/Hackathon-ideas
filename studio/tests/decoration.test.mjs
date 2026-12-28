@@ -33,7 +33,7 @@ test("a list is filled in with its defaults, and refused with the reason when a 
   assert.deepEqual(checkDecor([]).decor, []);
   assert.deepEqual(checkDecor([{ work: "Embroidery", place: "all over", color: "Rose Gold" }]).decor[0].colour, "rose-gold", "loose spelling is read");
   for (const list of [[{ work: "piping" }, VINE], [{ work: "sequins", draw: SWAN }]]) { const once = checkDecor(list).decor; assert.deepEqual(checkDecor(once).decor, once, "checked twice, the same"); }
-  for (const [bad, path] of [[[{ work: "print" }], "work"], [[{ ...VINE, colour: "neon" }], "colour"], [[{ ...VINE, motif: "own" }], "draw"], [Array(MAX_DECOR + 1).fill(VINE), "decor"], ["gold", "decor"]]) {
+  for (const [bad, path] of [[[{ work: "painting" }], "work"], [[{ ...VINE, colour: "neon" }], "colour"], [[{ ...VINE, motif: "own" }], "draw"], [Array(MAX_DECOR + 1).fill(VINE), "decor"], ["gold", "decor"]]) {
     const r = checkDecor(bad);
     assert.equal(r.ok, false); assert.match(r.path, new RegExp(path)); assert.ok(r.reason.length > 10);
   }
@@ -150,6 +150,16 @@ const TALKS = [
   ["design me a green dress >> add gold embroidery >> only on the hem", /^Now it is gold embroidery, vines at the hem/, (worn) => assert.ok(worn.every((d) => d === "gold embroidery vine hem"))],
   ["design me a green dress with sleeves >> add gold embroidery on the front >> just on the sleeves", /on the sleeves only/, (worn) => assert.deepEqual(worn, ["", "gold embroidery vine all-over", "", ""])],
   ["design me a red dress >> longer >> bigger", /^I redrew your flared skirt/, (worn) => assert.ok(worn.every((d) => d === ""), "a shape wish stays a shape wish")],
+  // a print is flat colour, light on dark and dark on light; "make it printed viscose" is a fabric to wear, and paper is paper
+  ["design me a red evening dress >> can you print stars on it?", /^I added an ivory print, stars all over\. .*Sewing patterns/, (worn) => assert.ok(worn.every((d) => d === "ivory print star all-over"))],
+  ["design me a white dress with a leaf print", /I added a black print, leaves all over/, (worn) => assert.ok(worn.every((d) => d === "black print leaf all-over"))],
+  ["design me a red evening dress >> put a floral pattern on the fabric >> take the print off", /^I took the print off/, (worn) => assert.ok(worn.every((d) => d === ""))],
+  ["design me a red evening dress >> make it embroidered silk", /embroidered silk/, (worn, cloths) => { assert.ok(worn.every((d) => d === "")); assert.ok(cloths.every((c) => c === "embroidered-silk/midnight"), cloths.join()); }],
+  ["design me a dress in embroidered crepe", /in ink embroidered wool crepe/, (worn, cloths) => { assert.ok(worn.every((d) => d === "")); assert.ok(cloths.every((c) => /^embroidered-crepe\//.test(c))); }],
+  ["design me a red evening dress >> make it black", /./, (worn, cloths) => assert.ok(cloths.every((c) => !/embroidered|printed/.test(c)), "a colour alone never picks a patterned fabric")],
+  ["design me a red evening dress >> print the pattern", /Download PDF/, (worn) => assert.ok(worn.every((d) => d === ""))],
+  ["do you have embroidered fabrics?", /embroidered silk.*printed viscose/, (worn) => assert.ok(worn.every((d) => d === ""))],
+  ...["can someone really stitch this?", "how much would the embroidery cost?", "where can i get it printed?"].map((said) => [`design me a red dress >> add gold embroidery >> ${said}`, /^It can be made, by someone else.*Embroidery and prints/, (worn) => assert.ok(worn.every((d) => d === "gold embroidery vine all-over"), said)]),
   // a garment to look for is still looked for
   ...["show me tops with embroidery", "a dress with ruffles", "the lace sleeves", "sequins", "do you have anything with beads?"].map((said) => [said, /^(?!I added)/, (worn) => assert.ok(worn.every((d) => d === ""), said)]),
 ];

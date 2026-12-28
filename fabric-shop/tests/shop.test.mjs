@@ -22,7 +22,7 @@ test("imports without a DOM and exposes App.page", () => {
 });
 
 test("catalogue data is well formed", () => {
-  assert.equal(FABRICS.length, 15); // the capsule's two wool crepes, then 13 everyday fabrics
+  assert.equal(FABRICS.length, 18); // the capsule's two wool crepes, 13 everyday fabrics, then three that come embroidered or printed
   const ids = new Set();
   for (const f of FABRICS) {
     assert.ok(!ids.has(f.id), `duplicate id ${f.id}`);
@@ -241,7 +241,7 @@ test("searchFabrics filters", () => {
   assert.ok(stretchy.count >= 2 && stretchy.fabrics.every((f) => f.stretch));
 
   const dir = p.searchFabrics({ directional: true });
-  assert.deepEqual(dir.fabrics.map((f) => f.id), ["cotton-velvet"]);
+  assert.deepEqual(dir.fabrics.map((f) => f.id), ["cotton-velvet", "embroidered-crepe", "embroidered-silk", "printed-viscose"]); // a pile, or a pattern that has a right way up
   assert.ok(dir.fabrics.every((f) => f.directional));
 
   const wide = p.searchFabrics({ minWidthCm: 150 });
@@ -386,7 +386,7 @@ test("every stocked fabric and colour can go in the bag; out of stock is on requ
       }
     }
   }
-  assert.equal(stocked, 51); // 52 colours, only Coral cotton poplin is out
+  assert.equal(stocked, 59); // 60 colours, only Coral cotton poplin is out
   // the catalogue a search returns marks it too, so an assistant can say so before asking
   const poplin = newPage().searchFabrics({ query: "poplin" }).fabrics[0];
   assert.deepEqual(poplin.colours.filter((c) => c.onRequest).map((c) => c.id), ["coral"]);
@@ -636,7 +636,7 @@ test("setFilters drives the visible list and refuses unknown values", () => {
   const p = newPage();
   const r = p.setFilters({ fibre: "Wool" });
   assert.equal(r.ok, true);
-  assert.deepEqual(p.getState().visibleFabricIds, ["wool-crepe", "oxblood-crepe"]);
+  assert.deepEqual(p.getState().visibleFabricIds, ["wool-crepe", "oxblood-crepe", "embroidered-crepe"]);
   const bad = p.setFilters({ colourFamily: "chartreuse" });
   assert.deepEqual([bad.ok, bad.field], [false, "colourFamily"]);
   assert.equal(p.getState().filters.fibre, "Wool");

@@ -65,7 +65,9 @@ export const ANSWERS = {
   share: "I can’t send or share anything from here. Say “make the pattern” for the PDF you can pass on, or “save this outfit” to keep it in this browser.",
   ownfabric: "Yes. The pattern works with any fabric of a similar weight. Dress the figure in the closest one here to see it, then say “how much fabric do I need?” for the amounts.",
   origin: "In this demo all of it is deadstock: fabric left over from mills and other makers, sold by The Remnant Room. Ask that shop where one fabric came from, such as “what velvet does The Remnant Room have in stock?”.",
-  plaincloth: "There are no printed or patterned fabrics here: every fabric is one plain colour. Say “what colours do you have?” for the list.",
+  plaincloth: "Every fabric is one plain colour unless you ask for an embroidered or a printed one, and I only add decoration when you do. Say “what colours do you have?” for the list.",
+  patterned: "Yes, three come with their pattern already on them: embroidered wool crepe (ink with gold vines, oxblood, pearl), embroidered silk (ivory, midnight with silver stars) and printed viscose (teal, black, blush). Say “make the skirt embroidered silk” or “make it printed viscose”. For your own motif on a plain fabric, say “add gold embroidery” or “print ivory stars all over”.",
+  artwork: "It can be made, by someone else: this site doesn’t stitch or print. Open “Sewing patterns” and look for “Embroidery and prints”: your motifs lie on the flat pattern pieces at real size, with an estimate for stitching and for printing, and a file to send to an embroiderer or a fabric printer. Stitching all over is dear, hundreds of pounds for a dress; a printed fabric is far cheaper. Nobody has stitched one of these yet, so ask for a quote and a sample first. The Remnant Room also has fabrics that come embroidered or printed.",
   marketplace: `The marketplace has ${pieces.length} designs by ${makers.length} makers: tops, sleeves, skirts and trousers that zip together, so you can mix one maker’s sleeves with another’s top. The makers are fictional, for this demo. Try “show me gothic sleeves” or “dress me for a party”.`,
   remnant: "The Remnant Room is a separate shop for deadstock fabric, with its own agent. This site can ask it for fabric or for ideas for your offcuts, once you allow it. Try “does The Remnant Room have the fabric?”.",
   szugar: `SZUGAR makes Puzzleware: clothes in reversible pieces that zip together, so you can swap the sleeves, the length or the legs. This website lets you try it: dress the mannequin in the studio, or browse ${pieces.length} designs in the marketplace, then get the pattern and the fabric list to sew it. Say “take me to the studio” or “show me the marketplace”.`,
@@ -81,10 +83,13 @@ export const CARE = {
   "cotton-poplin": "Machine wash 40°C, iron hot.",
   "cotton-velvet": "Dry clean. Steam rather than press.",
   "cupro-lining": "Hand wash cool, iron on a low setting.",
+  "embroidered-crepe": "Dry clean. Press from the back, over a towel.",
+  "embroidered-silk": "Dry clean. Press from the back on the silk setting.",
   "ember-twill": "Machine wash 40°C, iron hot.",
   "nylon-ripstop": "Machine wash 30°C, cool iron through a tea towel.",
   "oxblood-crepe": "Machine wash 30°C on the wool cycle, dry flat, press under a tea towel.",
   "ponte-roma": "Machine wash 30°C, dry flat.",
+  "printed-viscose": "Machine wash 30°C, dry flat, cool iron from the back.",
   "rigid-denim": "Wash inside out at 30°C before cutting; colour may run.",
   "silk-crepe-de-chine": "Hand wash cool or dry clean. Press on silk setting.",
   "stretch-denim": "Machine wash 30°C inside out, low tumble.",
@@ -125,8 +130,8 @@ export const MEANS = {
 
 /** The weight of each cloth in g/m², from the same catalogue. */
 export const WEIGHT = {
-  "caramel-cotton": 150, "cotton-chambray": 140, "cotton-drill": 260, "cotton-poplin": 115, "cotton-velvet": 280, "cupro-lining": 75, "ember-twill": 230, "nylon-ripstop": 95,
-  "oxblood-crepe": 240, "ponte-roma": 300, "rigid-denim": 340, "silk-crepe-de-chine": 75, "stretch-denim": 300, "viscose-challis": 130, "wool-crepe": 240,
+  "caramel-cotton": 150, "cotton-chambray": 140, "cotton-drill": 260, "cotton-poplin": 115, "cotton-velvet": 280, "cupro-lining": 75, "embroidered-crepe": 300, "embroidered-silk": 150, "ember-twill": 230, "nylon-ripstop": 95,
+  "oxblood-crepe": 240, "ponte-roma": 300, "printed-viscose": 120, "rigid-denim": 340, "silk-crepe-de-chine": 75, "stretch-denim": 300, "viscose-challis": 130, "wool-crepe": 240,
 };
 
 /** A plain "we don't make that", with what there is instead. `offer` runs if the visitor says yes. */

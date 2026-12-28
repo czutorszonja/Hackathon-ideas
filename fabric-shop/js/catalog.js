@@ -407,7 +407,7 @@ export const FABRICS = [
     composition: "100% wool, viscose and metallic embroidery thread",
     weave: "Crepe weave, embroidered all over",
     weightGsm: 300,
-    widthCm: 130,
+    widthCm: 140,
     pricePerMetre: 46,
     directional: true,
     drape: "medium",

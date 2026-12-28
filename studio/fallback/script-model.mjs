@@ -11,7 +11,7 @@
 
 import { pieces } from "../js/collective-data.js";
 import { matchBrief, zipOn } from "../js/collective.js";
-import { asFace, cloth, clothsIn, fabrics } from "../js/swatches.js";
+import { asFace, cloth, clothsIn, everyFabric, fabrics, patterned } from "../js/swatches.js";
 import { FABRIC_OPTIONS } from "../js/fabric-options.js";
 import { FABRIC } from "../js/copy.js";
 import { OFFCUT_MAKES } from "../js/makes.js";
@@ -21,7 +21,7 @@ import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js
 import { coloursIn, fabricIn, farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { draft, own as wordsFor, recut } from "../js/designer.js";
 import { DECOR_OF_KIND, decorAsk, decorNext } from "../js/decor-words.js";
-import { MAX_DECOR, checkDecor, decorFor, decorWords, placesFor, shareDecor } from "../js/decoration.js";
+import { MAX_DECOR, SURFACE_WORKS, checkDecor, decorFor, decorWords, placesFor, shareDecor } from "../js/decoration.js";
 import { titleOf } from "../js/design-names.js";
 import { HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
 import { hasPictureNote, PICTURE_BY_WORDS, PICTURE_NO_KEY, PICTURE_ONLY, PICTURE_TELL_ME, withoutPictureNote } from "../js/picture-note.js";
@@ -738,6 +738,11 @@ function* front(steps, talk, text, buttons = false) {
     },
     * colour(s) { return yield* colour(s.kinds, s, s.words || text); },
     * have(s) {
+      if (s.fabric && s.fabric.ids.some((id) => patterned.some((f) => f.fabric === id))) {
+        const of = patterned.filter((f) => s.fabric.ids.includes(f.fabric));
+        if (/fabric|cloth|material/.test(s.fabric.word) || !of.length) return ANSWERS.patterned;
+        const f = of[0]; return `Yes: ${lower(f.name).replace(/^\S+ /, "")} in ${list(of.map((x) => x.label.toLowerCase()))}. Say “make the skirt ${s.fabric.word}”.`;
+      }
       const pick = pickCloth(s.colours[0], s.fabric, null);
       const name = s.colours[0] && s.colours[0].name;
       const all = s.colours[0] && !s.colours[0].hex ? clothsIn(name).filter((f) => outer.includes(f) && (!s.fabric || s.fabric.ids.includes(f.fabric))) : [];
@@ -919,7 +924,9 @@ function* front(steps, talk, text, buttons = false) {
         for (const m of own) { const next = size ? has(m).map((d) => (same(d) ? { ...d, size } : d)) : [...has(m).filter((d) => !same(d)), ...(share[on.indexOf(m)] || [])]; if (JSON.stringify(next) === JSON.stringify(has(m))) continue; const r = take(yield ["website_restyle", { index: m.index, decor: JSON.stringify(next.slice(-MAX_DECOR)) }]); if (failed(r)) return said(r); }
         return size ? `The ${s.works.includes("any") ? "decoration" : list(s.works)} is ${size === "large" ? "larger" : "finer"} now. Say “undo” to have it back.` : `Now it is ${list(moved.map((d) => decorWords(d)))}${s.kind && !s.move ? `, on the ${{ sleeve: "sleeves", skirt: "skirt", legs: "trousers", bodice: "top" }[s.kind]} only` : ""}. Say “undo” to have it back.`;
       }
-      const wanted = checkDecor(s.decor).decor || [];
+      // a print with no colour named: light on a dark fabric, dark on a light one
+      const pale = (m) => { const f = cloth(keyOf(m)); if (!f) return false; const [r, g, b] = [1, 3, 5].map((i) => parseInt(f.hex.slice(i, i + 2), 16)); return 0.3 * r + 0.59 * g + 0.11 * b > 150; };
+      const wanted = checkDecor(s.decor.map(({ pick, ...d }) => (pick && pale(on[0]) ? { ...d, colour: "black" } : d))).decor || [];
       const fits = wanted.filter((d) => on.some((m) => decorFor(m.kind, [d]).length));
       if (!fits.length) return `That has no place on ${list(on.map((m) => lower(shortName(m))))}. Try ${placesFor(on[0].kind).slice(0, 4).join(", ").replace(/, ([^,]+)$/, " or $1")}.`;
       if (!worked.length && on.length === own.length) { const r = take(yield ["website_restyle", { decor: JSON.stringify(fits) }]); if (failed(r)) return said(r); }
@@ -936,8 +943,8 @@ function* front(steps, talk, text, buttons = false) {
       }
       const where = kinds ? ` on the ${{ sleeve: "sleeves", skirt: "skirt", legs: "trousers", bodice: "top" }[s.kind]}` : "";
       const name = s.works[0] === "any" ? "decoration" : s.works[0];
-      const what = list(fits.map((d) => decorWords({ size: "medium", ...d })));
-      return `${s.wish ? `Without an AI key I can’t draw ${/s$/.test(s.wish) ? s.wish : `a ${s.wish}`}, so I used one of my own motifs. With your own AI connected, the designer draws it for you. ` : ""}I added ${what}${where}. ${worked.length ? "" : "It shows on the mannequin, not in the sewing pattern. "}${fits.length && !kinds && own.length < modules().length ? `${list(modules().filter((m) => /^mk-/.test(m.uid || "")).map((m) => shortName(m)).filter((n, i, all) => all.indexOf(n) === i))} ${modules().length - own.length > 1 ? "keep their makers’" : "keeps its maker’s"} own work. ` : ""}Say “make the ${name} ${fits[0].colour === "silver" ? "gold" : "silver"}”, “${fits.some((d) => d.work === "pearls") ? "add gold embroidery all over" : "add pearls on the neckline"}” or “take the ${name} off”.`;
+      const what = list(fits.map((d) => decorWords({ size: "medium", ...d })).map((w) => (/^\S+(?: \S+)? print,/.test(w) ? `${/^[aeio]/.test(w) ? "an" : "a"} ${w}` : w)));
+      return `${s.wish ? `Without an AI key I can’t draw ${/s$/.test(s.wish) ? s.wish : `a ${s.wish}`}, so I used one of my own motifs. With your own AI connected, the designer draws it for you. ` : ""}I added ${what}${where}. ${worked.length ? "" : fits.some((d) => SURFACE_WORKS.includes(d.work)) ? "For someone to stitch or print it, open “Sewing patterns”: the artwork is there at real size. " : "It shows on the mannequin, not in the sewing pattern. "}${fits.length && !kinds && own.length < modules().length ? `${list(modules().filter((m) => /^mk-/.test(m.uid || "")).map((m) => shortName(m)).filter((n, i, all) => all.indexOf(n) === i))} ${modules().length - own.length > 1 ? "keep their makers’" : "keeps its maker’s"} own work. ` : ""}Say “make the ${name} ${fits[0].colour === "silver" ? "gold" : "silver"}”, “${fits.some((d) => d.work === "pearls") ? "add gold embroidery all over" : "add pearls on the neckline"}” or “take the ${name} off”.`;
     },
     /** Back or forward several steps at once ("undo the last three changes"), as far as there are any. */
     * steps(way, times) {
@@ -1314,8 +1321,9 @@ function* front(steps, talk, text, buttons = false) {
         }[s.want];
         return `${lead}\n\n${rows.join("\n")}\n\nTry one with “make the ${s.want === "top" ? "top" : "skirt"} ${{ low: "wool", top: "silk", cheap: "poplin", light: "viscose", warm: "velvet", wash: "ponte", stretch: "ponte", fluid: "silk", crisp: "denim" }[s.want]}”.`;
       }
-      const rows = [...new Set(outer.map((f) => f.fabric))].filter((id) => !s.of || s.of.includes(id)).map((id) => outer.filter((f) => f.fabric === id)).map((fs) => `- ${fs.length > 1 ? fs[0].name.replace(new RegExp(`^${fs[0].label} `, "i"), "").replace(/^./, (c) => c.toUpperCase()) : fs[0].name}, £${fs[0].price}/m: ${fs.map((f) => f.label.toLowerCase()).join(", ")}`);
-      return `Fabric from The Remnant Room:\n\n${rows.join("\n")}\n\nTry “make the skirt ${s.of ? { "wool-crepe": "wool", "cotton-velvet": "velvet", "rigid-denim": "denim", "silk-crepe-de-chine": "silk", "viscose-challis": "viscose", "ponte-roma": "ponte", "nylon-ripstop": "ripstop", "cotton-drill": "drill" }[s.of[0]] || "poplin" : "velvet"}”.`;
+      const every = [...outer, ...patterned];
+      const rows = [...new Set(every.map((f) => f.fabric))].filter((id) => !s.of || s.of.includes(id)).map((id) => every.filter((f) => f.fabric === id)).map((fs) => `- ${fs.length > 1 ? fs[0].name.replace(new RegExp(`^${fs[0].label} `, "i"), "").replace(/^./, (c) => c.toUpperCase()) : fs[0].name}, £${fs[0].price}/m: ${fs.map((f) => f.label.toLowerCase()).join(", ")}`);
+      return `Fabric from The Remnant Room:\n\n${rows.join("\n")}\n\nTry “make the skirt ${s.of ? { "wool-crepe": "wool", "cotton-velvet": "velvet", "rigid-denim": "denim", "silk-crepe-de-chine": "silk", "viscose-challis": "viscose", "ponte-roma": "ponte", "nylon-ripstop": "ripstop", "cotton-drill": "drill", "embroidered-crepe": "embroidered crepe", "embroidered-silk": "embroidered silk", "printed-viscose": "printed viscose" }[s.of[0]] || "poplin" : "velvet"}”.`;
     },
 
     * sizes(s) {
@@ -1509,7 +1517,7 @@ function* front(steps, talk, text, buttons = false) {
     * shop() { return remnant(yield ["remnant_room", { request: "What are your opening hours, postage, collection and returns?" }]); },
 
     * care(s) {
-      const say = (id) => `${fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, "").replace(/^./, (c) => c.toUpperCase())}: ${CARE[id]}`;
+      const say = (id) => `${everyFabric.find((f) => f.fabric === id).name.replace(/^\S+ /, "").replace(/^./, (c) => c.toUpperCase())}: ${CARE[id]}`;
       if (s.fabric) return `${s.fabric.missing ? `There is no ${s.fabric.missing} here; the closest is below.\n\n` : ""}${s.fabric.ids.slice(0, 2).map(say).join("\n\n")}`;
       yield* read();
       const ids = [...new Set(modules().flatMap((m) => ["side1", "side2"].map((k) => m.cloth && m.cloth[k] && m.cloth[k].fabric)).filter((id) => CARE[id]))];
@@ -1529,7 +1537,7 @@ function* front(steps, talk, text, buttons = false) {
       return `${ids.map((id) => {
         const its = on.filter((m) => keyOf(m).startsWith(`${id}/`));
         const names = its.map((m) => `${lower(shortName(m))} in ${lower(cloth(keyOf(m)).label)}`);
-        const f = fabrics.find((x) => x.fabric === id);
+        const f = everyFabric.find((x) => x.fabric === id);
         return `- ${f.name.replace(/^\S+ /, "").replace(/^./, (c) => c.toUpperCase())} (${list(names)}): £${f.price} a metre, ${WEIGHT[id]} g/m². ${CARE[id]}`;
       }).join("\n")}\n\nSay “make it velvet” for another fabric, or “which fabrics do you have?”.`;
     },
@@ -1537,7 +1545,7 @@ function* front(steps, talk, text, buttons = false) {
       yield* read();
       const ids = (s.of && s.of.filter((id) => id !== "oxblood-crepe" || s.of.length === 1) || [...new Set(modules().map((m) => (keyOf(m) || "").split("/")[0]))]).filter((id) => WEIGHT[id]);
       if (!ids.length) return "That depends on the fabric. Put a piece on the figure and ask again.";
-      const say = (id) => `${lower(fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, ""))} at ${WEIGHT[id]} g/m², ${WEIGHT[id] < 120 ? "a light fabric" : WEIGHT[id] < 200 ? "a light to medium fabric" : WEIGHT[id] < 270 ? "a medium fabric" : "a heavier fabric"}${/ponte|stretch/.test(id) ? " with stretch" : ""}`;
+      const say = (id) => `${lower(everyFabric.find((f) => f.fabric === id).name.replace(/^\S+ /, ""))} at ${WEIGHT[id]} g/m², ${WEIGHT[id] < 120 ? "a light fabric" : WEIGHT[id] < 200 ? "a light to medium fabric" : WEIGHT[id] < 270 ? "a medium fabric" : "a heavier fabric"}${/ponte|stretch/.test(id) ? " with stretch" : ""}`;
       return `${s.of ? ids.map(say).join("; ").replace(/^./, (c) => c.toUpperCase()).replace(/ at (?=\d)/g, " is ") : `The outfit is in ${list(ids.map(say))}`}. ${s.water ? (ids.every((id) => id === "nylon-ripstop") ? "Ripstop nylon is the one for rain, though no fabric here is listed as fully waterproof." : "It isn’t made for rain. Ripstop nylon is the best here for that: say “make it ripstop”.") : s.stretch && !ids.some((id) => /ponte|stretch/.test(id)) ? "It has no stretch. Ask “which fabrics stretch?” for the ones that do." : "Every piece is two layers. For something else, ask “which fabrics are light?”."}`;
     },
     * none(s) {
@@ -1599,7 +1607,7 @@ function* front(steps, talk, text, buttons = false) {
       const led = d.says.find((x) => x.led);
       // "warm for winter, and I can wear it in summer if I detach the length": which pieces do that
       const long = r.pieces.some((p) => p.kind === "skirt-length"), legs = r.pieces.some((p) => p.kind === "trouser-leg"), arms = r.pieces.some((p) => p.kind === "sleeve");
-      const heavy = [...new Set([...used.keys()].map((k) => k.split("/")[0]))].filter((id) => WEIGHT[id] >= 230).map((id) => fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, "").replace(/, .*$/, "").toLowerCase());
+      const heavy = [...new Set([...used.keys()].map((k) => k.split("/")[0]))].filter((id) => WEIGHT[id] >= 230).map((id) => everyFabric.find((f) => f.fabric === id).name.replace(/^\S+ /, "").replace(/, .*$/, "").toLowerCase());
       const winter = d.warm && heavy.length ? `For the cold: ${list(heavy)}${arms ? ", with long sleeves" : ""}.` : "";
       const off = [arms ? "the sleeves" : "", long ? "the skirt’s length" : "", legs ? "the legs" : ""].filter(Boolean);
       const summer = d.summer && off.length ? `For summer, unzip ${list(off)}: ${whole ? `a sleeveless top and ${legs ? "shorts" : "a mini"} are left` : legs ? "the shorts are left" : long ? "the mini is left" : "the top is left"}. Say “take the ${long ? "length" : legs ? "legs" : "sleeves"} off” to see it.` : "";

@@ -163,7 +163,8 @@ export function printLayout(drafts, plan, { width = RATES.printWidth, gap = 1.6,
 /** Thread by thread: what the design is worked in, for the list an embroidery studio reads. */
 export function threadsOf(plan) {
   const ids = new Map(), add = (id, base) => { const t = threadOf(id); if (!t) return; const k = id === "tonal" ? `tonal ${base}` : id; if (!ids.has(k)) ids.set(k, { id, name: id === "tonal" ? "matching the fabric" : t.name, hex: t.main || base, metal: !!t.metal }); };
-  for (const { items, draft } of plan) for (const d of items) { if (d.motif === "own") for (const sh of shapesOf(d.draw) || []) add(sh.colour || d.colour, baseOf(draft)); else add(d.colour, baseOf(draft)); if (d.accent) add(d.accent, baseOf(draft)); }
+  const sewn = plan.some((p) => p.items.some((d) => d.work !== "print")); // the inks of a print are not threads
+  for (const { items, draft } of plan) for (const d of items) { if (sewn && d.work === "print") continue; if (d.motif === "own") for (const sh of shapesOf(d.draw) || []) add(sh.colour || d.colour, baseOf(draft)); else add(d.colour, baseOf(draft)); if (d.accent) add(d.accent, baseOf(draft)); }
   return [...ids.values()];
 }
 /** The whole design: {plan, layout, threads, words, cost} once its areas are known. */
@@ -197,6 +198,7 @@ export class PdfFile {
 const text = (x, y, size, words, { bold = false, colour = "#111111" } = {}) => `q ${rgb(colour)} rg BT /${bold ? "B" : "R"} ${size} Tf 1 0 0 -1 ${num(x)} ${num(y)} Tm <${label(words)}> Tj ET Q\n`;
 const path = (pts, close = true) => pts.map(([x, y], i) => `${num(x)} ${num(y)} ${i ? "l" : "m"}`).join(" ") + (close ? " h" : "");
 const line = (pts, { width = 0.05, dash = "", close = true, colour = "#111111" } = {}) => `q ${rgb(colour)} RG ${width} w [${dash}] 0 d ${path(pts, close)} S Q\n`;
+const shade = (hex) => [0.3, 0.59, 0.11].reduce((sum, k, i) => sum + (k * parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16)) / 255, 0); // 0 black, 1 white
 const wrap = (words, n) => { const out = [""]; for (const w of words.split(" ")) { if (out.at(-1) && `${out.at(-1)} ${w}`.length > n) out.push(w); else out[out.length - 1] = `${out.at(-1)} ${w}`.trim(); } return out; };
 const jpegOf = (c, quality = 0.92) => new Promise((yes, no) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => yes(new Uint8Array(a)), no) : no(new Error("no picture"))), "image/jpeg", quality));
 const say = (n) => n.toLocaleString("en-GB");
@@ -214,16 +216,16 @@ const pxFor = (plan, want) => { const big = max(...plan.map(({ panel: { box } })
 export async function stitchFile({ plan, facts, title, flatwork, dpi = 150, tell }) {
   const pdf = new PdfFile(), px = pxFor(plan, dpi / 2.54), ids = await pictures(pdf, plan, flatwork, px, tell), { cost } = facts; let y = 2.6, body = text(2, y, 0.75, title, { bold: true });
   const row = (s, o = {}) => { for (const l of wrap(s, 86)) { y += 0.62; body += text(2, y, 0.42, l, o); } }, headline = (s) => { y += 0.5; row(s, { bold: true }); };
-  row("Artwork to stitch, at real size, on the garment's flat pattern pieces."); headline("The work"); facts.words.forEach((w) => row(w[0].toUpperCase() + w.slice(1)));
+  row("Artwork to stitch, at real size, on the garment's flat pattern pieces."); headline("The work"); { const print = (w) => /\bprint,/.test(w), on = facts.words.filter(print); facts.words.filter((w) => !print(w)).forEach((w) => row(w[0].toUpperCase() + w.slice(1))); if (on.length) row(`The fabric is printed first (${on.join("; ")}), then stitched.`); }
   headline("Threads"); for (const t of facts.threads) { y += 0.75; body += `q ${rgb(t.hex)} rg 0.4 0.4 0.4 RG 0.02 w 2 ${num(y - 0.42)} 0.9 0.5 re B Q\n` + text(3.2, y, 0.42, `${t.name}${t.metal ? ", metallic" : ""}  ${t.hex}`); }
   headline("The pieces"); for (const p of plan) row(`${nameOf(p)}: ${often(p)}`);
   headline("Estimate, to be checked by whoever stitches it"); if (cost.stitches) row(`About ${say(cost.stitches)} stitches by machine.`); if (cost.sequins) row(`About ${say(cost.sequins)} sequins.`); if (cost.beads) row(`About ${say(cost.beads)} beads.`); if (cost.hours) row(`About ${cost.hours} hours of sewing by hand for the sequins and beads.`);
   headline("How to use it"); for (const s of ["Work the fabric before the piece is cut out: stitch, press, then lay the pattern over the crosses and cut.", "Solid line: where the piece is sewn. Dashed line: where it is cut. The work stops before every seam and dart.", "The artwork shows where each colour lies and which way the thread runs. It is a drawing, not a machine file: your studio digitises it for its own machine and thread.", "Try one motif on a scrap of the same fabric first. Nobody has stitched this design yet."]) row(s);
   pdf.page(21, 29.7, body);
   for (const part of plan) {
-    const { panel } = part, [x0, y0, x1, y1] = panel.box, w = max(x1 - x0 + 2, 18), h = y1 - y0 + 9, ox = 1 - x0, oy = 3 - y0, move = `q 1 0 0 1 ${num(ox)} ${num(oy)} cm\n`, id = ids.get(part), cut = cutOf(part), cross = (x, y2) => line([[x - 1, y2], [x + 1, y2]], { close: false }) + line([[x, y2 - 1], [x, y2 + 1]], { close: false });
+    const { panel } = part, ink = shade(baseOf(part.draft)) < 0.35 ? "#ffffff" : "#111111", [x0, y0, x1, y1] = panel.box, w = max(x1 - x0 + 2, 18), h = y1 - y0 + 9, ox = 1 - x0, oy = 3 - y0, move = `q 1 0 0 1 ${num(ox)} ${num(oy)} cm\n`, id = ids.get(part), cut = cutOf(part), cross = (x, y2) => line([[x - 1, y2], [x + 1, y2]], { close: false }) + line([[x, y2 - 1], [x, y2 + 1]], { close: false });
     const middle = panel.mirror ? line([[panel.cx, y0 + 0.4], [panel.cx, y1 - 0.4]], { width: 0.02, dash: "0.8 0.2 0.1 0.2", close: false, colour: "#777777" }) + cross(panel.cx, y0 + 0.6) + cross(panel.cx, y1 - 0.6) : "";
-    const s = text(1, 1.3, 0.6, nameOf(part), { bold: true }) + wrap(often(part), 60).map((l, i) => text(1, 2 + i * 0.5, 0.4, l)).join("") + move + `q ${path(cut)} W n q ${num(x1 - x0)} 0 0 ${num(-(y1 - y0))} ${num(x0)} ${num(y1)} cm /I${id} Do Q Q\n` + line(cut, { dash: "0.5 0.25", width: 0.04 }) + line(panel.shape) + panel.darts.map((d) => line(d, { close: false, width: 0.04 })).join("") + middle + "Q\n";
+    const s = text(1, 1.3, 0.6, nameOf(part), { bold: true }) + wrap(often(part), 60).map((l, i) => text(1, 2 + i * 0.5, 0.4, l)).join("") + move + `q ${path(cut)} W n q ${num(x1 - x0)} 0 0 ${num(-(y1 - y0))} ${num(x0)} ${num(y1)} cm /I${id} Do Q Q\n` + line(cut, { dash: "0.5 0.25", width: 0.04 }) + line(panel.shape, { colour: ink }) + panel.darts.map((d) => line(d, { close: false, width: 0.04, colour: ink })).join("") + middle + "Q\n";
     const by = h - 5.6; pdf.page(w, h, s + line([[1, by], [6, by], [6, by + 5], [1, by + 5]], { width: 0.04 }) + text(1.2, by + 2.6, 0.4, "5 cm: check before work"), [id]);
   }
   return new Blob(pdf.done(), { type: "application/pdf" });

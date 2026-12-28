@@ -1216,7 +1216,7 @@ class AgentifiedSiteTest {
     assert.deepEqual((await search({goodFor: "lining", directional: false})).fabrics.map((f) => f.id), ["silk-crepe-de-chine", "cupro-lining"]);
     // The Oxblood remnant has 1.2 m, so asking for 1.3 m leaves it out.
     const wool = await search({fibre: "Wool", minMetres: 1.3});
-    assert.deepEqual(wool.fabrics.map((f) => f.id), ["wool-crepe"]);
+    assert.deepEqual(wool.fabrics.map((f) => f.id), ["wool-crepe", "embroidered-crepe"]);
     assert.equal((await search({colour: "tartan"})).count, 0);
     assert.deepEqual(App.page.getState(), before);
     assert.deepEqual(document.snapshot(), page);

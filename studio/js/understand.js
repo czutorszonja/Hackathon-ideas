@@ -11,7 +11,8 @@
 // ({do: "none"}) so the answer can be a plain "there are no baby clothes here".
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS } from "./themes.js";
 import { pieces, namedDesign } from "./collective-data.js";
-import { clothsIn, cloth, fabrics, requestedColour } from "./swatches.js";
+import { artworkAsk } from "./decor-words.js";
+import { clothsIn, cloth, everyFabric, fabrics, requestedColour } from "./swatches.js";
 import { requestedPalette, paletteFor, NAMED_COLOURS, coloursOf } from "./stylist.js";
 import { bodyIn, measuresIn, sayBody, sizeIn, sizeNow, TRAITS } from "./body-types.js";
 import { typedKey } from "./key-shape.js";
@@ -1358,6 +1359,7 @@ function wished(text, talk) {
  */
 export function understand(text, talk = talkSoFar(), again = false) {
   if (SAMPLE_BACK.test(String(text).trim())) return [{ do: "sample" }];
+  if (artworkAsk(text)) return [{ do: "answer", about: "artwork" }];
   // a child's size is answered before any size is read
   if (childIn(text)) return [{ do: "none", what: "children", word: "", themes: [], kinds: [] }];
   // "make the mannequin bigger": 5 cm more all round

@@ -287,7 +287,7 @@ test("setCloth refuses unknown fabrics and colours clearly, never throws, and al
   const fabric = page.setCloth(0, { side1: { fabric: "lurex", colour: "gold" } });
   assert.equal(fabric.ok, false);
   assert.equal(fabric.field, "faces.side1.fabric");
-  assert.match(fabric.reason, /wool-crepe, .*caramel-cotton\.$/);
+  assert.match(fabric.reason, /wool-crepe, .*caramel-cotton, .*printed-viscose\.$/);
   const colour = page.setCloth(0, { side2: { fabric: "silk-crepe-de-chine", colour: "gold" } });
   assert.deepEqual([colour.ok, colour.field], [false, "faces.side2.colour"]);
   assert.match(colour.reason, /ivory, champagne, black, dusty-rose/);

@@ -1,6 +1,6 @@
 // "Can you add some gold embroidery all over?" read without an AI: the decoration a message asks for
 // (decoration.js), which part it is for, and the rest of the message for understand.js. Pure, no DOM.
-import { MAX_DECOR } from "./decoration.js";
+import { MAX_DECOR, SURFACE_WORKS } from "./decoration.js";
 
 const COLOURS = [
   ["antique-gold", "antique gold|old gold|dull gold|bronze"], ["rose-gold", "rose gold"], ["gold", "gold(?:en)?|metallic gold"], ["silver", "silver(?:y)?|metallic"], ["copper", "copper"], ["gunmetal", "gunmetal|dark silver|pewter"],
@@ -21,7 +21,7 @@ const motifIn = (t) => { for (const [id, re] of MOTIF_WORDS) if (new RegExp(`\\b
 
 // what each word means; "decoration" and "detail" leave the choice to the script
 const WORK_WORDS = [
-  ["embroidery", "embroider(?:y|ed|ies|ing)?|stitch(?:ing|ed|es)?|thread(?:work)?|needlework|appliqu[eé]s?"], ["sequins", "sequins?|sequin(?:n)?ed|paillettes|glitter(?:y)?|sparkl(?:es?|y)|rhinestones?|crystals?"], ["beads", "beads?|beaded|beading|beadwork"],
+  ["embroidery", "embroider(?:y|ed|ies|ing)?|stitch(?:ing|ed|es)?|thread(?:work)?|needlework|appliqu[eé]s?"], ["sequins", "sequins?|sequin(?:n)?ed|paillettes|glitter(?:y)?|sparkl(?:es?|y)|rhinestones?|crystals?"], ["beads", "beads?|beaded|beading|beadwork"], ["print", "prints?|printed|printing"],
   ["piping", "piping|piped|edging"], ["braid", "braid(?:ing|ed)?|ribbon trim|gold trim|trim(?:mings?|s|med)?|borders?"], ["pearls", "pearls"], ["lace", "lace(?: trim| edging| edges?)?"], ["fringe", "fring(?:e|es|ing|ed)|tassels?"],
   ["ruffle", "ruffles?|ruffled|frills?|frilly|flounces?"], ["buttons", "buttons?"], ["bow", "bows?"], ["any", "decorations?|decorated|decorate|decorative|details?|detailing|embellish(?:ments?|ed)?|ornaments?|ornamentation|ornate|accents?"],
 ];
@@ -40,6 +40,21 @@ const OFF = new RegExp(`\\b(?:remove|take off|take away|without|lose|no more|get
 /** "ADJ embroidered swans": what a drawing would need an AI for. */
 const wishOf = (t) => { const m = new RegExp(`\\bembroider(?:ed)? (?:an?|some|the|two|three|little|big|small)? ?(?:${COLOUR})? ?((?!${WORK}|${MOTIF}|${GARMENT}|${COLOUR}|all\\b|on\\b|over\\b|in\\b|it\\b|this\\b|that\\b|the\\b|my\\b|design|pattern|everything)[a-z]{3,}s?)\\b`).exec(t) || new RegExp(`\\bembroidery (?:of|with) (?:an?|some|the|little|big|small)? ?((?!${WORK}|${MOTIF}|${COLOUR}|flowers)[a-z]{3,})`).exec(t); return m ? m[1] : null; };
 
+// a fabric that comes embroidered or printed is a fabric to wear (understand.js FABRIC_WORDS), not work to add
+const READY = /\b(?:embroidered|printed|patterned) (?:\w+ )?(?:silk|satin|wool|crepe|viscose|cottons?|fabrics?|cloths?|materials?)\b|\b(?:fabrics?|silk|crepe|viscose|materials?) (?:\w+ )?(?:that (?:is|are|comes?) |already )+(?:embroidered|printed|patterned)\b/;
+// "print the pattern", "print it at home": paper, not fabric
+const PAPER = /\bprint(?:ed|ing)?\b(?:(?! (?:on|onto) )[^,.])*\b(?:patterns?|pdf|at home|paper|instructions|page|svg|file)\b|\b(?:patterns?|pdf)\b[^,.]*\bprint(?:ed|able|ing)?\b(?! on)|\bprint (?:it|this|that|them)(?: out)?$/;
+/** "Can someone really stitch this?", "how much would the embroidery cost?", "where do I get it printed?" */
+export function artworkAsk(text) {
+  const t = String(text || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[!?.]+/g, " ").replace(/\s+/g, " ").trim(), work = "(?:embroider(?:y|ed|er|ers|ing)?|stitch(?:ed|es|ing)?|sequins?|beads?|beading|needlework)";
+  if (READY.test(t)) return false;
+  if (/\bprint(?:ed|ing)?\b.*\b(?:my|our) own\b.*\b(?:fabric|material)\b/.test(t)) return true;
+  if (new RegExp(`\\b(?:cost|price|how much|expensive|estimate|quote|afford)\\b.*\\b(?:${work}|print(?:ed|ing)?)\\b|\\b(?:${work}|printing|get (?:it|this) printed)\\b.*\\b(?:cost|price|expensive|estimate|quote)\\b`).test(t) && !PAPER.test(t)) return true;
+  if (/\bembroiderer\b|\bfabric print(?:er|ers|ing)\b|\bprint(?:er|ers|ing (?:shop|company|service)) for (?:the |my )?fabric\b/.test(t)) return true;
+  if (new RegExp(`\\b(?:someone|somebody|anyone|anybody|who|where|really|actually|for real|in real life|in reality)\\b.*\\b${work}\\b|\\b(?:get|have) (?:the |this |my |it |that )+(?:\\w+ )?${work}(?: (?:done|made))?$|\\b${work}\\b.*\\b(?:be (?:made|done|sewn)|real(?:ly)?|in real life|possible|file|artwork)\\b`).test(t)) return true;
+  return /\b(?:someone|somebody|anyone|who|where)\b.*\bprint(?:ed)?\b.*\b(?:fabric|on it|design|motifs?|this|it)\b|\bget (?:it|this|the (?:fabric|design|motifs?|print)) printed\b/.test(t) && !PAPER.test(t);
+}
+
 /**
  * The decoration a message asks for, or null when it asks for none.
  *
@@ -51,7 +66,11 @@ export function decorAsk(text) {
   let t = ` ${String(text || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[!?]+/g, " ").replace(/\s+/g, " ").trim()} `;
   // "I'd like a black skirt with silver stars" names a garment nobody has made yet: it is designed
   t = t.replace(new RegExp(`\\b(?:i want|i need|i'd like|i would like|i'd love|can i (?:have|get)|could i (?:have|get)|give me|make me) (?=(?:an?|some) (?:[\\w-]+ ){0,4}(?:${GARMENT})\\b.*\\b(?:with|in|covered)\\b.*(?:\\b(?:embroider|sequin|bead|pearl)|\\b(?:${COLOUR}) (?:(?:little|small|big|tiny) )?(?:${MOTIF})\\b))`), "design me ");
+  // "put a pattern on it", "add a floral pattern": a print, said another way
+  t = t.replace(/\b(add|put|have|want|like|with) (an?|some) ((?:[\w-]+ ){0,2})patterns?\b(?! (?:piece|paper|cutter|maker))/g, "$1 $2 $3print").replace(/\bpatterned with\b/g, "printed with");
   const named = WORK_WORDS.filter(([, re]) => new RegExp(`\\b(?:${re})\\b`).test(t)).map(([id]) => id);
+  if (READY.test(t) || artworkAsk(t)) return null;
+  if (named.includes("print") && PAPER.test(t.trim())) named.splice(named.indexOf("print"), 1);
   const fresh = NEW.test(t);
   // "add gold stars", "cover it in little flowers": a motif is enough where something is added
   const motifOnly = !named.length && new RegExp(`\\b(?:add|sew|embroider|decorate|cover|scatter|put|with)\\b[^.]*?\\b(?:${COLOUR}|some|little|small|big|tiny|lots of|a few|in|with) (?:${COLOUR} )?(?:little |small |big |tiny )?(?:${MOTIF})\\b(?! (?:puff |bell |bodice|${GARMENT}))`).test(t);
@@ -66,9 +85,9 @@ export function decorAsk(text) {
   const does = new RegExp(`\\b(?:add|sew|stitch|embroider|decorate|embellish|cover|trim|edge|finish|scatter|give|need|needs|want|like|love|have|make|put|change|do|can you|could you|how about|what about|more|with|in)\\b`).test(t) || bare || new RegExp(`^ ?(?:(?:some|${COLOUR}) )*(?:${WORK})\\b`).test(t.trim());
   if (!fresh && ((ofGarment && !/\b(?:add|sew|stitch|embroider|decorate|embellish)\b/.test(t)) || !does)) return null;
   // trims that are also a shape or a style ("a dress with ruffles") are looked for, unless they are sewn on to something
-  const sews = /\b(?:add|sew|stitch|embroider|decorate|embellish|cover|trim|edge|scatter|give (?:it|this|the|my)|put|can you|could you|how about|i (?:want|need|would like|'d like) (?:some )?)\b/.test(t) || new RegExp(`\\bmake (?:it|this|the [a-z]+) (?:more )?(?:${WORK})\\b`).test(t) || new RegExp(`\\b(?:make|change|turn) (?:the |my )?(?:${WORK})\\b`).test(t) || new RegExp(`\\b(?:make|turn) (?:it|this|the \\w+)\\b.* with\\b.*\\b(?:${WORK}|${MOTIF})\\b`).test(t)
+  const sews = /\b(?:add|sew|stitch|embroider|decorate|embellish|cover|trim|edge|scatter|print|give (?:it|this|the|my)|put|can you|could you|how about|i (?:want|need|would like|'d like) (?:some )?)\b/.test(t) || new RegExp(`\\bmake (?:it|this|the [a-z]+) (?:more )?(?:${WORK})\\b`).test(t) || new RegExp(`\\b(?:make|change|turn) (?:the |my )?(?:${WORK})\\b`).test(t) || new RegExp(`\\b(?:make|turn) (?:it|this|the \\w+)\\b.* with\\b.*\\b(?:${WORK}|${MOTIF})\\b`).test(t)
     || new RegExp(`^ ?(?:(?:some|and|a|now|with|${COLOUR}) )*(?:${WORK}) (?:on|at|around|round|along|down|over|to)\\b`).test(t);
-  if (!fresh && !sews && !bare && !/\bembroider|\bsequin|\bbead/.test(t)) return null;
+  if (!fresh && !sews && !bare && !/\bembroider|\bsequin|\bbead|\bprinted\b/.test(t)) return null;
   if (!fresh && !sews && new RegExp(`\\b(?:an?|some) (?:\\w+ ){0,3}(?:${GARMENT})\\b`).test(t)) return null;
 
   const phrase = phraseOf(t), said = phrase.words;
@@ -96,8 +115,8 @@ export function decorAsk(text) {
     const size = /\b(?:tiny|small|little|fine|delicate)\b/.test(one) ? "small" : /\b(?:big|large|bold|huge|oversized)\b/.test(one) ? "large" : "medium";
     const surface = (work) => {
       const at = places.length ? places : work === "embroidery" && some ? ["rising"] : ["all-over"];
-      const m = motif || { sequins: "star", beads: "dot" }[work] || (at.some((q) => ["neckline", "hem", "cuff", "waist"].includes(q)) ? "scroll" : "vine");
-      return at.map((place) => ({ work, motif: m, place, colour: own || last || (work === "embroidery" ? "gold" : "silver"), size, ...(accent ? { accent } : {}) }));
+      const m = motif || { sequins: "star", beads: "dot", print: "blossom" }[work] || (at.some((q) => ["neckline", "hem", "cuff", "waist"].includes(q)) ? "scroll" : "vine");
+      return at.map((place) => ({ work, motif: m, place, colour: own || last || { embroidery: "gold", print: "ivory" }[work] || "silver", ...(work === "print" && !own && !last ? { pick: true } : {}), size, ...(accent ? { accent } : {}) }));
     };
     const trim = (work) => {
       const c = own || { pearls: "ivory", lace: "ivory", ruffle: "tonal", bow: "tonal" }[work] || last || "gold";
@@ -109,7 +128,7 @@ export function decorAsk(text) {
     for (const work of names.length ? names : ["embroidery"]) {
       // "some gold decoration": one main idea and one quiet partner in the same thread
       if (work === "any") { if (works.length === 1) decor.push(...surface("embroidery").map((d) => ({ ...d, ...(motif || places.length ? {} : { motif: "scroll" }) })), ...(places.length ? [] : [{ work: "piping", colour: own || last || "gold", size: "medium" }])); }
-      else if (["embroidery", "sequins", "beads"].includes(work)) decor.push(...surface(work));
+      else if (SURFACE_WORKS.includes(work)) decor.push(...surface(work));
       else if (!(work === "braid" && names.length > 1 && /\btrim/.test(one))) decor.push(...trim(work));
     }
     last = own || last;
