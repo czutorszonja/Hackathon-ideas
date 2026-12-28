@@ -1874,9 +1874,11 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   // folds, at most FOLD_MAX deep, make up the rest)
   const FOLD_MAX = DR.name === 'fluid' ? 3.2 : DR.name === 'crisp' ? 4.5 : 3.8;
   const gravityMax = Math.max(J * 1.02, hipCirc * (DR.name === 'fluid' ? 1.06 : DR.name === 'crisp' ? 1.32 : 1.18));
-  const godets = DZ && DZ.godets ? { n: clamp(Math.round(num(DZ.godets.count, 6)), 4, 12), depth: num(DZ.godets.depthCm, 25) } : null;
+  // a mermaid line: slim, then open to the hem (godets from their points; a trumpet from about the knee)
+  const godets = DZ && DZ.godets ? { n: clamp(Math.round(num(DZ.godets.count, 6)), 4, 12), depth: num(DZ.godets.depthCm, 25) }
+    : DZ && DZ.silhouette === 'trumpet' && !tiers ? { n: 7, depth: L0 * 0.62 } : null;
   let F = DZ ? foldsOf(draft) : shapeFolds(shape);
-  if (godets) F = { count: godets.n, absorb: 0.7, style: 'skirt', type: 'flare' };
+  if (godets) F = { count: clamp(godets.n + 5, 9, 15), absorb: 0.6, style: 'skirt', type: 'flare' };
   if (tiers) F = { count: 15, absorb: 0.4, style: 'gather', type: 'gather' };
   F = clothFolds(F, CL, SKIRT_COLS);
   const rctx = ringCtx(SKIRT_COLS, SEAM_BACK);
@@ -1892,10 +1894,12 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   const Lg = godets ? Math.max(4, L0 - godets.depth) : 0;
   const heavyCut = SOFT && !tiers && !godets && cEnd > gravityMax * 1.15;
   const spec = (d) => {
-    const c = circAt(d);
+    // (a trumpet's cone opens from the knee: what the cut holds above it stays inside the slim line)
+    const c = godets && !DZ.godets ? J + (cEnd - J) * clamp((d - Lg) / Math.max(4, L0 - Lg), 0, 1) : circAt(d);
     const cRef = F.type === 'gather' ? Math.min(c, lerp(J, cEnd, d / L)) : Math.min(c, J);
     let absorb = F.absorb * smooth01(d / 14);
-    if (godets) absorb = F.absorb * smooth01((d - Lg) / Math.max(4, godets.depth * 0.6));
+    // godets: the line runs on past their points and opens in a curve into folds, never out to a shelf
+    if (godets) { const t = clamp((d - Lg) / Math.max(4, L0 - Lg), 0, 1); return { c, cBase: cRef + holdOf(F, CL) * (1 - F.absorb) * (c - cRef) * Math.pow(t, 0.7), foldMax: FOLD_MAX, blend: lerp(0.45, 1, smooth01(d / 20)), asp: lerp(0.8, 0.92, smooth01(d / L)) }; }
     if (tiers) { const cb = Math.min(c, tierBase(d), gravityMax * 1.1); return { c, cBase: cb, foldMax: 2.4, blend: lerp(0.45, 1, smooth01(d / 20)), asp: lerp(0.8, 0.9, smooth01(d / L)) }; }
     let blend = lerp(0.45, 1, smooth01(d / 20));
     if (SOFT && DR.name === 'crisp') { absorb *= 0.4; blend = lerp(0.6, 1, smooth01(d / 10)); }
@@ -1943,7 +1947,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
     const key = rings.find((r) => Math.abs(r.d - d) < 1e-9);
     // (held: gravity keeps a full hem near the body; the cloth beyond what its folds show hangs
     // inside them, so the drawn ring is shorter than the cloth, as with released pleats)
-    if (key && !(tiers && d > 0) && !(DZ && key.d > L0 + 0.01)) ringRows.push({ d: key.d, circ: key.circ, draftCirc: key.circ, part: 0, row: rowsW.length - 1, cols, gaps, openCm: sol.openCm, ...(heavyCut && i > 0 && sol.perim < key.circ * 0.98 ? { held: true } : {}) });
+    if (key && !(tiers && d > 0) && !(DZ && key.d > L0 + 0.01)) ringRows.push({ d: key.d, circ: key.circ, draftCirc: key.circ, part: 0, row: rowsW.length - 1, cols, gaps, openCm: sol.openCm, ...((heavyCut || godets) && i > 0 && sol.perim < key.circ * 0.98 ? { held: true } : {}) });
   }
   const cRef = Math.sqrt(J * Math.max(J, cEnd));
   // panels as drafted: straight / a-line front and back cut on the fold; a

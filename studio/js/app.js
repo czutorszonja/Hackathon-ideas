@@ -40,13 +40,14 @@ import { FINISH_IDS, SIDE2_FINISHES } from "./finishes.js";
 import { FABRIC_OPTIONS, SHOP_CUTTING } from "./fabric-options.js";
 import {
   canAttach, canSwap, swapPartner, attachedTo, baseOf, joinOf, slotOf, pushUndo, savedModule, readSaved, writeSaved, savedStores, briefEdited,
-  VERBS, VERB_FIELDS, MAX_SAVED, MAX_UNDO,
+  VERBS, VERB_FIELDS, STEPS, MAX_SAVED, MAX_UNDO,
 } from "./assembly.js";
 import * as C from "./copy.js";
 import { titleOf } from "./design-names.js";
 import { bodyIn, cleanBody, figureFor, mergeBody, sayBody, tipsFor, SHAPE_IDS, TRAIT_IDS } from "./body-types.js";
 import { joinSideFacts, pairFacts } from "./join-facts.js";
 import { findMake, makesFrom } from "./offcut-makes.js";
+import { dealStart } from "./designer.js";
 import { DECOR_TEXT, checkDecor, decorFor, decorWords, placesFor, shareDecor } from "./decoration.js";
 import { clothOfFace as hangOfFace, suitability as clothSuits, constructionWord, fabricRecord, weightBand } from "./cloth.js";
 import {
@@ -946,6 +947,9 @@ function restoredBody(x) {
   };
 }
 
+/** Each piece as a snapshot keeps it, worked out once: a piece is never changed in place, only replaced. */
+const SAVED_AS = new WeakMap();
+
 /** The studio: measurements -> fit -> outfit -> drafts, 3D, patterns and fabric. */
 export class StudioPage {
   /**
@@ -969,10 +973,11 @@ export class StudioPage {
     this.designIntent = "create";
     this.selection = null;
     this.references = opts.references || new ReferenceStore();
-    // assembly (PLAN §5.1): the shelf of pieces off the figure, the assembly undo stack (apart from
-    // the look history), where saved looks are kept, and the prepared example
+    // assembly (PLAN §5.1): the shelf of pieces off the figure, where saved looks are kept, and the
+    // prepared example; and every change to the outfit or the size, back (Undo) and forward (Redo)
     this.available = [];
     this.assemblyUndo = [];
+    this.assemblyRedo = [];
     this.makes = []; // the small things the visitor said yes to, made from the look's offcuts: [{id, key, cloth}]
     this.savedStores = Array.isArray(opts.savedStores) ? opts.savedStores : savedStores();
     this.reversedUids = new Set();
@@ -1128,9 +1133,10 @@ export class StudioPage {
     if (Array.isArray(change.modules)) change.modules = change.modules.map(withIdentity);
     if (Array.isArray(change.available)) change.available = change.available.map(withIdentity);
     if (change.modules && !change.modules.length && this.makes.length && !("makes" in change)) change.makes = []; // (no cloth cut, no offcuts)
-    // the assembly undo stack holds assembly actions only: any other change to the pieces (a design,
-    // a ready-made look, a piece added by hand) starts it again, so an undo never undoes a design
-    if (change.modules && !this._assembling && !("assemblyUndo" in change)) change.assemblyUndo = [];
+    // every change the visitor sees on the mannequin is a step Undo goes back over, whoever made it; a new
+    // one ends what Redo could bring back
+    if (!("assemblyUndo" in change)) { const op = this.changes(change); if (op) change.assemblyUndo = this.undoWith(op); }
+    if ("assemblyUndo" in change && change.assemblyUndo !== this.assemblyUndo && !("assemblyRedo" in change)) change.assemblyRedo = [];
     for (const [k, v] of Object.entries(change)) {
       if (k === "bodyChangeCm") continue;
       this[k] = v;
@@ -1241,6 +1247,7 @@ export class StudioPage {
         pieces: this.piecesInLook(),
         available: this.availableRows(),
         canUndo: this.assemblyUndo.length > 0,
+        canRedo: this.assemblyRedo.length > 0,
         saved: this.savedLooks().map((x) => ({ id: x.id, name: x.name, savedAt: x.savedAt })),
         sample: { active: this.sample.active, id: this.sample.id },
         status: this.status(),
@@ -1617,7 +1624,7 @@ export class StudioPage {
   // ---------- operations ----------
 
   /** Change one or more measurements (cm). Unlisted measurements stay as they are; null clears an optional one. */
-  setMeasurements(partial, { source = "manual", body } = {}) {
+  setMeasurements(partial, { source = "manual", body, before = this.moment() } = {}) {
     // (the sample figure's own arm says nothing about the visitor's: it goes with the sample's bust)
     if (this.measurementSource === "starter" && source !== "starter" && isPlainObject(partial) && "bust" in partial && !("upperArm" in partial) && this.measurements.upperArm === CAPSULE_FIGURE.upperArm) partial = { ...partial, upperArm: null };
     const m = this.checkMeasurements(partial, this.measurements);
@@ -1651,6 +1658,8 @@ export class StudioPage {
     this.setAside = [...stillAside, ...setAside];
     const change = { measurements: m.measurements };
     if (modules !== this.modules) change.modules = modules;
+    const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    change.assemblyUndo = same(before.size.measurements, m.measurements) && same(before.size.body, this.body) && modules === this.modules ? this.assemblyUndo : this.undoWith("size", before);
     const result = this.commit(change, r.derived);
     const notes = [];
     if (setAside.length) {
@@ -1704,9 +1713,9 @@ export class StudioPage {
     const body = { ...merged, ...(all ? { uk: null, said: null } : {}), base, measured, guessed };
     const says = sayBody(merged);
     // a band chosen for the figure before says nothing about this one: the bands follow the new figure
-    const fitWas = this.fit;
+    const fitWas = this.fit, before = this.moment();
     if (this.fit.mode === "band" && this.fit.band != null) this.fit = { ...this.fit, band: null };
-    const result = this.setMeasurements(partial, { source: all ? "manual" : "described", body: body.uk == null && !body.shape && !body.traits.length ? null : body });
+    const result = this.setMeasurements(partial, { source: all ? "manual" : "described", body: body.uk == null && !body.shape && !body.traits.length ? null : body, before });
     if (!result.ok) { this.fit = fitWas; return result; }
     const m = this.measurements;
     result.said = says;
@@ -1953,7 +1962,7 @@ export class StudioPage {
       const cur = this.currentLook();
       if (cur && cur.look.id) {
         const modules = this.modules.map((m) => (m.look === cur.look.id && m.faces ? { ...m, faces: checkFaceChoice(faces, m.faces).faces } : m));
-        return this.commitLookEdit(modules, { scope: "colour", extra: { faces: c.faces } });
+        return this.commitLookEdit(modules, { scope: "colour", extra: { faces: c.faces, assemblyUndo: this.undoWith("colour") } });
       }
       return this.try({ faces: c.faces });
     }
@@ -2176,6 +2185,7 @@ export class StudioPage {
       selection: null,
       available: [],
       assemblyUndo: [],
+      assemblyRedo: [],
     };
     const r = this.compute({ ...change, bodyChangeCm: 0 });
     if (!r.ok) return r;
@@ -2202,6 +2212,11 @@ export class StudioPage {
    */
   snapshot() {
     const sc = this.scan;
+    // the steps Undo and Redo go over share most of their pieces: each piece is kept once, and named by its number
+    const pieces = [], at = new Map();
+    const kept = (list) => list.map((m) => { let s = SAVED_AS.get(m); if (!s) { s = JSON.stringify(savedModule(m)); SAVED_AS.set(m, s); } if (!at.has(s)) { at.set(s, pieces.length); pieces.push(JSON.parse(s)); } return at.get(s); });
+    const step = (e) => ({ op: e.op, uid: e.uid || null, ...(e.request ? { request: e.request } : {}), before: { ...e.before, look: undefined, modules: kept(e.before.modules), available: kept(e.before.available), ...(e.before.setAside ? { setAside: e.before.setAside.map((x) => ({ ...x, module: savedModule(x.module) })) } : {}) } });
+    const steps = { assemblyUndo: this.assemblyUndo.map(step), assemblyRedo: this.assemblyRedo.map(step) };
     return clone({
       looks: this.looks,
       lookId: this.lookId,
@@ -2217,9 +2232,9 @@ export class StudioPage {
       setAside: this.setAside,
       faces: this.faces,
       fabric: this.fabric,
-      // assembly: the shelf, the undo stack (each entry the pieces before and after) and the prepared example
+      // assembly: the shelf, every step back and forward, and the prepared example
       available: this.available.map(savedModule),
-      assemblyUndo: this.assemblyUndo.map((e) => ({ op: e.op, uid: e.uid || null, before: { modules: e.before.modules.map(savedModule), available: e.before.available.map(savedModule), ...(e.before.makes ? { makes: e.before.makes } : {}), ...("lookId" in e.before ? { lookId: e.before.lookId } : {}) } })),
+      ...steps, stepPieces: pieces,
       ...(this.makes.length ? { makes: this.makes } : {}),
       sample: { active: this.sample.active, id: this.sample.id },
       preview: { face: this.preview.face, bodyChangeCm: this.preview.bodyChangeCm, autoRotate: this.preview.autoRotate, outline: this.preview.outline, shot: this.preview.shot },
@@ -2254,17 +2269,12 @@ export class StudioPage {
     if (!r.ok || (r.derived.fabric && r.derived.fabric.ok === false && change.fabric)) { delete change.fabric; r = this.compute(change); }
     if (!r.ok) { Object.assign(this, was); return r; }
     this.measurementSource = ["starter", "manual", "scan"].includes(snap.measurementSource) || (snap.measurementSource === "described" && this.body) ? snap.measurementSource : "manual";
-    this.setAside = Array.isArray(snap.setAside)
-      ? snap.setAside.slice(0, MAX_MODULES).map((x) => (isPlainObject(x) && typeof x.name === "string" && typeof x.reason === "string" ? { module: this.checkSavedModule(x.module), name: x.name.slice(0, 120), reason: x.reason.slice(0, 600) } : null)).filter((x) => x && x.module)
-      : [];
+    this.setAside = Array.isArray(snap.setAside) ? this.checkSetAside(snap.setAside) : [];
     this.restoreDesign(snap, change.modules || this.modules);
     // assembly: the shelf and the undo stack, each piece checked like a saved one
     const checkList = (list, max = MAX_SHELF) => (Array.isArray(list) ? list.slice(0, max).map((x) => this.checkSavedModule(x)).filter(Boolean) : []);
     change.available = checkList(snap.available);
-    change.assemblyUndo = Array.isArray(snap.assemblyUndo)
-      ? snap.assemblyUndo.slice(-MAX_UNDO).filter((e) => isPlainObject(e) && (VERBS.includes(e.op) || ["colour", "decor", "design"].includes(e.op)) && isPlainObject(e.before))
-        .map((e) => ({ op: e.op, uid: typeof e.uid === "string" ? e.uid : null, before: { modules: checkList(e.before.modules, MAX_MODULES), available: checkList(e.before.available), ...(Array.isArray(e.before.makes) ? { makes: this.checkMakes(e.before.makes) } : {}), ...(e.before.lookId === null || /^[\w-]{1,48}$/.test(e.before.lookId || "") ? { lookId: e.before.lookId } : {}) } }))
-      : [];
+    Object.assign(change, this.checkSteps(snap));
     change.makes = this.checkMakes(snap.makes);
     if (isPlainObject(snap.sample) && snap.sample.active === true && snap.sample.id === "capsule") this.sample = { ...this.sample, active: true, id: "capsule" };
     const p = snap.preview;
@@ -2290,6 +2300,41 @@ export class StudioPage {
     this.commit(change, r.derived);
     if (this.preview.bodyChangeCm) this.setPreview({ bodyChangeCm: this.preview.bodyChangeCm });
     return { ok: true, wantsScanBody: snap.useScanBody === true && this.measurementSource === "scan" && this.scan.status === "measured" };
+  }
+
+  /** Saved pieces that could not be drafted for the body, checked. */
+  checkSetAside(list) {
+    return list.slice(0, MAX_MODULES).map((x) => (isPlainObject(x) && typeof x.name === "string" && typeof x.reason === "string" ? { module: this.checkSavedModule(x.module), name: x.name.slice(0, 120), reason: x.reason.slice(0, 600) } : null)).filter((x) => x && x.module);
+  }
+
+  /** The steps Undo and Redo go over, from a snapshot: every piece and size checked like the outfit's own; a step that does not pass is left out with those behind it. */
+  checkSteps(snap) {
+    const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+    const pieces = list(snap.stepPieces, 4000).map(() => undefined);
+    const piece = (x) => { if (!Number.isInteger(x)) return this.checkSavedModule(x); if (pieces[x] === undefined) pieces[x] = x in pieces ? this.checkSavedModule(snap.stepPieces[x]) : null; return pieces[x]; };
+    const sizeOf = (v) => {
+      const m = isPlainObject(v) && isPlainObject(v.measurements) ? this.checkMeasurements(v.measurements, {}, { all: true }) : null;
+      const f = m && m.ok && isPlainObject(v.fit) ? this.checkFit({ mode: v.fit.mode, ...(v.fit.mode === "band" ? { band: v.fit.band } : {}) }) : null;
+      if (!f || !f.ok) return null;
+      const body = restoredBody(v.body);
+      return { measurements: m.measurements, fit: f.fit, body, source: ["starter", "manual", "scan"].includes(v.source) || (v.source === "described" && body) ? v.source : "manual", useScanBody: v.useScanBody === true };
+    };
+    const step = (e) => {
+      if (!isPlainObject(e) || !STEPS.includes(e.op) || !isPlainObject(e.before)) return null;
+      const b = e.before, faces = isPlainObject(b.faces) ? checkFaceChoice(b.faces, this.faces) : null, size = sizeOf(b.size), modules = list(b.modules, MAX_MODULES).map(piece);
+      if (modules.includes(null)) return null;
+      return {
+        op: e.op, uid: typeof e.uid === "string" ? e.uid : null, ...(typeof e.request === "string" && e.request.length <= 120 ? { request: e.request } : {}),
+        before: {
+          modules, available: list(b.available, MAX_SHELF).map(piece).filter(Boolean),
+          ...(Array.isArray(b.makes) ? { makes: this.checkMakes(b.makes) } : {}),
+          ...(b.lookId === null || /^[\w-]{1,48}$/.test(b.lookId || "") ? { lookId: b.lookId } : {}),
+          ...(faces && faces.ok ? { faces: faces.faces } : {}), ...(size ? { size } : {}), ...(Array.isArray(b.setAside) ? { setAside: this.checkSetAside(b.setAside) } : {}),
+        },
+      };
+    };
+    const steps = (v) => { const out = list(v, 1e4).slice(-MAX_UNDO).map(step); return out.slice(out.lastIndexOf(null) + 1); };
+    return { assemblyUndo: steps(snap.assemblyUndo), assemblyRedo: steps(snap.assemblyRedo) };
   }
 
   /**
@@ -2479,6 +2524,8 @@ export class StudioPage {
       if (!cur) result.hint = C.PAGE.noLookToEdit;
     } else {
       result.current = this.modules.map((m, i) => ({ index: i, name: this.nameOf(m) }));
+      // (one model left to itself draws the same outline every time: each new design is dealt its own to start from)
+      result.start = { ...dealStart(request, this.looks), how: C.PAGE.startShape };
     }
     if (mode === "options" && this.optionsSet) result.lastOptions = this.optionsSet.looks.map((L) => ({ n: L.n, name: L.name, direction: L.direction }));
     result.measured = this.hasMeasured();
@@ -2536,7 +2583,6 @@ export class StudioPage {
       // kept pieces stay as they are, but are not part of the new look
       const kept = v.keep.map((i) => ({ ...this.modules[i], ...(this.modules[i].look ? { look: null } : {}) }));
       modules = [...kept, ...modulesForLook(look, this.faces)];
-      // a new design can be undone: what it took the place of comes back (an edit is a design version instead)
       change = { setAside: [], assemblyUndo: this.undoWith("design") };
       // a new design is the visitor's own: the prepared example ends
       this.sample = { ...this.sample, active: false, id: null };
@@ -2583,7 +2629,7 @@ export class StudioPage {
       }
       // the edit keeps each piece's Remnant Room fabric where it left the face alone (keepShopCloth)
       modules = this.keepShopCloth(modules, look.id);
-      change = {};
+      change = { assemblyUndo: this.undoWith(v.level === "colour" ? "colour" : "edit") };
       // under a piece selection, a narrow edit to other pieces is applied, and said
       const selPiece = this.selectionState() && this.selectionState().piece;
       if (Number.isInteger(selPiece) && ["proportion", "detail", "colour"].includes(v.scope)) {
@@ -2698,7 +2744,7 @@ export class StudioPage {
     if (modules.length > MAX_MODULES) return refuse("lookId", C.PAGE_REFUSE.lookTooMany(modules.length, MAX_MODULES));
     const r = this.compute({ modules });
     if (!r.ok) return r;
-    this.commit({ modules, lookId: look.id }, r.derived);
+    this.commit({ modules, lookId: look.id, assemblyUndo: this.undoWith("open") }, r.derived);
     return { ok: true, look: { id: look.id, name: look.name } };
   }
 
@@ -2726,13 +2772,13 @@ export class StudioPage {
 
   /**
    * The one entry point for how a look is worn: input {do, piece, with, name}, with do one of
-   * attach, remove, swap, reverse, undo, save, open (each verb takes only its own fields:
+   * attach, remove, swap, reverse, undo, redo, save, open (each verb takes only its own fields:
    * assembly.js VERB_FIELDS). `piece` names a piece by uid, name, or its number in the outfit;
    * attach and swap's `with` take a piece under Can attach (page.available). Returns
    * {ok, changed:[uid], message, kind:"styling"} or a refusal {ok:false, reason, code?, field?,
    * changed:[], kind:"styling"} that changes nothing. The camera, the figure and every other
-   * piece stay as they are; assembly never makes a design version (undo restores the previous
-   * assembly state only).
+   * piece stay as they are; assembly never makes a design version. undo and redo step back and forward
+   * through every change made to the outfit and to the size, designs too.
    */
   assemble(input) {
     const no = (field, reason, code) => ({ ok: false, reason, ...(code ? { code } : {}), ...(field ? { field } : {}), changed: [], kind: "styling" });
@@ -2748,7 +2794,7 @@ export class StudioPage {
       case "remove": return this.removePiece(piece, no);
       case "swap": return this.swapPiece(piece, other, no);
       case "reverse": return this.reversePiece(piece, no);
-      case "undo": return this.undoAssembly(no);
+      case "undo": case "redo": return this.travel(verb, no);
       case "save": return this.saveLook(name, no);
       case "open": return this.openLook(name, no);
       default: return no("do", C.ASSEMBLE_INPUT.badDo);
@@ -2799,20 +2845,22 @@ export class StudioPage {
   }
 
   /** Commit an assembly change: {modules, available} plus the undo entry; nothing else moves. */
-  commitAssembly(op, next, { uid = null, undo = true } = {}) {
+  commitAssembly(op, next, { uid = null } = {}) {
     if (next.modules.length > MAX_MODULES) return { ok: false, reason: C.ASSEMBLE_INPUT.tooMany(MAX_MODULES), field: "piece", changed: [], kind: "styling" };
     const r = this.compute({ modules: next.modules });
     if (!r.ok) return { ok: false, reason: r.reason, field: "piece", changed: [], kind: "styling" };
     const change = { modules: next.modules, available: next.available, ...(next.makes ? { makes: next.makes } : {}), ...("lookId" in next ? { lookId: next.lookId } : {}) };
-    if (undo) change.assemblyUndo = pushUndo(this.assemblyUndo, { op, uid, ...(this.request ? { request: this.request } : {}), before: { modules: this.modules, available: this.available, makes: this.makes } }, MAX_UNDO);
-    else if (next.assemblyUndo) change.assemblyUndo = next.assemblyUndo;
-    // what slid on and off, for the stage (K8: attach / remove / swap pass animate to setOutfit)
-    const was = new Set(this.modules.map((m) => m.uid)); const now = new Set(next.modules.map((m) => m.uid));
+    change.assemblyUndo = this.undoWith(op, this.moment(), uid);
+    this.slide(op, next.modules);
+    this.commit(change, r.derived);
+    return { ok: true };
+  }
+
+  /** What slides on and off with the next commit, for the stage (K8: attach / remove / swap pass animate to setOutfit). */
+  slide(op, modules) {
+    const was = new Set(this.modules.map((m) => m.uid)); const now = new Set(modules.map((m) => m.uid));
     const motion = { attach: [...now].filter((u) => !was.has(u)), remove: [...was].filter((u) => !now.has(u)) };
     this.assemblyMotion = motion.attach.length || motion.remove.length ? { op, ...motion, version: this.version + 1 } : null;
-    this._assembling = true;
-    try { this.commit(change, r.derived); } finally { this._assembling = false; }
-    return { ok: true };
   }
 
   /**
@@ -2965,30 +3013,60 @@ export class StudioPage {
     return { ok: true, changed: [m.uid], faceOut, message: first ? C.ASSEMBLY.firstReverse(m.kind) : C.ASSEMBLY.reverse(C.faceOutName(spec)), kind: "styling" };
   }
 
-  /** The undo stack with the outfit as it is now on top: a new design, or its cloth, goes back with one undo. */
-  undoWith(op) {
-    return pushUndo(this.assemblyUndo, { op, uid: null, ...(this.request ? { request: this.request } : {}), before: { modules: this.modules, available: this.available, makes: this.makes, lookId: this.lookId } }, MAX_UNDO);
+  // ---------- back and forward through every change (Undo, Redo) ----------
+
+  /** The outfit and the size it is shown in, as they are now: what Undo and Redo bring back. */
+  moment() {
+    const { modules, available, makes, faces, setAside, lookId, measurements, body, fit, useScanBody } = this;
+    return { modules, available, makes, faces, setAside, lookId, look: this.looks.find((l) => l.id === lookId) || null, size: { measurements, source: this.measurementSource, body, fit, useScanBody } };
   }
 
-  undoAssembly(no) {
-    const last = this.assemblyUndo[this.assemblyUndo.length - 1];
-    if (!last) return no(null, C.ASSEMBLE_INPUT.nothingToUndo);
-    const before = last.before;
+  /** The undo stack with the outfit as it was before a change on top: `op` says what the change is (copy.js undoWhat). */
+  undoWith(op, before = this.moment(), uid = null) {
+    return pushUndo(this.assemblyUndo, { op, uid, ...(this.request ? { request: this.request } : {}), before }, MAX_UNDO);
+  }
+
+  /** What a change that says nothing itself does to the outfit or the size, as a step's name; null when nothing seen changes. */
+  changes(change) {
+    const differs = (k) => k in change && change[k] !== this[k] && JSON.stringify(change[k]) !== JSON.stringify(this[k]);
+    if (differs("modules")) { const by = change.modules.length - this.modules.length; return "lookId" in change && change.lookId !== this.lookId ? "design" : by > 0 ? "attach" : by < 0 ? "remove" : "edit"; }
+    return differs("faces") ? "colour" : differs("measurements") || differs("fit") ? "size" : differs("makes") ? "edit" : null;
+  }
+
+  /** One step back ("undo") or forward ("redo"). The step gone over waits on the other side. */
+  travel(way, no) {
+    const [from, to] = way === "undo" ? ["assemblyUndo", "assemblyRedo"] : ["assemblyRedo", "assemblyUndo"];
+    const step = this[from].at(-1);
+    if (!step) return no(null, way === "undo" ? C.ASSEMBLE_INPUT.nothingToUndo : C.ASSEMBLE_INPUT.nothingToRedo);
+    const { before } = step, { size } = before, here = this.moment(), was = { body: this.body, figure: this.figure };
+    if (size) { this.body = size.body; this.figure = size.body ? figureFor({ ...size.body, measured: size.measurements }).figure : {}; }
+    const change = { modules: before.modules, available: before.available, ...Object.fromEntries(["makes", "faces", "setAside", "lookId"].filter((k) => k in before).map((k) => [k, before[k]])), ...(size ? { measurements: size.measurements, fit: size.fit } : {}) };
+    const r = this.compute(change);
+    if (!r.ok) { Object.assign(this, was); return no("piece", r.reason); }
+    if (size) { this.measurementSource = size.source; this.useScanBody = !!size.useScanBody && !!this.scanBody; }
+    // the look it was may have left the design history since (it keeps the last few)
+    if (before.look && !this.looks.some((l) => l.id === before.look.id)) change.looks = pushLook(this.looks, before.look);
+    if ("lookId" in change && change.lookId !== this.lookId) change.selection = null;
     const changed = [...new Set([...this.modules, ...before.modules].map((m) => m.uid))]
       .filter((u) => JSON.stringify(this.modules.find((m) => m.uid === u) || null) !== JSON.stringify(before.modules.find((m) => m.uid === u) || null));
-    const r = this.commitAssembly("undo", { modules: before.modules, available: before.available, makes: before.makes || this.makes, ...("lookId" in before ? { lookId: before.lookId } : {}), assemblyUndo: this.assemblyUndo.slice(0, -1) }, { undo: false });
-    if (!r.ok) return r;
-    return { ok: true, changed, message: C.ASSEMBLY.undo(C.ASSEMBLY.undoWhat[last.op]), kind: "styling" };
+    this.slide(way, before.modules);
+    this.commit({ ...change, [from]: this[from].slice(0, -1), [to]: pushUndo(this[to], { ...step, before: here }, MAX_UNDO) }, r.derived);
+    return { ok: true, changed, message: C.ASSEMBLY[way](C.ASSEMBLY[`${way}What`][step.op]), kind: "styling" };
   }
 
-  /** Undo from the chat: one request may have changed several pieces, so all of them go back together. */
-  undoRequest() {
-    const request = (this.assemblyUndo.at(-1) || {}).request;
-    let r = this.assemble({ do: "undo" });
+  /** Undo or Redo as the visitor means it: one request may have changed several things, so all of them go together. */
+  stepRequest(way) {
+    const next = () => this[way === "undo" ? "assemblyUndo" : "assemblyRedo"].at(-1) || {};
+    const { request } = next();
+    let r = this.assemble({ do: way });
     let n = 1;
-    while (r.ok && request && (this.assemblyUndo.at(-1) || {}).request === request) { r = this.assemble({ do: "undo" }); n += 1; }
-    return r.ok && n > 1 ? { ...r, message: C.ASSEMBLY.undoRequest(n) } : r;
+    while (r.ok && request && next().request === request) { r = this.assemble({ do: way }); n += 1; }
+    return r.ok && n > 1 ? { ...r, message: C.ASSEMBLY[`${way}Request`](n) } : r;
   }
+
+  undoRequest() { return this.stepRequest("undo"); }
+
+  redoRequest() { return this.stepRequest("redo"); }
 
   /** The saved looks in this browser (newest last). */
   savedLooks() { return readSaved(this.savedStores); }
@@ -3037,7 +3115,6 @@ export class StudioPage {
     const modules = check(rec.modules, MAX_MODULES);
     const available = check(rec.available);
     const looks = (Array.isArray(rec.looks) ? rec.looks : []).slice(-8).map(checkSavedLook).filter(Boolean);
-    const before = { modules: this.modules, available: this.available };
     const r = this.compute({ modules });
     if (!r.ok) return no("name", r.reason);
     let allLooks = this.looks;
@@ -3045,13 +3122,12 @@ export class StudioPage {
     const lookId = typeof rec.lookId === "string" && looks.some((l) => l.id === rec.lookId) && modules.some((m) => m.look === rec.lookId) ? rec.lookId : null;
     const change = {
       modules, available, looks: allLooks, lookId, selection: null, setAside: [],
-      assemblyUndo: pushUndo(this.assemblyUndo, { op: "open", uid: null, before }, MAX_UNDO),
+      assemblyUndo: this.undoWith("open"),
     };
     if (SHOTS.includes(rec.shot)) this.preview = { ...this.preview, shot: rec.shot };
     // named before the commit, so the status line the commit renders already says "Saved look"
     this.savedOpen = { name: rec.name, sig: this.wornSignature(modules) };
-    this._assembling = true;
-    try { this.commit(change, r.derived); } finally { this._assembling = false; }
+    this.commit(change, r.derived);
     const message = skipped.length ? `${C.ASSEMBLY.open(rec.name)} ${C.ASSEMBLY.openSkipped(skipped)}` : C.ASSEMBLY.open(rec.name);
     return { ok: true, changed: modules.map((m) => m.uid), opened: { id: rec.id, name: rec.name }, message, kind: "styling" };
   }
@@ -3184,7 +3260,7 @@ export class StudioPage {
       uid: p.uid, name: p.name, pieceId: p.uid, origin: "capsule", faces: clone(p.faces),
     }));
     available.unshift(this.checkSavedModule({ ...fittingPiece(miniSleeves), origin: "studio", look: null }));
-    const change = { modules: [], available, lookId: null, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
+    const change = { modules: [], available, lookId: null, selection: null, setAside: [], assemblyUndo: [], assemblyRedo: [], fit: { mode: "measure", band: null } };
     if (this.measurementSource === "starter") {
       change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm, ...CAPSULE_FIGURE };
     }
@@ -3226,7 +3302,8 @@ export class StudioPage {
       ...(fitting ? {faces:clone(p.faces)} : {}),
     }));
     if (fitting) shelf.unshift(this.checkSavedModule({...fittingPiece(miniSleeves),origin:"studio",look:look.id}));
-    const change = { modules, available: shelf, looks: pushLook(this.looks, look), lookId: look.id, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
+    const change = { modules, available: shelf, looks: pushLook(this.looks, look), lookId: look.id, selection: null, setAside: [], // (nothing of the visitor's own yet: the look the page opened with is no step to go back to)
+      assemblyUndo: this.assemblyUndo.length || this.assemblyRedo.length || this.looks.some((l) => l.mode !== "preset") ? this.undoWith("open") : [], fit: { mode: "measure", band: null } };
     if (this.measurementSource === "starter") {
       change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm, ...CAPSULE_FIGURE };
     }

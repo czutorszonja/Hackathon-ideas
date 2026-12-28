@@ -243,7 +243,7 @@ test("no capsule piece in any of the twelve states is refused for a side or a re
   assert.deepEqual(["sleeve", "skirt-length", "trouser-leg"].map((k) => [baseOf(k), joinOf(k)]), [["bodice", "sleeve"], ["skirt-base", "skirt-length"], ["shorts-base", "trouser-leg"]]);
   assert.deepEqual(["bodice", "skirt-base", "shorts-base"].map(slotOf), ["top", "lower", "lower"]);
   assert.equal(baseOf("wrap-extension"), null, "no fourth join");
-  assert.deepEqual(VERBS, ["attach", "remove", "swap", "reverse", "undo", "save", "open"]);
+  assert.deepEqual(VERBS, ["attach", "remove", "swap", "reverse", "undo", "redo", "save", "open"]);
 });
 
 test("page.assemble refuses unknown verbs, fields and pieces in plain words; with is read from the input", () => {
@@ -297,7 +297,7 @@ test("piecesInLook: rows with faces, joins, Can attach with reasons and only the
   assert.deepEqual(w.canAttachHere, []);
 });
 
-test("a colour edit is a design version that keeps every piece's identity; undo never undoes it; capsule pieces have no cut edits", () => {
+test("a colour edit is a design version that keeps every piece's identity; undo and redo step over it like any change; capsule pieces have no cut edits", () => {
   const p = sample();
   p.assemble({ do: "attach", piece: "Long sleeves" });
   const ids = uids(p);
@@ -311,8 +311,16 @@ test("a colour edit is a design version that keeps every piece's identity; undo 
   assert.equal(mod(p, "n-tee").faces.side1.colour, "pearl");
   assert.notEqual(p.lookId, look);
   assert.equal(p.looks.length, looksBefore + 1);
-  assert.equal(p.assemblyUndo.length, 0, "a design edit starts the assembly undo again");
-  assert.equal(p.assemble({ do: "undo" }).ok, false, "the assembly undo never undoes a design");
+  // (founder, 28 Dec: undo goes back until there is nowhere to go back, and forward the same way)
+  const edited = p.lookId;
+  assert.equal(p.assemblyUndo.length, 2, "the sleeves, then the design edit");
+  assert.equal(p.assemble({ do: "undo" }).ok, true);
+  assert.equal(p.lookId, look); assert.notEqual(mod(p, "n-mini").faces?.side1?.colour, "caramel");
+  assert.equal(p.assemble({ do: "undo" }).ok, true); assert.ok(!uids(p).includes("n-sleeves"));
+  assert.equal(p.assemble({ do: "undo" }).ok, false, "nowhere further back");
+  assert.equal(p.assemble({ do: "redo" }).ok, true); assert.equal(p.assemble({ do: "redo" }).ok, true);
+  assert.equal(p.assemble({ do: "redo" }).ok, false, "nowhere further forward");
+  assert.equal(p.lookId, edited); assert.deepEqual(uids(p), ids); assert.equal(mod(p, "n-mini").faces.side1.colour, "caramel");
   // the shelf still fits: the other lengths and sleeves keep their own faces and rules
   assert.deepEqual(p.availableRows().filter((a) => a.kind === "skirt-length").map((a) => [a.name, a.ok]), [["Knee length", true], ["Midi length", true]]);
   let e = p.editPiece("Mini", "length", "midi");

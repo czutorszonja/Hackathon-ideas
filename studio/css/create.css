@@ -71,6 +71,12 @@ main:focus { outline: none; }
 .stage-caption { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: min(90%, 420px); margin: 0; padding: 8px 14px; border-radius: var(--r-control); background: color-mix(in srgb, var(--surface-2) 94%, transparent); color: var(--ink); font-size: var(--fs-small); text-align: center; }
 .stage-chips { position: absolute; top: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .stage-chips .tool-btn { min-height: 44px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 90%, transparent); }
+/* Undo and Redo: one pill in two halves, so they read as a pair and nothing jumps when one has nothing left to do */
+.steps { display: inline-flex; }
+.steps[hidden] { display: none; }
+.stage-chips .steps .tool-btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.stage-chips .steps .tool-btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; }
+.stage-chips .steps .tool-btn:disabled { color: color-mix(in srgb, var(--ink) 42%, transparent); cursor: default; }
 .stage-chips .tool-btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 /* Grows with you: the adjusters close up, taken in or let out (BUILD-CAPSULE §1.6 4-5) */
 .grows-panel { position: absolute; right: 12px; top: 112px; z-index: 3; display: grid; gap: 8px; width: min(260px, calc(100% - 24px)); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-2) 96%, transparent); box-shadow: 0 6px 24px rgba(30, 24, 18, .12); }
@@ -192,7 +198,7 @@ main:focus { outline: none; }
   /* right of it: the buttons, two to a row */
   .stage-chips { top: 8px; right: 8px; max-width: 200px; }
   .stage-chips .fit-dots { display: none; }
-  #fit-colour-open { grid-row: 1; } #to-patterns { grid-row: 2; } #to-size { grid-row: 1; } #stage-undo { grid-row: 2; }
+  #fit-colour-open { grid-row: 1; } #to-patterns { grid-row: 2; } #to-size { grid-row: 1; } #stage-steps { grid-row: 2; }
   .grows-panel { top: auto; bottom: 62px; right: 8px; left: 8px; width: auto; grid-template-columns: minmax(0, 1fr) 96px; align-items: start; padding: 10px 12px; }
   .grows-panel > :not(.grows-closeup) { grid-column: 1; }
   .grows-closeup { grid-column: 2; grid-row: 1 / span 3; }

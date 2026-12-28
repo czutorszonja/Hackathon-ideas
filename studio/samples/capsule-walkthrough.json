@@ -370,7 +370,6 @@
     "swapped": "{target} in place of {worn}, at the same zip. That's styling: nothing was recut.",
     "alsoOff": " The {names} came off with it.",
     "othersKept": " The other pieces are unchanged ({othersFace}).",
-    "undoDesign": "Undone: the {what} change. The cut is back as it was before, as a new version.",
     "undoStyling": "{message}",
     "undoTurn": "Undone: your last request, {count} changes, so the figure is back as it was.",
     "sameColour": "The {targets} are already {colourName} outside.",

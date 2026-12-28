@@ -939,7 +939,14 @@ function* front(steps, talk, text, buttons = false) {
       const what = list(fits.map((d) => decorWords({ size: "medium", ...d })));
       return `${s.wish ? `Without an AI key I can’t draw ${/s$/.test(s.wish) ? s.wish : `a ${s.wish}`}, so I used one of my own motifs. With your own AI connected, the designer draws it for you. ` : ""}I added ${what}${where}. ${worked.length ? "" : "It shows on the mannequin, not in the sewing pattern. "}${fits.length && !kinds && own.length < modules().length ? `${list(modules().filter((m) => /^mk-/.test(m.uid || "")).map((m) => shortName(m)).filter((n, i, all) => all.indexOf(n) === i))} ${modules().length - own.length > 1 ? "keep their makers’" : "keeps its maker’s"} own work. ` : ""}Say “make the ${name} ${fits[0].colour === "silver" ? "gold" : "silver"}”, “${fits.some((d) => d.work === "pearls") ? "add gold embroidery all over" : "add pearls on the neckline"}” or “take the ${name} off”.`;
     },
-    * undo(s) { yield* read(); const r = yield* change({ do: "undo" }); return s.quiet ? "" : failed(r) && !modules().length ? "There is nothing to undo: the mannequin has nothing on yet. Say “surprise me” for a look to start from, or “show me skirts”." : `${said(r)}${s.back && !failed(r) ? " I go back one change at a time: say “undo” again to go further." : ""}`; },
+    /** Back or forward several steps at once ("undo the last three changes"), as far as there are any. */
+    * steps(way, times) {
+      let r = null, n = 0; yield* read();
+      for (; n < Math.min(times, 8); n += 1) { const q = yield* change({ do: way }); if (failed(q)) { r = r || q; break; } r = q; }
+      return !n ? said(r) : `${n === 1 ? "One change" : `${["", "One", "Two", "Three", "Four", "Five", "Six"][n] || n} changes`} ${way === "undo" ? "back" : "forward"}${n < times && times <= 8 ? `: that is as far as it goes` : ""}. Say “${way === "undo" ? "redo” to go forward" : "undo” to go back"} again.`;
+    },
+    * redo(s) { if (s.times > 1) return yield* DO.steps("redo", s.times); yield* read(); return said(yield* change({ do: "redo" })); },
+    * undo(s) { if (s.times > 1) return yield* DO.steps("undo", s.times); yield* read(); const r = yield* change({ do: "undo" }); return s.quiet ? "" : failed(r) && !modules().length ? "There is nothing to undo: the mannequin has nothing on yet. Say “surprise me” for a look to start from, or “show me skirts”." : `${said(r)}${s.back && !failed(r) ? " Say “undo” again to go further back, or “redo” to go forward." : ""}`; },
     * nolist() { return ["outfit", "dress"].includes(talk.last) ? "Which one? That was one look, not a list. Say “another one” for a different look, or “show me party tops” for a list to pick from." : "Which one? Ask for something first, such as “show me party tops”, then say “try the first one”."; },
     /** "I don't know", "not sure": a look to start from, where there is nothing on yet. */
     * unsure() {

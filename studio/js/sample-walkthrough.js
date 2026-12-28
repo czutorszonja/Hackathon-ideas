@@ -164,16 +164,10 @@ export function sampleFor(page) {
 
 export function createSample(page, actions = null, data = DATA) {
   const tools = actions && Object.keys(actions).length ? actions : SiteActions.tools(page);
-  // the design changes made here, so "undo" can put the colour back (the assembly undo never undoes a
-  // design). An entry holds while the look it made is still on the stage and no wearing change came
-  // after it (a design edit empties the assembly undo stack; any attach, remove, swap or reverse refills it).
-  const history = [];
-  const remember = (what, inverse) => history.push({ lookId: page.lookId, what, inverse });
   // the wearing changes each typed turn made ({count, depth}: undo entries pushed, the stack's depth
   // after), so "undo" takes back the whole last request (both calls of a new shape); stale once a
   // button changes the stack
   const turns = [];
-  const fresh = (top) => !!top && top.lookId === page.lookId && page.assemblyUndo.length === 0;
 
   const call = (tool, args) => {
     const a = tools[tool];
@@ -249,12 +243,6 @@ export function createSample(page, actions = null, data = DATA) {
 
   const handlers = {
     undo(intent) {
-      const top = history[history.length - 1];
-      if (fresh(top)) {
-        history.pop();
-        const res = run({ calls: [{ tool: "make_design", args: top.inverse }] }, {});
-        return res.ok ? done({ ...intent, kind: "design" }, res.steps, fill(words.undoDesign, { what: top.what })) : refusal(intent, res);
-      }
       const turn = turns[turns.length - 1];
       const count = turn && turn.depth === page.assemblyUndo.length ? turn.count : 1;
       if (turn && turn.depth === page.assemblyUndo.length) turns.pop(); else turns.length = 0;
@@ -491,7 +479,6 @@ export function createSample(page, actions = null, data = DATA) {
       const colourPatches = before.map((b) => ({ index: b.index, faces: { [b.side]: { colour } } }));
       const res = run(intent, { colourPatches, colourName });
       if (!res.ok) return refusal(intent, res);
-      remember("colour", { mode: "edit", scope: "colour", design: { note: "Back as it was.", patches: before.map((b) => ({ index: b.index, faces: { [b.side]: { colour: b.colour } } })) } });
       return done(intent, res.steps, fill(intent.reply, { targets, colourName }));
     },
   };

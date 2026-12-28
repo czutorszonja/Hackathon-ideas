@@ -45,13 +45,30 @@ const find = (table, t) => (table.find(([, re]) => re.test(t)) || [null])[0];
 const MOODS = [
   ["hippie", /\b(?:hipp(?:ie|y)s?|boho|bohemian|folk|festival|flower power|free[- ]spirited|(?:sun|earth)[- ]?godd?ess?|(?:19)?70'?s|seventies)\b/, { bodice: ["v", "square", "sweetheart"], sleeve: ["bell", "bishop", "trumpet"], skirt: ["flared", "circle", "a-line"], legs: ["flared", "wide"] }, ["viscose-challis/rust", "cotton-poplin/mustard", "viscose-challis/teal", "cotton-velvet/garnet"]],
   ["work", /\b(?:office|work|interview|meeting|business|smart|formal|tailored)\b/, { bodice: ["square", "boat", "v"], sleeve: ["straight", "gauntlet"], skirt: ["pencil", "a-line"], legs: ["tapered", "wide"] }, ["wool-crepe/ink", "cotton-poplin/navy", "wool-crepe/camel", "ponte-roma/plum"]],
-  ["dark", /\b(?:goth(?:ic)?|vampires?|witch(?:y|es)?|dark|victorian|dramatic|baroque)\b/, { bodice: ["high", "sweetheart", "funnel"], sleeve: ["trumpet", "lantern", "bishop"], skirt: ["godet", "flared"], legs: ["flared", "wide"] }, ["silk-crepe-de-chine/black", "cotton-velvet/garnet", "cotton-velvet/midnight", "ponte-roma/plum"]],
-  ["evening", /\b(?:party|parties|evening|night|date|club|cocktail|glam\w*|birthday|dinner|christmas|new year'?s?|prom|ball|festive)\b/, { bodice: ["plunge", "sweetheart", "boat"], sleeve: ["trumpet", "bishop", "lantern"], skirt: ["godet", "flared", "pencil"], legs: ["flared", "wide"] }, ["cotton-velvet/emerald", "cotton-velvet/garnet", "silk-crepe-de-chine/champagne", "silk-crepe-de-chine/black"]],
+  ["dark", /\b(?:goth(?:ic)?|vampires?|witch(?:y|es)?|dark|victorian|dramatic|baroque)\b/, { bodice: ["high", "sweetheart", "funnel"], sleeve: ["trumpet", "lantern", "bishop"], skirt: ["flared", "godet"], legs: ["flared", "wide"] }, ["silk-crepe-de-chine/black", "cotton-velvet/garnet", "cotton-velvet/midnight", "ponte-roma/plum"]],
+  ["evening", /\b(?:party|parties|evening|night|date|club|cocktail|glam\w*|birthday|dinner|christmas|new year'?s?|prom|ball|festive)\b/, { bodice: ["plunge", "sweetheart", "boat"], sleeve: ["trumpet", "bishop", "lantern"], skirt: ["flared", "pencil", "circle", "godet"], legs: ["flared", "wide"] }, ["cotton-velvet/emerald", "cotton-velvet/garnet", "silk-crepe-de-chine/champagne", "silk-crepe-de-chine/black"]],
   ["light", /\b(?:wedding|guest|romantic|garden|summer|spring|holiday|beach|boho|picnic|weddingguest)\b/, { bodice: ["sweetheart", "square", "v"], sleeve: ["bishop", "bell", "puff"], skirt: ["flared", "circle", "a-line"], legs: ["wide", "flared"] }, ["silk-crepe-de-chine/dusty-rose", "cotton-poplin/sage", "viscose-challis/teal", "viscose-challis/blush"]],
   ["minimal", /\b(?:minimal\w*|simple|clean|modern|plain|understated|classic)\b/, { bodice: ["boat", "square", "v"], sleeve: ["straight", "bell"], skirt: ["straight", "a-line"], legs: ["wide", "straight"] }, ["wool-crepe/ink", "wool-crepe/camel", "cotton-drill/stone", "wool-crepe/pearl"]],
   ["casual", /\b(?:casual|everyday|weekend|comfy|comfortable|relaxed|day)\b/, { bodice: ["v", "square", "keyhole"], sleeve: ["puff", "bell"], skirt: ["a-line", "circle"], legs: ["wide", "tapered"] }, ["rigid-denim/indigo", "cotton-drill/khaki", "cotton-poplin/sage", "cotton-chambray/sky"]],
 ];
-const ANY = { bodice: ["sweetheart", "square", "plunge", "keyhole", "funnel"], sleeve: ["lantern", "trumpet", "bishop", "bell", "puff"], skirt: ["flared", "godet", "a-line", "circle"], legs: ["wide", "flared", "balloon", "tapered"] };
+const ANY = { bodice: ["sweetheart", "square", "plunge", "keyhole", "funnel"], sleeve: ["lantern", "trumpet", "bishop", "bell", "puff"], skirt: ["flared", "a-line", "circle", "pencil", "godet"], legs: ["wide", "flared", "balloon", "tapered"] };
+
+/** Outlines an AI designer starts from when the visitor leaves the shape open: one is dealt per design, so a studio's dresses never all end in the same hem. */
+export const STARTS = Object.freeze({
+  skirt: [["flared", "midi"], ["flared", "maxi"], ["circle", "midi"], ["circle", "knee"], ["a-line", "midi"], ["a-line", "maxi"], ["pencil", "midi"], ["straight", "maxi"], ["straight", "midi"], ["flared", "knee"]],
+  legs: [["wide", "floor"], ["flared", "floor"], ["tapered", "ankle"], ["straight", "ankle"], ["wide", "cropped"]],
+  neck: ["square", "boat", "v", "sweetheart", "plunge", "keyhole", "high", "funnel", "stand", "strapless"],
+  sleeve: [null, null, ["bell", "wrist"], ["bishop", "wrist"], ["straight", "wrist"], ["trumpet", "three-quarter"], ["gauntlet", "hand"], ["lantern", "wrist"], ["straight", "elbow"]],
+});
+/** One of those outlines, away from what the last looks (their pieces) already had. `random`: 0 to 1, for tests. */
+export function dealStart(request = "", looks = [], random = Math.random) {
+  const seen = (kind, part, key) => new Set(looks.flatMap((l) => (l.pieces || []).filter((p) => p.kind === kind && p.cut && p.cut[part]).map((p) => p.cut[part][key]))), of = (v) => (Array.isArray(v) ? v[0] : v);
+  const deal = (list, used) => { const free = list.filter((v) => !used.has(of(v))), from = free.length ? free : list; return from[Math.min(from.length - 1, Math.floor(random() * from.length))]; };
+  const t = String(request).toLowerCase(), dress = /\b(?:dress(?:es)?|gowns?|skirts?)\b/.test(t), trousers = /\b(?:trousers|pants|jumpsuits?|legs)\b/.test(t);
+  const legs = trousers && !dress ? true : dress ? false : random() < 0.35, bottom = legs ? deal(STARTS.legs, seen("trouser-leg", "leg", "silhouette")) : deal(STARTS.skirt, seen("skirt-length", "skirt", "silhouette"));
+  const neck = deal(STARTS.neck, seen("bodice", "neck", "style")), sleeve = deal(STARTS.sleeve, seen("sleeve", "sleeve", "profile"));
+  return { bottom: `${legs ? "leg" : "skirt"} silhouette ${bottom[0]}, length ${bottom[1]}`, neck: `neck style ${neck}`, sleeve: sleeve ? `sleeve profile ${sleeve[0]}, length ${sleeve[1]}` : "no sleeves" };
+}
 /** Words about the weather and the colours, on top of any mood. Warm words said of a colour are not about the weather. */
 const WARM = /\b(?:winter|wintry|warm(?:er|th)?|cosy|cozy|cold|chilly|snow(?:y)?|autumn|layer(?:s|ed|ing)?)\b(?! (?:colou?rs?|tones?|shades?|palette))/;
 const SUMMER = /\b(?:summer|summery|spring|hot weather|holiday)\b/;

@@ -30,7 +30,7 @@ export const REFS_CACHE_KEY = "szugar-refs-analysis-v1";
 // What a snapshot may hold of the design work; anything else is dropped before saving.
 const DESIGN_KEYS = ["looks", "lookId", "optionsSet", "designIntent", "selection"];
 // What it holds of how the look is worn (assembly.js).
-const ASSEMBLY_KEYS = ["available", "assemblyUndo", "sample"];
+const ASSEMBLY_KEYS = ["available", "assemblyUndo", "assemblyRedo", "stepPieces", "sample"];
 
 function session() {
   try { return window.sessionStorage; } catch { return null; }

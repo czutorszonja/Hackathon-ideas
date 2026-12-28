@@ -33,8 +33,8 @@ const SHOTS = ["front", "three", "side", "back", "closeup"];
 const MATERIALS = ["finished", "matte"];
 // change_outfit's verbs: add, update and preset change the pieces themselves; the rest are wearing
 // changes, which all go through page.assemble (the one rule path the Pieces buttons use).
-const OUTFIT_VERBS = ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "save", "open", "try"];
-const WEARING_FIELDS = { attach: ["piece"], swap: ["piece", "with"], reverse: ["piece", "index"], remove: ["piece", "index"], undo: [], save: ["name"], open: ["name"] };
+const OUTFIT_VERBS = ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "redo", "save", "open", "try"];
+const WEARING_FIELDS = { attach: ["piece"], swap: ["piece", "with"], reverse: ["piece", "index"], remove: ["piece", "index"], undo: [], redo: [], save: ["name"], open: ["name"] };
 
 const num = (description, minimum, maximum) => (description ? { type: "number", minimum, maximum, description } : { type: "number", minimum, maximum });
 const KIND = { type: "string", enum: KINDS };
@@ -224,7 +224,7 @@ export class SiteActions {
   static changeOutfitAction(pg = APP_PAGE) {
     return {
       name: "change_outfit",
-      description: "Style only when the visitor asks; cut or colour: make_design. try {piece: marketplace id}; add {kind, options}; update {index, options}; preset; attach, reverse, remove {piece}; swap {piece, with}; undo; save, open {name}.",
+      description: "Style only when the visitor asks; cut or colour: make_design. try {piece: marketplace id}; add {kind, options}; update {index, options}; preset; attach, reverse, remove {piece}; swap {piece, with}; save, open {name}.",
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false, required: ["do"],
@@ -245,7 +245,7 @@ export class SiteActions {
 
   /**
    * change_outfit. add, update and preset change the pieces as before; attach, remove, swap, reverse,
-   * undo, save and open are wearing changes and call page.assemble, exactly as the Pieces buttons do
+   * undo, redo, save and open are wearing changes and call page.assemble, exactly as the Pieces buttons do
    * (remove and reverse also take the piece's index). Each verb takes only its own fields. A wearing
    * change returns page.assemble's result {ok, changed, message, kind: "styling", reason?, code?}, plus
    * the outfit and the assembly (pieces, Can attach) when it succeeded.
@@ -275,7 +275,7 @@ export class SiteActions {
         if (WEARING_FIELDS[what].includes("piece") && (piece != null || index != null)) input.piece = piece != null ? piece : index;
         if (what === "swap" && other != null) input.with = other;
         if ((what === "save" || what === "open") && name != null) input.name = name;
-        const r = what === "undo" && typeof page.undoRequest === "function" ? page.undoRequest() : page.assemble(input);
+        const r = what === "undo" && typeof page.undoRequest === "function" ? page.undoRequest() : what === "redo" && typeof page.redoRequest === "function" ? page.redoRequest() : page.assemble(input);
         if (!r || !r.ok) return r;
         const st = page.getState();
         return { ...r, outfit: st.outfit, assembly: st.assembly };

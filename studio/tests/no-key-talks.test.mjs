@@ -334,7 +334,7 @@ const FROM_EMPTY = {
   "a new design is drawn from words, on the figure, and changed in words": [
     ["design me a flared skirt in teal", /^Here is your flared skirt: .* in teal viscose challis\. Unzip the length and it is a mini\./, /^Flared skirt · base=viscose-challis\/teal \+ Flared skirt · extension=viscose-challis\/teal$/],
     ["design a white top and a long navy skirt", /white cotton poplin for the top and navy ponte roma jersey for the skirt/, /top=cotton-poplin\/white \+ .*skirt · extension=ponte-roma\/navy$/],
-    ["design me a dress for a party >> make it longer", /^I redrew your panelled skirt: .* to the ankle\./, /^.* top=\S+ \+ Panelled skirt|^Panelled skirt/],
+    ["design me a dress for a party >> make it longer", /^I redrew your flared skirt: .* to the ankle\./, /^.* top=\S+ \+ Flared skirt|^Flared skirt/],
     ["design me a dress for a party >> another one", /^Here is another dress: /, /skirt · extension=/],
     ["design me a dress for a party >> add bell sleeves", /Bell sleeves zipped on\./, /\+ Bell sleeves=/],
     ["design me a dress for a party >> undo", /^Undone: your last request/, /^$/],

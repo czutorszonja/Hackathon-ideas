@@ -34,6 +34,7 @@ import {
 } from "./config.js";
 
 const { MEASUREMENT_LABELS } = _internals;
+const LOADED = Date.now().toString(36);
 const FORM_KEYS = ["bust", "waist", "hip", "hipDepth", "height", "upperArm", "thigh", "backLength", "armLength"];
 const SCAN_FIGURES = ["height", "bust", "waist", "hip", "hipDepth", "upperArm", "thigh", "shoulder", "backLength", "armLength", "bodyRise"];
 const IN = 2.54;
@@ -139,7 +140,7 @@ export class PageView {
       if (!trace || typeof trace.addEventListener !== "function" || watched.has(trace)) return;
       watched.add(trace);
       trace.addEventListener("event", ({ detail: ev }) => {
-        if (ev && ev.kind === "run" && ev.phase !== "update") this.page.request = ev.phase === "start" ? ev.id : null;
+        if (ev && ev.kind === "run" && ev.phase !== "update") this.page.request = ev.phase === "start" ? `${ev.id}-${LOADED}` : null; // (the runtime counts its runs from the start on every load)
       });
     };
     window.addEventListener("szugar:ask-ready", follow);
@@ -671,9 +672,26 @@ export class PageView {
 
   // ----- outfit -----
   bindOutfit() {
-    $("#stage-undo").addEventListener("click", () => {
-      const r = this.page.assemble({ do: "undo" });
-      if (!r.ok) this.outfitMsg($("#outfit-msg"), r.reason, "bad");
+    // Undo and Redo: back and forward through every change, one thing asked for at a time, until there is nothing left
+    const step = (way) => {
+      const r = way === "undo" ? this.page.undoRequest() : this.page.redoRequest();
+      this.outfitMsg($("#outfit-msg"), r.ok ? r.message : r.reason, r.ok ? "ok" : "bad");
+      // (a button that has just gone grey gives the keyboard to the other one)
+      const b = $(`#stage-${way}`), other = $(`#stage-${way === "undo" ? "redo" : "undo"}`);
+      if (b.disabled && !other.disabled && [b, document.body].includes(document.activeElement) && this.steppedByButton) other.focus({ preventScroll: true });
+    };
+    for (const way of ["undo", "redo"]) $(`#stage-${way}`).addEventListener("click", () => { this.steppedByButton = true; step(way); this.steppedByButton = false; });
+    const emptied = new WeakMap(); // the fields whose words the visitor has just deleted: there Ctrl+Z brings the words back
+    document.addEventListener("input", (e) => { if (e.target && "value" in e.target) emptied.set(e.target, !e.target.value); }, true);
+    document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented || e.altKey || !(e.ctrlKey || e.metaKey) || document.documentElement.dataset.currentView !== "create") return;
+      const key = String(e.key).toLowerCase(), way = key === "z" ? (e.shiftKey ? "redo" : "undo") : key === "y" && !e.shiftKey ? "redo" : null;
+      // (while words are being typed, the browser's own undo is the one meant)
+      const field = e.target && e.target.closest && e.target.closest("input, textarea, select, [contenteditable]");
+      if (!way || (field && !(field.matches("textarea, input[type=text], input:not([type])") && !field.value && !emptied.get(field)))) return;
+      const { canUndo, canRedo } = this.page.getState().assembly;
+      if (!(way === "undo" ? canUndo : canRedo)) return;
+      e.preventDefault(); step(way);
     });
     // Cloth, for every piece or the one chosen under For (it follows the piece selected in Pieces):
     // the capsule's matte crepe colours as swatches (Ink, Pearl, Camel, Oxblood), and Other fabrics,
@@ -1546,7 +1564,11 @@ export class PageView {
     this.dressed = !o.empty;
     $("#look-how").hidden = !this.dressed;
     $("#to-patterns").hidden = o.empty;
-    $("#stage-undo").hidden = !st.assembly.canUndo;
+    // (both stay while either can be used, so the buttons never jump under the pointer)
+    const { canUndo, canRedo } = st.assembly;
+    $("#stage-steps").hidden = !canUndo && !canRedo;
+    $("#stage-undo").disabled = !canUndo;
+    $("#stage-redo").disabled = !canRedo;
     this.makes.render(this.dressed);
     const joins = $("#join-list");
     const kept = o.notShownIn3D.filter((i) => o.modules[i].notShownBecause === "kept");

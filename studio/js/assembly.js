@@ -24,11 +24,14 @@ import { REFUSE } from "./copy.js";
 
 export const SAVED_KEY = "szugar.saved.v1";
 export const MAX_SAVED = 12;
-export const MAX_UNDO = 30;
-export const VERBS = Object.freeze(["attach", "remove", "swap", "reverse", "undo", "save", "open"]);
+/** Undo goes back until there is nowhere to go: far more steps than a visit makes, a limit only for the memory they take. */
+export const MAX_UNDO = 100;
+export const VERBS = Object.freeze(["attach", "remove", "swap", "reverse", "undo", "redo", "save", "open"]);
+/** What a step in the history can be (copy.js undoWhat and redoWhat say each). */
+export const STEPS = Object.freeze(["attach", "remove", "swap", "reverse", "open", "colour", "decor", "design", "edit", "size"]);
 /** The fields each verb takes besides `do` (BUILD §1 #14). */
 export const VERB_FIELDS = Object.freeze({
-  attach: ["piece"], swap: ["piece", "with"], reverse: ["piece"], remove: ["piece"], save: ["name"], open: ["name"], undo: [],
+  attach: ["piece"], swap: ["piece", "with"], reverse: ["piece"], remove: ["piece"], save: ["name"], open: ["name"], undo: [], redo: [],
 });
 /**
  * The seven refusal codes (BUILD C6), in their check order. canAttach itself answers slot, place,

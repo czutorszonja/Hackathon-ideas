@@ -180,7 +180,7 @@ test("each verb takes only its own fields (with is read without shadowing the re
     [{do: "attach", kind: "sleeve"}, "kind", /"kind" does not go with do: attach/],
     [{do: "update", piece: "Mini"}, "piece", /"piece" does not go with do: update/],
     [{do: "try", piece: "vesper", name: "x"}, "name", /"name" does not go with do: try/],
-    [{do: "dance"}, "do", /do must be one of: add, update, preset, attach, remove, swap, reverse, undo, save, open, try/],
+    [{do: "dance"}, "do", /do must be one of: add, update, preset, attach, remove, swap, reverse, undo, redo, save, open, try/],
   ]) {
     const r = change.execute(args);
     assert.equal(r.ok, false, JSON.stringify(args));
@@ -205,7 +205,7 @@ test("the schemas are flat and strict: no oneOf, anyOf or null; set_preview has 
   };
   for (const name of ["change_outfit", "set_preview"]) walk(tools[name].inputSchema, name);
   const co = tools.change_outfit.inputSchema.properties;
-  assert.deepEqual(co.do.enum, ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "save", "open", "try"]);
+  assert.deepEqual(co.do.enum, ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "redo", "save", "open", "try"]);
   for (const k of ["piece", "with", "name"]) assert.deepEqual(co[k], {type: "string"});
   assert.ok(!("id" in co), "open takes name only");
   const sp = tools.set_preview.inputSchema.properties;
@@ -254,7 +254,7 @@ test("through the live agent path: attach long sleeves, lengthen, reverse, remov
   });
   const {model, result, prompt} = await runFront(steps, "Zip on the long sleeves and the midi, reverse the top, take the midi off, undo that, and save this as Weekend.");
   assert.match(result.text, /Weekend/);
-  assert.match(prompt, /Wearing changes \(attach, remove, swap, reverse, undo, save\): change_outfit, never a redesign\./);
+  assert.match(prompt, /Wearing changes \(attach, remove, swap, reverse, undo, redo, save\): change_outfit, never a redesign\./);
   const results = model.toolResults(calls.length).map((x) => x.result);
   assert.deepEqual(results.map((r) => r.message), [
     C.ASSEMBLY.attach("Long sleeves", {kind: "sleeve"}), C.ASSEMBLY.attach("Midi length", {kind: "skirt-length"}),
@@ -298,7 +298,7 @@ test("the demo's two assistant turns: swap the skirt for trousers (4 calls), the
     },
   ], "Swap the skirt for trousers.");
   assert.equal(run.model.calls.length, 5, "four tool calls and the reply");
-  assert.match(run.prompt, /Wearing changes \(attach, remove, swap, reverse, undo, save\): change_outfit, never a redesign\./);
+  assert.match(run.prompt, /Wearing changes \(attach, remove, swap, reverse, undo, redo, save\): change_outfit, never a redesign\./);
   assert.match(run.prompt, /New sleeves, length or legs: remove the old piece, then attach the new, so it shows\. Trousers = shorts \+ legs\./);
   assert.deepEqual(page.modules.map((m) => m.uid), ["n-tee", "n-sleeves", "n-shorts", "n-trouser"]);
   assert.equal(page.garmentLabel().label, "Long-sleeve jumpsuit");

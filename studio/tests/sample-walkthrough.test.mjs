@@ -83,7 +83,7 @@ test("the walkthrough data: every prepared call is change_outfit, get_studio_sta
     assert.deepEqual(verbs, ["remove", "attach"], id);
   }
   assert.doesNotMatch(JSON.stringify(src), RETIRED);
-  for (const k of ["notWorn", "noneToAttach", "which", "whichPiece", "whichToAttach", "alreadyOn", "swapped", "alsoOff", "othersKept", "undoDesign", "undoStyling", "sameColour", "sameColourOne"]) {
+  for (const k of ["notWorn", "noneToAttach", "which", "whichPiece", "whichToAttach", "alreadyOn", "swapped", "alsoOff", "othersKept", "undoStyling", "sameColour", "sameColourOne"]) {
     assert.equal(typeof src.words[k], "string", k);
   }
 });
@@ -324,9 +324,8 @@ test("Make it camel is a colour change: one make_design edit, the cut and signat
   for (const m of page.modules) assert.equal(m.faces.side1.colour, "caramel", m.uid);
 
   r = s.say("undo");
-  assert.equal(r.kind, "design");
-  assert.equal(calls.at(-1)[0], "make_design");
-  assert.equal(r.reply, P("Undone: the colour change. The cut is back as it was before, as a new version."));
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "undo" }], "one undo goes back over every kind of change");
+  assert.equal(page.lookId, look, "the version before is on again, not a copy of it");
   assert.deepEqual(page.modules.map((m) => m.faces.side1.colour), ["pearl", "black", "pearl"]);
   assert.deepEqual(cuts(page), before);
 
