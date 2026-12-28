@@ -66,6 +66,10 @@
   #fit-colour { inset: calc(var(--bar) + 8px) 8px 8px auto; width: calc(var(--side) - 16px); height: auto; max-height: calc(100dvh - var(--bar) - 16px); box-sizing: border-box; overflow: auto; margin: 0; padding: 8px 14px 12px; }
   #fit-colour-h { font-size: 1.35rem; }
 
+  /* the marketplace's search and its row of choices, each on one line, clear of the scrap in the corner */
+  #mk-search .mk-examples { gap: .1rem .8rem; padding-right: 40px; font-size: .84rem; }
+  #mk-search .mk-examples button { font-size: inherit; }
+  :is(#market) button#mk-ask { justify-content: center; }
   /* a piece in the marketplace: its picture stays beside the words, whole */
   .mk-dialog { max-height: calc(100dvh - 16px); }
   .mk-dialog .mk-body { grid-template-columns: 42% minmax(0, 1fr); background: linear-gradient(to right, #f6ecdc 42%, transparent 42%); }
