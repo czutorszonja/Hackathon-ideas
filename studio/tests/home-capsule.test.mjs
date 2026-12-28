@@ -61,7 +61,7 @@ test('the headline speaks for the whole site; the capsule keeps its own line and
   assert.ok(HOME.includes('<p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other designers’ pieces</a> or ask the studio to design something.</p>'));
   assert.ok(COLLECTION.includes(`<p class="ed-lede">${C.LOOK_LINE}</p>`), 'the §1.1 line on the collection page');
   assert.equal(C.LOOK_LINE, 'Everyday pieces that zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a second colour.');
-  assert.equal((HTML.match(/<h1\b/g) || []).length, 3, 'one H1 each on Home, Marketplace and How it works (Create names its view with an h2)');
+  assert.equal((HTML.match(/<h1\b/g) || []).length, 4, 'one H1 each on Home, Marketplace, Seamstresses and How it works (Create names its view with an h2)');
   assert.ok(HTML.includes(`<title>SZUGAR Studio · ${C.HEADLINE}</title>`), 'the browser title carries the headline');
   assert.equal(TITLES.home, `SZUGAR Studio · ${C.HEADLINE}`, 'the router names Home the same way');
   assert.ok(HTML.includes(`<meta name="description" content="${C.HEADLINE} Swap sleeves, skirt lengths and trouser legs on a 3D figure, `), 'the description leads with it too');

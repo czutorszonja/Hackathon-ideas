@@ -123,7 +123,7 @@ test("Ask the studio is one label everywhere: the header's button on every page,
     const page = await read(rel);
     assert.equal(page.split(label).length - 1, 1, `${rel}: one Ask button in the header, with the shared label`);
     assert.match(page, /css\/look\.css/, `${rel}: the shared look`);
-    for (const name of ["Create", "Marketplace", "How it works", "AI setup"]) assert.ok(page.includes(`>${name}</a>`), `${rel}: ${name} in the header`);
+    for (const name of ["Create", "Marketplace", "Seamstresses", "How it works", "AI setup"]) assert.ok(page.includes(`>${name}</a>`), `${rel}: ${name} in the header`);
   }
   // the long intro paragraph is gone, so the sheet no longer hides the panel's line
   assert.doesNotMatch(await read("studio/css/ask.css"), /:is\(\.panel-head p,/);

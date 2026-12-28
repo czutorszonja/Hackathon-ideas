@@ -1,0 +1,130 @@
+// The Seamstresses page in a browser (28 Dec 2026, founder's request): a town in, two people out; every profile opens as the
+// person's own page, not as a marketplace listing; a fitting is booked and cancelled; it fits every screen.
+// Run from the repository root: node --test studio/tests/seamstress-page.test.mjs
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { PROFILES } from "../js/seamstress-profiles.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const BASE = "http://127.0.0.1:8299/";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2" };
+let browser = null;
+try { browser = await createRequire(import.meta.url)("playwright").chromium.launch(); } catch { /* not installed */ }
+const skip = browser ? false : "Playwright's Chromium is not installed";
+test.after(async () => { if (browser) await browser.close(); });
+
+async function open(width, height, hash = "#seamstresses") {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 900, hasTouch: width < 900, reducedMotion: "reduce" }), asked = [], errors = [];
+  await context.route(/.*/, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin + "/" !== BASE) { asked.push(url.href); return route.abort(); }
+    const file = path.join(ROOT, decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html");
+    try { await route.fulfill({ body: await readFile(file), contentType: TYPES[path.extname(file)] || "application/octet-stream" }); } catch { errors.push(url.pathname); await route.fulfill({ status: 404, body: "" }); }
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + hash);
+  if (hash === "#seamstresses") await page.waitForSelector("#sm-grid article", { timeout: 20000 });
+  return { context, page, asked, errors };
+}
+const look = async (page, near, want = "") => { if (want) await page.selectOption("#sm-for", want); await page.fill("#sm-near", near); await page.locator("#sm-find [type=submit]").click(); await page.waitForSelector("#sm-found:not([hidden]) article"); };
+const leads = (page) => page.evaluate(() => [...document.querySelectorAll("#sm-found article")].map((a) => [a.querySelector(".sm-tag").textContent, a.querySelector(".sm-label").textContent]));
+
+test("a town in, the closest and the best match out, and nothing leaves the browser", { skip, timeout: 60000 }, async () => {
+  const { context, page, asked, errors } = await open(1440, 900);
+  await look(page, "LS6");
+  assert.deepEqual((await leads(page))[0], ["Closest to you", "Ruth Calder"]);
+  await look(page, "Leeds", "latex");
+  assert.deepEqual(await leads(page), [["Closest to you", "Ruth Calder"], ["Best match for the style", "Vex Marlowe"]]);
+  assert.match(await page.textContent("#sm-first"), /Doesn’t sew latex/);
+  assert.ok(await page.locator("#sm-map .tape").count(), "a tape measure runs to the closest");
+  await page.fill("#sm-near", "Zzqqxx");
+  await page.locator("#sm-find [type=submit]").click();
+  await page.waitForFunction(() => /don’t know/.test(document.getElementById("sm-said").textContent));
+  assert.deepEqual(asked, [], "the place is not sent anywhere");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a profile is the person's own page: their colours, lettering, room, story, SZUGAR work and other work", { skip, timeout: 60000 }, async () => {
+  const { context, page, errors } = await open(1440, 900);
+  await page.locator("#sm-all").click();
+  assert.equal(await page.locator("#sm-grid article").count(), 35);
+  const seen = new Set();
+  for (const [id, name] of [["ada", "Ada Moreau"], ["vex", "Vex Marlowe"], ["clem", "Clémence Aubry"], ["dele", "Dele Adeyemi"], ["dora", "Dóra"]]) {
+    await page.locator("#sm-grid article", { hasText: name }).locator(".sm-open").click();
+    const p = await page.evaluate(() => {
+      const d = document.getElementById("sm-profile"), css = getComputedStyle(d);
+      return { open: d.open, paper: css.backgroundColor, face: getComputedStyle(d.querySelector("#sm-name span")).fontFamily, cover: d.querySelector("#sm-cover img").getAttribute("src"), story: d.querySelector("#sm-story").textContent, heads: [...d.querySelectorAll("h3")].map((h) => h.textContent), sewn: d.querySelectorAll("#sm-work figure").length, other: d.querySelectorAll("#sm-other figure").length, sheets: d.querySelectorAll(".mk-image").length, facts: d.querySelector("#sm-facts").textContent };
+    });
+    assert.ok(p.open);
+    assert.equal(p.cover, PROFILES[id].cover);
+    assert.equal(p.story, PROFILES[id].story + PROFILES[id].now);
+    assert.ok(p.heads.includes("Sewn for SZUGAR") && p.heads.some((h) => /’s other work, outside SZUGAR$/.test(h)), p.heads.join());
+    assert.deepEqual([p.sewn, p.other, p.sheets], [3, 3, 0], `${name}: three and three, and no marketplace picture`);
+    assert.match(p.facts, /Sewing for\d+ years/);
+    seen.add(p.paper + p.face);
+    await page.locator("#sm-profile .mk-close").click();
+  }
+  assert.equal(seen.size, 5, "five people, five different pages");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a fitting is booked, changed and cancelled, and stays on this browser", { skip, timeout: 60000 }, async () => {
+  const { context, page, asked } = await open(1440, 900);
+  await look(page, "Leeds");
+  await page.locator("#sm-first .sm-go").click();
+  assert.match(await page.textContent("#sm-times legend"), /A fitting at Ruth’s, to measure you/);
+  await page.locator("#sm-times label").nth(1).click();
+  const when = await page.locator("#sm-times label").nth(1).textContent();
+  await page.locator("#sm-book button").click();
+  assert.equal(await page.textContent("#sm-msg"), `Booked: ${when} with Ruth Calder. This is a demo, so nobody was contacted.`);
+  assert.equal(await page.textContent("#sm-book button"), "Change the fitting");
+  await page.locator("#sm-profile .mk-close").click();
+  assert.match(await page.textContent("#sm-booked"), new RegExp(`Your fitting: ${when} with Ruth Calder`));
+  await page.reload();
+  await page.waitForSelector("#sm-booked:not([hidden])");
+  await page.locator("#sm-booked button").click();
+  assert.equal(await page.locator("#sm-booked").isHidden(), true);
+  assert.deepEqual(asked, []);
+  await context.close();
+});
+
+test("the page and a profile fit every screen", { skip, timeout: 90000 }, async () => {
+  for (const [w, h] of [[1440, 900], [1024, 768], [844, 390], [390, 844], [360, 640]]) {
+    const { context, page } = await open(w, h), at = `${w}x${h}`;
+    await look(page, "London", "bridal");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, `${at}: nothing off the side`);
+    await page.locator("#sm-first .sm-go").click();
+    const d = await page.evaluate(() => { const box = document.getElementById("sm-profile"), r = box.getBoundingClientRect(), x = box.querySelector(".mk-close").getBoundingClientRect(), n = box.querySelector("#sm-name").getBoundingClientRect(); return { over: box.scrollWidth - box.clientWidth, left: r.left, right: r.right, close: [x.top, x.right, x.width], name: [n.left, n.right] }; });
+    assert.ok(d.over <= 0 && d.left >= -1 && d.right <= w + 1, `${at}: the profile fits (${JSON.stringify(d)})`);
+    assert.ok(d.close[0] >= 0 && d.close[1] <= w && d.close[2] >= 40, `${at}: it can be closed (${d.close})`);
+    assert.ok(d.name[0] >= 0 && d.name[1] <= w, `${at}: the name label is inside (${d.name})`);
+    await page.evaluate(() => { document.getElementById("sm-profile").scrollTop = 600; });
+    assert.ok(await page.evaluate(() => { const x = document.querySelector("#sm-profile .mk-close").getBoundingClientRect(); return x.top >= -1 && x.bottom <= innerHeight; }), `${at}: and still after scrolling`);
+    await context.close();
+  }
+});
+
+test("someone can add their own profile, and take it away", { skip, timeout: 60000 }, async () => {
+  const { context, page, errors } = await open(1280, 800);
+  await page.locator("#sm-join").click();
+  await page.fill("#sm-form [name=name]", "Test Person");
+  await page.fill("#sm-form [name=town]", "York");
+  await page.fill("#sm-form [name=says]", "Linen, and nothing else.");
+  await page.locator("#sm-form [data-of=sews] label").first().click();
+  await page.locator("#sm-form [type=submit]").click();
+  await page.waitForFunction(() => !document.getElementById("sm-new").open);
+  const mine = page.locator("#seamstresses article", { hasText: "Test Person" });
+  await mine.locator(".sm-go, .sm-open").first().click();
+  assert.equal(await page.textContent("#sm-name"), "Test Person");
+  assert.equal(await page.locator("#sm-profile .sm-album:not([hidden])").count(), 0, "no pictures of somebody else's work");
+  await page.locator("#sm-profile .mk-close").click();
+  assert.deepEqual(errors, []);
+  await context.close();
+});

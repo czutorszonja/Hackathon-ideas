@@ -340,7 +340,7 @@ test("the menu has a Home link, the bar spans the window, and the story page is 
         doll: !!document.querySelector("#home .spread-story .story-doll, #home .spread-story .actual"), clip: photo.clipPath, storyImages: document.querySelectorAll("#home .spread-story img").length };
     });
     assert.deepEqual(m.links[0], ["Home", "#home", "page"], `${at}: Home is the first link and is marked on the home page`);
-    assert.deepEqual(m.links.map((l) => l[0]), ["Home", "Create", "Marketplace", "How it works", "AI setup"]);
+    assert.deepEqual(m.links.map((l) => l[0]), ["Home", "Create", "Marketplace", "Seamstresses", "How it works", "AI setup"]);
     assert.ok(m.inner.left <= 1 && m.inner.right >= width - 1, `${at}: the bar runs the width of the window (${m.inner.left} to ${m.inner.right})`);
     assert.ok(m.brand.left <= width * 0.04, `${at}: the logo sits at the left edge of the page (${m.brand.left})`);
     assert.ok(m.ask.right >= width * 0.94, `${at}: the menu reaches the right edge of the page (${m.ask.right})`);

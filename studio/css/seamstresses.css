@@ -84,7 +84,7 @@
 #sm-profile .sm-go { margin:0; }
 :is(#seamstresses,#sm-profile) .sm-go:focus-visible { outline:3px solid var(--sm-accent); outline-offset:3px; }
 .sm-rate { display:inline-flex; align-items:baseline; gap:.6em; color:var(--sm-soft); font-size:.95rem; }
-.sm-rate b { color:var(--sm-ink); font-size:1.06rem; }
+.sm-rate b { color:var(--sm-ink); font-size:1.06rem; white-space:nowrap; }
 .sm-rate b::before { content:"★ "; color:var(--sm-accent); }
 
 /* the two suggestions */
@@ -211,11 +211,11 @@
 }
 @media (max-width:760px) {
   #sm-find { padding:1rem .9rem .73rem; background-image:linear-gradient(#f4e8d6e6,#f4e8d6e6), url("../media/paper/cuttingtable.webp"); }
-  .sm-field { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .sm-field { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .sm-field > * { min-height:46px !important; }
   .sm-field :is(#sm-near,#sm-for) { grid-column:1 / -1; width:100%; }
   #sm-for { border-left:1px solid var(--line-strong) !important; }
-  #seamstresses .sm-field button { margin:0; padding-inline:.4rem; font-size:.9rem; justify-content:center; gap:.4em; white-space:nowrap; }
+  #seamstresses .sm-field button, #seamstresses button#sm-ask { margin:0; padding-inline:.4rem; font-size:.9rem; justify-content:center; gap:.4em; white-space:nowrap; }
   #sm-found, #sm-found[data-cards="1"], #sm-found.is-far { grid-template-columns:minmax(0,1fr); gap:1.8rem; }
   .sm-in > .sm-go { justify-self:stretch; }
   #sm-grid { grid-template-columns:minmax(0,1fr); gap:1.6rem; }
@@ -224,6 +224,9 @@
   #sm-cover .sm-cover { aspect-ratio:1200 / 640; }
   #sm-profile h2 { margin-top:-2.2rem; }
   #sm-jump { width:100%; }
+  /* the pictures are swiped, large enough to see the sewing */
+  .sm-pics { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:47%; overflow-x:auto; scroll-snap-type:x proximity; margin:-14px -1.2rem 0; padding:14px 1.2rem 10px; scroll-padding:0 1.2rem; }
+  .sm-pics figure { scroll-snap-align:start; }
   .sm-foot { flex-direction:column; align-items:start; }
   #sm-form { padding:2.2rem 1.1rem 1.4rem; }
 }

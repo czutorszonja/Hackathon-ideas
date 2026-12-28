@@ -110,7 +110,7 @@ test("Home on a phone held sideways: a screen for the story and the makers, the 
 
 test("the other pages and The Remnant Room fit a phone both ways", { skip, timeout: 120000 }, async () => {
   for (const size of [[844, 390], [568, 320], [390, 664], [360, 560]]) {
-    for (const [dir, where] of [["studio", "#marketplace"], ["studio", "#how"], ["studio", "ai.html"], ["fabric-shop", ""]]) {
+    for (const [dir, where] of [["studio", "#marketplace"], ["studio", "#seamstresses"], ["studio", "#how"], ["studio", "ai.html"], ["fabric-shop", ""]]) {
       const { context, page } = await open(dir, where, size);
       await page.waitForTimeout(250);
       assert.ok(await over(page) <= 0, `${size.join("x")} ${dir}/${where}: nothing off the side`);
