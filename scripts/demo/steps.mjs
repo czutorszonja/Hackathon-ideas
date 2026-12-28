@@ -1,16 +1,17 @@
 // The demo, step by step: what is done on the screen, and what it shows the judges. `seconds` is the
 // least time a step takes, so there is time to say its line. The lines themselves are the founder's own
 // and stay out of this public project: they are in a text file on their computer (words.mjs, --words).
-// `note` is the short caption on the picture; `shows` says why the step is in the film.
+// `note` is the short caption on the picture; `shows` says why the step is in the film; `moves` keeps the
+// site's own animation on, even with --still.
 // The story: my size and my wish, what goes with it, its pattern, its fabric from a second website, its leftovers.
 export const STEPS = [
   {
-    name: "Home", seconds: 16,
+    name: "Home", seconds: 16, moves: true,
     shows: "The idea: a few pieces, endless outfits. The film on the Home page swaps sleeves, legs and lengths.",
     async run(k) { await k.wait(16); },
   },
   {
-    name: "The makers", seconds: 6,
+    name: "The agents", seconds: 6, moves: true,
     shows: "Who works here: a stylist and a cutter on this site, and a shopkeeper on another one.",
     async run(k) { await k.scrollTo(".spread-makers"); await k.wait(3.6); },
   },
@@ -22,14 +23,14 @@ export const STEPS = [
   },
   {
     name: "What goes with it", seconds: 12, note: "Two agents, running in the browser",
-    shows: "The agent searches the makers' marketplace and zips the best matches on. The panel shows who is working.",
+    shows: "The agent searches the marketplace and zips the best matches on. The panel shows who is working.",
     async run(k) { await k.click(k.page.locator("#agents-open")); await k.ask("Find me the best matching pieces"); await k.rest(); return k.answered(); },
     check: /to go with your|goes with|matching/i,
   },
   {
     name: "The sewing pattern", seconds: 7, note: "The sewing pattern, drafted for this size",
     shows: "Something real to make it from: the pattern pieces, and the embroidery at real size.",
-    async run(k) { await k.click(k.page.locator("#to-patterns")); await k.rest(); await k.wait(1.8); await k.scrollTo("#artwork"); await k.wait(1.8); await k.click(k.page.locator("#make").locator("[data-panel-back]")); },
+    async run(k) { await k.click(k.page.locator("#to-patterns")); await k.rest(); await k.wait(1.8); await k.scrollIn("#make", "#artwork"); await k.wait(1.8); await k.click(k.page.locator("#make").locator("[data-panel-back]")); },
   },
   {
     name: "Another website", seconds: 11, note: "Another website, with its own agent",
@@ -55,12 +56,14 @@ export const STEPS = [
   },
   {
     name: "The marketplace", seconds: 19,
-    shows: "Who it is for: every design has its maker's name and a price, and any of them zips onto the rest.",
+    shows: "Who it is for: every design has its designer's name and a price.",
     async run(k) {
-      await k.click(k.page.locator('.site-nav a[href="#market"]').first()); await k.rest(); await k.wait(1); await k.glide(1300, 6);
-      // the picture nearest the middle of the window
-      const card = await k.page.evaluateHandle(() => [...document.querySelectorAll(".mk-card .mk-open")].map((b) => { const r = (b.closest(".mk-card").querySelector("img, canvas") || b).getBoundingClientRect(); return [b, Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2)]; }).sort((x, y) => x[1] - y[1])[0][0]);
-      await k.click(card.asElement()); await k.rest(); await k.wait(3);
+      await k.click(k.page.locator('.site-nav a[href="#market"]').first()); await k.rest(); await k.wait(0.5);
+      // one design with its designer and prices, then past the names of the others
+      const one = k.page.locator(".mk-card", { hasText: "Opera maxi" }).first();
+      await k.glide(await one.evaluate((c) => { const r = c.getBoundingClientRect(); return Math.max(0, r.top + r.height / 2 - innerHeight / 2); }), 1.8);
+      await k.click(one.locator(".mk-open").first()); await k.rest(); await k.wait(3.6); await k.page.keyboard.press("Escape"); await k.wait(0.4);
+      await k.glide(1650, 7);
     },
   },
   {

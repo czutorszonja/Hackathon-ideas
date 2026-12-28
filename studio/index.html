@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>SZUGAR Studio · A few pieces. Endless outfits.</title>
-  <meta name="description" content="A few pieces. Endless outfits. Swap sleeves, skirt lengths and trouser legs on a 3D figure, browse other makers’ designs, or ask the studio to design something. Print the patterns at home, in fit bands A–F or made to measure.">
+  <meta name="description" content="A few pieces. Endless outfits. Swap sleeves, skirt lengths and trouser legs on a 3D figure, browse pieces by other designers, or ask the studio to design something. Print the patterns at home, in fit bands A–F or made to measure.">
   <meta name="theme-color" content="#FAF0DE">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
@@ -171,7 +171,7 @@
         <div class="print">
           <p class="home-eyebrow">An open agentic website</p>
           <h1 id="hero-h" data-view-heading>A few pieces. Endless&nbsp;outfits.</h1>
-          <p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other makers’ pieces</a> or ask the studio to design something.</p>
+          <p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other designers’ pieces</a> or ask the studio to design something.</p>
           <div class="hero-actions">
             <a class="btn primary home-sample" href="?sample=capsule#create">Try the sample</a>
             <a class="btn ghost home-all" href="#agents">What the agents do</a>
@@ -194,12 +194,12 @@
       <section class="spread spread-makers" aria-labelledby="makers">
         <div class="room-view"><canvas width="240" height="134" id="room" role="img" aria-label="Pixel workshop with a stylist, a pattern cutter and a fabric shopkeeper at work"></canvas></div>
         <div class="makers-words">
-          <h2 id="makers">Meet the makers.</h2>
+          <h2 id="makers">Meet the agents.</h2>
           <p>Ask for an outfit and watch them at work in the workshop.</p>
           <button type="button" class="ticket" data-ux-ask aria-controls="assistant"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="bot" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M10 1h5v2h-1v3h6v2h2v3h2v6h-2v3h-2v2H4v-2H2v-3H0v-6h2V8h2V6h8V3h-2ZM5 9v10h14V9ZM8 12h2v3H8zm6 0h2v3h-2z"/><path d="M10 16h4v1h-4z"/></svg> Ask the studio <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></button>
         </div>
         <p class="shop-sign" aria-hidden="true">The Remnant Room</p>
-        <div class="makers-tags" role="group" aria-label="The makers">
+        <div class="makers-tags" role="group" aria-label="The agents">
           <button type="button" data-agent="stylist"><b>The stylist</b><span>Dresses the mannequin and picks the colours.</span></button>
           <button type="button" data-agent="cutter"><b>The cutter</b><span>Drafts the pattern, measures the fabric and adds up the price.</span></button>
           <button type="button" data-agent="shop"><b>The shopkeeper</b><span>Runs The Remnant Room, a separate website, and finds a use for offcuts.</span></button>
@@ -280,7 +280,7 @@
           </div>
           <div class="mk-filters">
             <select id="mk-style" aria-label="Style"></select>
-            <select id="mk-filter" aria-label="Maker or maker type"></select>
+            <select id="mk-filter" aria-label="Designer or designer type"></select>
           </div>
         </div>
         <div class="mk-meta">
@@ -303,7 +303,7 @@
         <div id="mk-grid"></div>
         <p id="mk-empty" hidden>Nothing matches all your filters yet. <button type="button">See all pieces</button></p>
         <div class="mk-foot">
-          <p>A growing group of makers, one fit standard: every piece here zips or snaps onto the others. The makers are fictional and nothing is really sold; in this demo they keep 80% of each pattern.</p>
+          <p>A growing group of designers, one fit standard: every piece here zips or snaps onto the others. The designers are fictional and nothing is really sold; in this demo they keep 80% of each pattern.</p>
           <a href="#make">Your outfit’s PDF patterns ↗</a>
         </div>
         <aside id="mk-sales" hidden></aside>
@@ -726,7 +726,7 @@
       </section>
       <section class="how-pieces wrap" id="basics" aria-labelledby="pieces-flat-h">
         <h2 id="pieces-flat-h">The basics</h2>
-        <p class="how-lede">Everyday pieces in matte wool crepe, each with a second colour on the other side. Pieces from other makers join on in the same places.</p>
+        <p class="how-lede">Everyday pieces in matte wool crepe, each with a second colour on the other side. Pieces from other designers join on in the same places.</p>
         <!-- capsule-pieces:start -->
     <ul class="flat">
       <li class="flat-piece" data-uid="n-tee"><img src="media/hero/stills/flat/n-tee-240.webp" srcset="media/hero/stills/flat/n-tee-240.webp 240w, media/hero/stills/flat/n-tee-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="158" loading="lazy" decoding="async" alt="Crew top, laid flat, Pearl face out"><p class="flat-name">Crew top</p><p class="flat-meta">Pearl / Ink</p><p class="flat-zip">Sleeves zip onto it</p></li>
@@ -865,7 +865,7 @@
       <p>Choose a pattern from your current look, including one you made with Ask. The buyer’s measurements determine their cut.</p>
       <label>Piece on your mannequin<select name="part" required></select></label>
       <div class="mk-pair">
-        <label>Your maker name<input name="maker" maxlength="38" required></label>
+        <label>Your name or brand<input name="maker" maxlength="38" required></label>
         <label>Design name<input name="title" maxlength="44" required></label>
       </div>
       <label>Describe the design<textarea rows="2" name="description" maxlength="210" required></textarea></label>

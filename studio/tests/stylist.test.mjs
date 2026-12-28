@@ -161,8 +161,8 @@ test("14, 16. fabric recommendations respect the design's character and say what
   assert.equal(cloth(silk.key).fabric, "silk-crepe-de-chine");
   assert.match(silk.note, /No exact peach/);
   // what a cloth does: the maker's own is their choice for the cut; a change says how the hang changes
-  assert.match(fabricWhy(curtain, curtain.fabric), /fluid viscose .*, the maker’s own choice for this cut\./);
-  assert.match(fabricWhy(curtain, "cotton-chambray/sky"), /^Light soft but stable cotton matte, suits this cut\. Made in sky cotton chambray rather than the maker’s blush viscose challis, it would hang differently: holds a clean line with soft folds, fine ripples, swings as you move\.$/);
+  assert.match(fabricWhy(curtain, curtain.fabric), /fluid viscose .*, the designer’s own choice for this cut\./);
+  assert.match(fabricWhy(curtain, "cotton-chambray/sky"), /^Light soft but stable cotton matte, suits this cut\. Made in sky cotton chambray rather than the designer’s blush viscose challis, it would hang differently: holds a clean line with soft folds, fine ripples, swings as you move\.$/);
   assert.match(fabricWhy(ledger, "silk-crepe-de-chine/ivory"), /hang|drape|structure|soft/i);
   assert.match(fabricWhy(orb, "wool-crepe/ink"), /hang|drape|matte|sheen|pile/i);
   // a lighter shade is still a garment cloth (never the technical ripstop for a skirt)

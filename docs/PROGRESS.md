@@ -43,14 +43,22 @@ minutes, and answer what this competition looks for, not only tell a fashion sto
 - **The words are private.** They are in a text file on the founder's computer; `scripts/demo/words.mjs`
   reads it (`--words <file>`), prints each line with its step, and says when a line is too long for its
   step. `steps.mjs` says only what each step does and what it shows.
-- **Ten steps, new journey:** Home, the makers, one wish (size, shape, velvet, embroidery), the best matches
+- **Ten steps, new journey:** Home, the agents, one wish (size, shape, velvet, embroidery), the best matches
   with the agents' panel open, the sewing pattern, the second website, the bag, the leftovers, the
   marketplace, the finished outfit. Short captions in the site's top bar name the agentic part of a step.
 - Long waits are now shortened, and marked on the picture, in takes without an AI key as well.
 - **Found while filming, fixed:** without a key, "a skirt in emerald velvet with gold embroidery" lost its
   velvet and came out in camel wool, and "covered in silver stars" lost its stars (`js/decor-words.js`).
-- **Two more, fixed:** the divider's arrow keys did nothing on a device set to less movement (`css/fitting.css`),
-  and marketplace pictures were redrawn while somebody scrolled with the scroll bar or keyboard (`js/market.js`).
+- **Three more, fixed:** less movement asked for during a visit did not stop the figure swaying (`js/view.js`);
+  the divider's arrow keys did nothing on a device set to less movement (`css/fitting.css`); marketplace
+  pictures were redrawn while somebody scrolled with the scroll bar or keyboard (`js/market.js`).
+- **What SZUGAR is** (founder, 28 Dec): a brand collective. Now: designers add their designs to the marketplace.
+  Later: designer and seamstress profiles, and the agent sends the pattern and the fabric to a registered
+  seamstress. Never say that each designer or seamstress has a website of their own; the fabric shop has.
+- **"Designers", not "makers"** (founder, 28 Dec: "makers sound weird, I'd say designers or partner designers,
+  partner brands"). Everywhere a visitor reads it: the pages, the marketplace filter (Partner designers,
+  Independent designers, In-house), the chat. The robots' page is **Meet the agents.** Field and class names in
+  the code keep `maker`, and both words are still understood in the chat.
 - The founder asked for the waste side to be said as well: made to order, and the leftovers become something in
   the same fabric. It is the leftovers step.
 

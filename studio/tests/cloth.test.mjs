@@ -237,7 +237,7 @@ test("a maker's own cloth suits the maker's own cut; a lining is not an outer cl
     for (const part of item.parts) {
       const s = suitability(own, constructionWord(part), own);
       assert.equal(s.fit, "suits", `${item.id} ${part.kind} in its own ${own}: ${s.why}`);
-      assert.match(s.why, /maker’s own choice/);
+      assert.match(s.why, /designer’s own choice/);
     }
   }
   assert.equal(suitability("cupro-lining", "fluid").fit, "fights");

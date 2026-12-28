@@ -32,7 +32,7 @@ export const entries = [
   ["rose", "Rose puff sleeves", "Mira Varga", 20, sleeve("puff","elbow"), "viscose-challis/blush",
     "Rounded volume and a gathered edge. Add a little theatre to an everyday crew neck.", "pink puff romantic blush regency historical victorian 1800s cosplay gathered vintage cottagecore"],
   ["leaf", "Leaf boat neck", "SZUGAR", 24, bodice("boat"), "cotton-poplin/sage",
-    "A wide boat neck in sage poplin. A simple base for a second maker’s sleeves.", "sage green modern cotton minimal boat neck blouse fitted everyday"]
+    "A wide boat neck in sage poplin. A simple base for another designer’s sleeves.", "sage green modern cotton minimal boat neck blouse fitted everyday"]
 ];
 
 const originalStyles = {

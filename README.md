@@ -23,7 +23,7 @@ Two open agentic websites, built for the
 [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). SZUGAR Studio measures
 you, finds your fit band or drafts made-to-measure patterns, and builds an outfit from reversible
 pieces whose sleeves, lengths and legs zip on: the Studio's own basics, 69 designs in a marketplace of
-31 makers, or something the assistant designs for you. The assistant works with a second
+31 designers, or something the assistant designs for you. The assistant works with a second
 agentic site, The Remnant Room, which supplies deadstock crepe cut to the Studio's patterns,
 through consent-gated calls and the shop's own basket window.
 
@@ -31,7 +31,7 @@ through consent-gated calls and the shop's own basket window.
 pieces, each two full layers in two colours. The pieces join because they follow the **SZUGAR
 Fit Standard** (`standard/szugar-fit-standard.js`): fit bands A–F (or made to measure), adjusters
 that take a piece in by up to 10 cm, and fixed join circumferences per band. The standard is
-public, so any maker can cut to it; the demo shows the Studio, a marketplace of fictional makers and
+public, so any designer can cut to it; the demo shows the Studio, a marketplace of fictional designers and
 one supplier.
 
 **The basics.** Every outfit can start from twelve reversible everyday pieces in matte wool crepe
@@ -52,7 +52,7 @@ the assistant ("make the bell sleeves in rust viscose").
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: Home, the makers' Marketplace, How it works with the twelve basics, and a collection of six looks and all 47 garments the basics make; try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both fabrics' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `studio/` | **SZUGAR Studio**: Home, the designers' Marketplace, How it works with the twelve basics, and a collection of six looks and all 47 garments the basics make; try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both fabrics' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
 | `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts, and the other fabrics a piece can be made in; reversible pairs | `remnant_room` | http://localhost:8081/ |
 
 The studio's assistant asks the supplier for deadstock fabric for both faces, only after the
@@ -170,7 +170,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   the outfit you wear and for each marketplace design. Say yes and it is made from your own fabric, shown cut, sewn and done, worn on the
   mannequin where it can be, and can be offered on The Remnant Room's offcut shelf.
 - **Home and collection.** The homepage is four full pages: "A few pieces. Endless outfits." with a paper
-  doll to dress, the story, the makers at work (which opens the marketplace) and **What the agents
+  doll to dress, the story, the agents at work (which opens the marketplace) and **What the agents
   do** (one real order from request to leftovers). How it works has its own page in the menu. The
   order's layout, metres and prices, and the marketplace's numbers, are written by
   `scripts/build-collection.mjs` from the site's own code.

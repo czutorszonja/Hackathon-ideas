@@ -58,7 +58,7 @@ test('the headline speaks for the whole site; the capsule keeps its own line and
   assert.doesNotMatch(words(HOME.replace(h1, ' ').replace(end, ' ')), /\b(12|twelve) (pieces|basics)\b|\b47\b/i, 'beyond its headline the home never sounds as if the capsule were all there is');
   // since 20 Dec 2026 the home's sub-line says what the agents do; the §1.1 line leads the collection page
   assert.match(HOME, /<p class="home-eyebrow">An open agentic website<\/p>/);
-  assert.ok(HOME.includes('<p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other makers’ pieces</a> or ask the studio to design something.</p>'));
+  assert.ok(HOME.includes('<p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other designers’ pieces</a> or ask the studio to design something.</p>'));
   assert.ok(COLLECTION.includes(`<p class="ed-lede">${C.LOOK_LINE}</p>`), 'the §1.1 line on the collection page');
   assert.equal(C.LOOK_LINE, 'Everyday pieces that zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a second colour.');
   assert.equal((HTML.match(/<h1\b/g) || []).length, 3, 'one H1 each on Home, Marketplace and How it works (Create names its view with an h2)');

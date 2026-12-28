@@ -8,7 +8,7 @@ only exception is the list under "Retired in this release" at the end.
 ## 1. SZUGAR web brand: the capsule
 
 **A few pieces. Endless outfits.** The basics are twelve reversible everyday pieces in matte wool
-crepe that zip and snap into 47 garments, and the marketplace's makers cut to the same fit. The
+crepe that zip and snap into 47 garments, and the marketplace's designers cut to the same fit. The
 brand in one breath: "Everyday pieces that zip and snap together. Take off a length, zip on a new
 shape. Every piece turns inside out to a second colour." (`LOOK_LINE` in `js/capsule.js`.)
 

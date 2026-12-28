@@ -810,6 +810,8 @@ export class PageView {
       const mat = e.target.closest("[data-material]");
       if (mat) { this.setMaterial(mat.dataset.material); return; }
     });
+    // less movement asked for in the middle of a visit: the figure stands still from then on (the button brings the movement back)
+    if (typeof matchMedia === "function") matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", (e) => { if (e.matches) this.page.setPreview({ motion: "still" }); });
     $("#sc-motion").addEventListener("click", () => {
       const still = this.page.preview.motion === "still";
       this.page.setPreview({ motion: still ? this.lastMotion || "sway" : "still" });

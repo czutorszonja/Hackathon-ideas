@@ -251,7 +251,7 @@ export function fabricWhy(item, key) {
   const fit = suitability(f, part), ownFit = suitability(cloth(item.fabric), part); // measured against the maker's choice
   const hand = character(key);
   const own = key === item.fabric;
-  const suits = own ? "the maker’s own choice for this cut" : fit >= ownFit - 1 ? "suits this cut" : "a different hang from the maker’s fabric";
+  const suits = own ? "the designer’s own choice for this cut" : fit >= ownFit - 1 ? "suits this cut" : "a different hang from the designer’s fabric";
   const change = own ? "" : hangNote(item.fabric, key, part.drape || null);
   return [hand ? `${hand[0].toUpperCase()}${hand.slice(1)}, ${suits}.` : "", change].filter(Boolean).join(" ");
 }
@@ -303,7 +303,7 @@ export function hangNote(from, to, designDrape = null) {
   if (!changed || !h.hand) return "";
   // the hand reads "<weight> and <class>: <how it falls>, …": the weight and class are said by
   // character() beside this note, so the note says how the hang changes
-  return `Made in ${lower(b.name)} rather than the maker’s ${lower(a.name)}, it would hang differently: ${h.hand.slice(h.hand.indexOf(": ") + 2)}.`;
+  return `Made in ${lower(b.name)} rather than the designer’s ${lower(a.name)}, it would hang differently: ${h.hand.slice(h.hand.indexOf(": ") + 2)}.`;
 }
 const lower = (s) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 /** A piece's name as the stylist says it: the design's, without " · base" or " · extension". */
@@ -514,7 +514,7 @@ export function restoreOriginal(page, uid) {
   const m = page.modules.find((x) => x.uid === uid);
   if (!m) return { ok: false, field: "piece", reason: "That piece is not on the figure." };
   const key = originalCloth(m);
-  if (!key) return { ok: false, field: "piece", reason: `${page.nameOf(m)} is the studio’s own sample, so it has no maker’s version. Marketplace designs do.` };
+  if (!key) return { ok: false, field: "piece", reason: `${page.nameOf(m)} is the studio’s own sample, so it has no designer’s version. Marketplace designs do.` };
   const item = itemOf(m.uid);
   const r = recolour(page, uid, key, null, "maker");
   if (!r.ok) return r;

@@ -22,7 +22,7 @@
  */
 import * as S from "./standard.js";
 
-export const NOT_SEWN = "Not sewn and tested: the maker’s toile does that.";
+export const NOT_SEWN = "Not sewn and tested: a toile (a test garment) does that.";
 
 export const CLAIM_WORDS = Object.freeze({
   measured: "pattern measured",
@@ -182,7 +182,7 @@ export function joinSideFacts(draft, join) {
     : a.setIn ? `, crown ${fmt(a.crownCm)} cm (${fmt(a.easeCm)} cm of ease, as designed for a set-in sleeve head${a.crownOffCm != null && Math.abs(a.crownOffCm) > contract.toleranceCm ? `; the crown measures ${fmt(Math.abs(a.crownOffCm))} cm ${a.crownOffCm > 0 ? "over" : "under"} that` : ""})`
       : `; its ${fmt(a.crownCm)} cm crown is sewn into that upper armhole and the underarm stays open`;
   const armholeWords = !armhole ? "" : draft.kind === "bodice"
-    ? ` On this top the sleeve head zips off at the armhole with the sleeve: ${armhole.setIn ? "" : "upper "}armhole ${fmt(armhole.armholeCm)} cm${crownWords(armhole)}. A fitting prototype: the maker checks the armhole, the ease and the fastening on a toile.`
+    ? ` On this top the sleeve head zips off at the armhole with the sleeve: ${armhole.setIn ? "" : "upper "}armhole ${fmt(armhole.armholeCm)} cm${crownWords(armhole)}. A fitting prototype: whoever sews it checks the armhole, the ease and the fastening on a toile.`
     : ` ${head ? "It is" : "It carries"} the top’s sleeve head: crown ${fmt(armhole.crownCm)} cm${armhole.armholeCm ? ` onto the ${fmt(armhole.armholeCm)} cm ${armhole.setIn ? `armhole (${fmt(armhole.easeCm)} cm of designed ease)` : "upper armhole, the underarm open"}` : ""}, zipped at the armhole.`;
   const gatherWords = gatheredIntoJoin && !simulated ? " Its top is gathered straight into the join, so there is no plain band below the zip." : "";
   return {

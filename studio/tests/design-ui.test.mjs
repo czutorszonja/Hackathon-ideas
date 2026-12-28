@@ -152,7 +152,7 @@ test("the home (23 Dec 2026): the hero loop, the label and H1, Try the sample an
   // the pages after it, in order
   const homeView = /<div class="view view-home" id="home"[\s\S]*?\n {4}<\/div>\n/.exec(html)[0];
   assert.deepEqual([...homeView.matchAll(/<section class="([^"]+)"/g)].map((m) => m[1]), ["paper-hero", "spread spread-story", "spread spread-makers", "spread spread-order"]);
-  assert.deepEqual([...homeView.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]), ["From paper tabs to press&nbsp;studs.", "Meet the makers.", "What the agents do"]);
+  assert.deepEqual([...homeView.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]), ["From paper tabs to press&nbsp;studs.", "Meet the agents.", "What the agents do"]);
   // What the agents do: one order from the request to the leftovers, then the facts and the public files
   const agents = /<section class="spread spread-order" id="agents"[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(agents, /<h2 id="agents-h">What the agents do<\/h2>/);

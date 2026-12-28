@@ -311,7 +311,7 @@ function filterOptions() {
   const names = node("optgroup");
   names.label="By name";
   names.append(...makers.map(m=>new Option(m,"name:"+m)));
-  picker.replaceChildren(new Option("All makers",""), ...types, names);
+  picker.replaceChildren(new Option("All designers",""), ...types, names);
   if ([...picker.options].some(o=>o.value===old)) picker.value=old;
   const style = $("mk-style");
   if (!style.options.length) style.replaceChildren(new Option("All styles",""),...styles.map(s=>new Option(s,s)));
@@ -420,7 +420,7 @@ function explain() {
   if (!f) { $("mk-why").textContent=""; return; }
   const own=key===selected.fabric;
   const mine=styled && styled.key===key && styled.by!=="maker";
-  const lead=own ? "As "+selected.maker+" made it: "+f.name+"." : mine ? f.name+": "+styled.why+"." : "Your choice: "+f.name+". The maker made it in "+(fabrics.find(x=>x.key===selected.fabric)?.name.toLowerCase() || "its own fabric")+".";
+  const lead=own ? "As "+selected.maker+" made it: "+f.name+"." : mine ? f.name+": "+styled.why+"." : "Your choice: "+f.name+". The designer made it in "+(fabrics.find(x=>x.key===selected.fabric)?.name.toLowerCase() || "its own fabric")+".";
   const honest=styled && styled.key===key && styled.note ? " "+styled.note : "";
   const stock=!own && f.stock<=0 ? " On request at The Remnant Room (none listed)." : "";
   $("mk-why").textContent=lead+honest+stock+" "+fabricWhy(selected,key);
@@ -493,7 +493,7 @@ function swatch() {
     swatch();
   });
   const made=madeOf(selected,f);
-  $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed"+short(f,made):"On request")+"." : "Use the maker’s original colours.";
+  $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed"+short(f,made):"On request")+"." : "Use the designer’s original colours.";
   $("mk-made").hidden=!made;
   if (made) $("mk-made").replaceChildren(node("b",null,"About £"+made.total+" made to order"),node("span",null,"or £"+selected.price+" for the pattern"));
   $("mk-sum").textContent=made ? "Made to order: £"+selected.price+" pattern, £"+Math.round(made.cloth)+" fabric ("+metresSaid(f,made)+"), £"+made.making+" making ("+made.hours+" h)." : "";
@@ -509,12 +509,12 @@ function requestSummary() {
   const made=fabrics.find(x=>x.key===selected.fabric);
   const box=$("mk-request");
   box.replaceChildren(node("h3",null,"Request summary · made to order"));
-  box.append(node("p",null,selected.name+" by "+selected.maker+(selected.set ? ", from "+selected.set.name : "")+". "+(own ? "The original version"+(made ? " in "+made.name.toLowerCase() : "")+"." : "Your version in "+f.name.toLowerCase()+(made ? "; the maker made it in "+made.name.toLowerCase() : "")+".")));
+  box.append(node("p",null,selected.name+" by "+selected.maker+(selected.set ? ", from "+selected.set.name : "")+". "+(own ? "The original version"+(made ? " in "+made.name.toLowerCase() : "")+"." : "Your version in "+f.name.toLowerCase()+(made ? "; the designer made it in "+made.name.toLowerCase() : "")+".")));
   const cost=madeOf(selected,f);
   if (f) box.append(node("p",null,"Fabric: "+f.name+", £"+f.price+"/m, "+f.width+" cm wide, "+(f.stock>0 ? f.stock+" m listed at The Remnant Room"+short(f,cost) : "on request at The Remnant Room, none listed")+". "+(cost ? "It takes about "+metresSaid(f,cost)+": "+money(cost.cloth*100)+"." : "The fitted pattern says how many metres.")));
   if (styled && f && styled.key===f.key && styled.note) box.append(node("p",null,styled.note));
   if (f && !own) box.append(node("p",null,fabricWhy(selected,f.key)));
-  box.append(node("p",null,"Pattern licence: £"+selected.price+", of which "+selected.maker+" receives "+money(Math.round(selected.price*100*royalty))+". The maker’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
+  box.append(node("p",null,"Pattern licence: £"+selected.price+", of which "+selected.maker+" receives "+money(Math.round(selected.price*100*royalty))+". The designer’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
   if (cost) box.append(node("p",null,"Making: about "+cost.hours+" hours at £"+HOURLY+" an hour, £"+cost.making+"."),node("p","mk-sum","Made to order: about £"+cost.total+"."));
   box.append(node("p","mk-demo","Demo: this is a summary to take to the studio, not an order. Nothing is bought and no payment is taken."));
   box.hidden=false;
@@ -613,7 +613,7 @@ $("mk-styled").addEventListener("click",()=>{
   $("mk-fabric").value=styled.key;
   picked=false;
   swatch();
-  if (styled.key===selected.fabric) $("mk-msg").textContent="The stylist keeps the maker’s fabric here: "+styled.why+".";
+  if (styled.key===selected.fabric) $("mk-msg").textContent="The stylist keeps the designer’s fabric here: "+styled.why+".";
 });
 $("mk-order").addEventListener("click",()=>{
   requestSummary();

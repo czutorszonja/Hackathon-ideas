@@ -99,8 +99,9 @@ With your own key you can ask for anything in your own words, and drop up to thr
 
 ## What's next
 
-- Real makers in the marketplace, each cutting to the same fit standard so their pieces zip together.
-- More partner sites, such as fabric mills, menders and local sewists.
+- A real brand collective: designers register and add their designs, all cut to the same fit standard so their pieces zip together.
+- Seamstresses register too. When someone orders a design, the agent sends the pattern and the fabric to one nearby, and everyone gets paid.
+- More partner sites with agents of their own, such as fabric shops and mills.
 - Real charity partners for the offcuts.
 
 SZUGAR Studio and The Remnant Room are demos: the shop is fictional, no payment is taken and nothing is posted.

@@ -327,3 +327,14 @@ test("the divider's arrow keys give the mannequin or the chat more room, with le
   await bar.press("ArrowLeft"); assert.ok(await at() < wide - 30, "and back");
   assert.deepEqual(errors, []); await context.close();
 });
+
+test("less movement asked for in the middle of a visit: the figure stands still, also after the next change", { skip, timeout: 90000 }, async () => {
+  const { context, page, errors } = await open();
+  await page.emulateMedia({ reducedMotion: "no-preference" }); await page.reload(); await chatReady(page);
+  const motion = () => page.evaluate(async () => (await import("./js/app.js")).App.page.preview.motion);
+  assert.notEqual(await motion(), "still", "it moves to begin with");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForFunction(async () => (await import("./js/app.js")).App.page.preview.motion === "still", null, { timeout: 8000 });
+  await say(page, "wear the crew top"); assert.equal(await motion(), "still");
+  assert.deepEqual(errors, []); await context.close();
+});

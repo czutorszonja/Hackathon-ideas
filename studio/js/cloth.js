@@ -221,7 +221,7 @@ export function suitability(fabricId, construction, madeIn = null) {
   const f = fabricRecord(fabricId);
   if (!f) return { fit: 'works', why: 'the capsule crepe suits every capsule cut' };
   const own = fabricRecord(madeIn);
-  if (own && own.id === f.id) return { fit: 'suits', why: `${f.name} is the maker’s own choice for this cut` };
+  if (own && own.id === f.id) return { fit: 'suits', why: `${f.name} is the designer’s own choice for this cut` };
   if (/lining/.test(f.id)) return { fit: 'fights', why: `${f.name} is a lining fabric: too thin and slippery for an outer face` };
   const d = classOf(f.drape); const heavy = f.weightGsm > 260; const light = f.weightGsm < 160;
   const c = construction;

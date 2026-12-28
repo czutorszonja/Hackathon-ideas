@@ -13,7 +13,7 @@ import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS, saidAs } from "./themes.js";
 export { pieces } from "./collective-data.js";
 
 export const styles = [...new Set(pieces.map(p=>p.style))].sort();
-export const makerGroups = { "Partner designer":"Partner labels", Independent:"Independent makers", "In-house":"In-house" };
+export const makerGroups = { "Partner designer":"Partner designers", Independent:"Independent designers", "In-house":"In-house" };
 export function inStyle(item, style) {
   if (!style || item.style === style) return true;
   return !item.style && terms(style).some(t=>terms(item.tags).includes(t));
@@ -324,7 +324,7 @@ export function suggestion(item, brief="", page=null) {
   if (!pick) return own;
   // the maker's own cloth when it is the colour asked for
   const made = cloth(item.fabric), asked = colours.find(col=>col.name===pick.colour);
-  if (made && asked && gap(lab(made.hex), lab(asked.hex)) < SAME) return {...own, by:"visitor", why:"the "+asked.name+" you asked for, as the maker made it"};
+  if (made && asked && gap(lab(made.hex), lab(asked.hex)) < SAME) return {...own, by:"visitor", why:"the "+asked.name+" you asked for, as the designer made it"};
   return pick;
 }
 const COLOUR_MOODS = [

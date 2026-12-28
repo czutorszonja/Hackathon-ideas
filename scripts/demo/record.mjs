@@ -5,7 +5,7 @@
 //   node scripts/demo/record.mjs --rehearse            play it, record nothing
 //   node scripts/demo/record.mjs --out demo.mp4        play it and record the screen
 //   node scripts/demo/record.mjs --out demo.mp4 --mic "Microphone (Realtek Audio)"
-//   (--still asks the site for less movement: for a computer that draws the 3D slowly)
+//   (--still asks the site for less movement once the Home film and the robots have played: for a computer that draws the 3D slowly)
 //   node scripts/demo/record.mjs --add-voice voice.m4a --to demo.mp4 --out final.mp4
 //
 // Every take opens a clean browser, so it does not know the AI key you saved in your own one. To
@@ -115,7 +115,7 @@ async function open(profile = null) {
   const own = value("browser");
   const tries = own ? [{ executablePath: own }] : [{ channel: "chrome" }, { channel: "msedge" }];
   if (process.env.HTTPS_PROXY && URL0.startsWith("https")) options.proxy = { server: process.env.HTTPS_PROXY };
-  const look = { viewport: flag("headless") ? { width: 1440, height: 810 } : null, ...(flag("still") ? { reducedMotion: "reduce" } : {}) };
+  const look = { viewport: flag("headless") ? { width: 1440, height: 810 } : null };
   // a new demo browser never offers to save a password: that would cover the picture
   if (profile && !existsSync(profile)) { mkdirSync(path.join(profile, "Default"), { recursive: true }); writeFileSync(path.join(profile, "Default", "Preferences"), JSON.stringify({ credentials_enable_service: false, profile: { password_manager_enabled: false } })); }
   let last;
@@ -251,6 +251,8 @@ async function main() {
     /** Scrolls the page down slowly and evenly. */
     glide: (pixels, seconds) => page.evaluate(([px, ms]) => new Promise((done) => { const from = scrollY, t0 = performance.now(); const go = (t) => { const f = Math.min(1, (t - t0) / ms); scrollTo({ top: from + px * f, behavior: "instant" }); if (f < 1) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); }), [pixels, seconds * 1000]),
     note: (text, last = false) => (flag("no-notes") && !last ? null : page.evaluate(NOTE, [text, last]).catch(() => {})),
+    /** Scrolls one panel to a place inside it, and leaves the page where it is. */
+    scrollIn: (box, selector) => page.evaluate(([b, s]) => { const p = document.querySelector(b), e = document.querySelector(s); if (p && e) p.scrollBy({ top: e.getBoundingClientRect().top - p.getBoundingClientRect().top - 12, behavior: "smooth" }); }, [box, selector]),
     async scrollTo(selector) { await page.evaluate((s) => { const e = document.querySelector(s); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, selector); },
   };
 
@@ -258,6 +260,7 @@ async function main() {
   try {
     for (const [i, step] of STEPS.entries()) {
       const from = now(), before = savedBy(waits), line = lines[i]; console.log(`${clock(from - before)}  ${step.name}\n      ${line || (words ? "(quiet)" : step.shows)}`);
+      if (flag("still")) await page.emulateMedia({ reducedMotion: step.moves ? "no-preference" : "reduce" });
       await kit.note(step.end ? value("end-note", "") : step.note || "", Boolean(step.end));
       const said = await step.run(kit), fits = !step.check || step.check.test(String(said));
       if (!fits && !MY_AI) throw new Error(`"${step.name}" did not give the answer it should: ${String(said).slice(0, 200)}`);

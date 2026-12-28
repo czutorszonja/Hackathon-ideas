@@ -43,7 +43,7 @@ The original film, its frame selections and previously saved outfits keep their 
 **Marketplace** (`#market`) brings the original design collective into the Studio.
 There are 69 sample designs across 12 styles. The original nine and the ten in-house additions are in `js/collective-data.js`.
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
-sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
+sixteen fictional independent designers. Each has a Studio cut and a suggested supplier swatch.
 Every design has two photographs in `media/collective/`: on the mannequin, with what zips off coming off (`js/apart.js`;
 what is not for sale is dimmed, in the same colour, under a cutting-paper grid and inside a dashed line),
 and each piece on a hanger of its own (`js/hanger.js`), with the maker's finish (`js/decor.js`). A two-piece design is
@@ -53,7 +53,7 @@ every UK size, 4 to 26 (`media/collective/uk<size>/`, made by `scripts/collectiv
 same size as the figure in Create, so a size said in the chat is chosen here too (`js/shown-size.js`). An opened
 design is drawn on the visitor's own shape when they have given one.
 
-Try a mix of two makers. Filter **Sleeves → Folk & western → Independent makers**, open
+Try a mix of two designers. Filter **Sleeves → Folk & western → Independent designers**, open
 **Ask the studio** and send the suggested brief. Say “Try the first one” to fit Flóra Beke’s
 Poppy field sleeves. Ask “Find me a red motorsport top” and choose Gridline’s Apex racing top.
 The sleeves stay attached when you swap the top.
@@ -82,9 +82,9 @@ The diagrams and mannequin show the fitting. The catalogue photos keep the origi
 4. Open **Pattern PDF** or **Create → Make this look**. Select a piece or the outfit and A4 or
    US Letter, then **Download PDF**. Print at actual size. Check the 5 cm square before taping
    with the 1 cm overlap. The vector export uses the same geometry as **Print at home**.
-5. To show the maker side, choose **Marketplace → List a piece**. Use a piece you designed,
+5. To show the designer side, choose **Marketplace → List a piece**. Use a piece you designed,
    add your own image, tags, price and description, then publish. A demo licence records 80%
-   for the maker and 20% for Studio. Fabric is separate. This is a local simulation with no
+   for the designer and 20% for Studio. Fabric is separate. This is a local simulation with no
    payment or access control. Listings and licence receipts are kept in the current browser
    and origin (`szugar.collective.v1` and `szugar.licences.v1`). A listing stores a cut and
    fabric, excluding the maker’s measurement profile, scans, reference photos and chat.
@@ -118,7 +118,7 @@ The views (one document, hash views):
 1. **Home** (`#home`): "An open agentic website", "A few pieces. Endless outfits.", a loop of nine
    stills from Tee + mini to the Oxblood waistcoat, **Try the sample** (`?sample=capsule#create`;
    `?sample=1` and `?sample=hero` are aliases), then full pages (`css/home-pages.css`; on a desktop
-   window `js/page-by-page.js` settles on one at a time): the story, the makers' workshop, **What the
+   window `js/page-by-page.js` settles on one at a time): the story, the agents' workshop, **What the
    agents do** (`#agents`: one real order, with an **Ask the assistant** button and links to the
    agent manifest and network JSON), and How it works. The
    order's figures come from the site's own code (`scripts/home-blocks.mjs`). The twelve

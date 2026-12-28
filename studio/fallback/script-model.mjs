@@ -533,7 +533,7 @@ function* front(steps, talk, text, buttons = false) {
     const now = m.swatch && cloth(m.swatch);
     if (!now || !m.original || now.name === m.original) return m.cloth;
     // a cloth the visitor ruled out is not brought up again, even as the maker's
-    const made = m.originalKey && !ruledOut(m.originalKey, ban) ? `; the maker made it in ${lower(m.original)}` : "";
+    const made = m.originalKey && !ruledOut(m.originalKey, ban) ? `; the designer made it in ${lower(m.original)}` : "";
     return `${m.cloth}${m.by === "visitor" ? ", in your colours" : ", styled to your look"}${made}`;
   };
   const search = function* (s) {
@@ -807,13 +807,13 @@ function* front(steps, talk, text, buttons = false) {
         if (!r.ok) return r.said;
         lines.push(r.said);
       }
-      return `${lines.join(" ")} Say “show the original colours” for the makers’ own.`;
+      return `${lines.join(" ")} Say “show the original colours” for the designers’ own.`;
     },
     /** "Show the original designer version": the maker's own cloth back on the marketplace pieces (or one kind of them). */
     * original(s) {
       yield* read();
       const mine = (s.kind ? targets(modules(), s.kind, text) : modules()).filter((m) => /^mk-/.test(m.uid || ""));
-      if (!mine.length) return "Nothing from the marketplace is on the figure, and the studio’s own sample has no maker’s version. Try a design first.";
+      if (!mine.length) return "Nothing from the marketplace is on the figure, and the studio’s own sample has no designer’s version. Try a design first.";
       const lines = [], designs = new Set();
       for (const m of mine) {
         const r = take(yield ["website_restyle", { index: m.index, original: true }]);
@@ -896,7 +896,7 @@ function* front(steps, talk, text, buttons = false) {
       yield* read();
       const own = modules().filter((m) => !/^mk-/.test(m.uid || ""));
       if (!modules().length) return "The mannequin has nothing on yet, so there is nothing to sew on. Say “design me an evening dress”, then ask for the embroidery.";
-      if (!own.length) return "These are their makers’ finished designs, so their decoration stays as the makers made it. Say “design me a dress” for one I can embroider.";
+      if (!own.length) return "These are finished pieces by their designers, so their decoration stays as they made it. Say “design me a dress” for one I can embroider.";
       const kinds = s.kind && DECOR_OF_KIND[s.kind], on = own.filter((m) => !kinds || kinds.includes(m.kind));
       if (!on.length) return `The figure has no ${{ sleeve: "sleeves", skirt: "skirt", legs: "trousers", bodice: "top" }[s.kind]} I can sew on. It is wearing ${list([...new Set(own.map((m) => lower(shortName(m))))])}.`;
       const has = (m) => m.decor || [], worked = on.filter((m) => has(m).length);
@@ -944,7 +944,7 @@ function* front(steps, talk, text, buttons = false) {
       const where = kinds ? ` on the ${{ sleeve: "sleeves", skirt: "skirt", legs: "trousers", bodice: "top" }[s.kind]}` : "";
       const name = s.works[0] === "any" ? "decoration" : s.works[0];
       const what = list(fits.map((d) => decorWords({ size: "medium", ...d })).map((w) => (/^\S+(?: \S+)? print,/.test(w) ? `${/^[aeio]/.test(w) ? "an" : "a"} ${w}` : w)));
-      return `${s.wish ? `Without an AI key I can’t draw ${/s$/.test(s.wish) ? s.wish : `a ${s.wish}`}, so I used one of my own motifs. With your own AI connected, the designer draws it for you. ` : ""}I added ${what}${where}. ${worked.length ? "" : fits.some((d) => SURFACE_WORKS.includes(d.work)) ? "For someone to stitch or print it, open “Sewing patterns”: the artwork is there at real size. " : "It shows on the mannequin, not in the sewing pattern. "}${fits.length && !kinds && own.length < modules().length ? `${list(modules().filter((m) => /^mk-/.test(m.uid || "")).map((m) => shortName(m)).filter((n, i, all) => all.indexOf(n) === i))} ${modules().length - own.length > 1 ? "keep their makers’" : "keeps its maker’s"} own work. ` : ""}Say “make the ${name} ${fits[0].colour === "silver" ? "gold" : "silver"}”, “${fits.some((d) => d.work === "pearls") ? "add gold embroidery all over" : "add pearls on the neckline"}” or “take the ${name} off”.`;
+      return `${s.wish ? `Without an AI key I can’t draw ${/s$/.test(s.wish) ? s.wish : `a ${s.wish}`}, so I used one of my own motifs. With your own AI connected, the designer draws it for you. ` : ""}I added ${what}${where}. ${worked.length ? "" : fits.some((d) => SURFACE_WORKS.includes(d.work)) ? "For someone to stitch or print it, open “Sewing patterns”: the artwork is there at real size. " : "It shows on the mannequin, not in the sewing pattern. "}${fits.length && !kinds && own.length < modules().length ? `${list(modules().filter((m) => /^mk-/.test(m.uid || "")).map((m) => shortName(m)).filter((n, i, all) => all.indexOf(n) === i))} ${modules().length - own.length > 1 ? "keep their designers’" : "keeps its designer’s"} own work. ` : ""}Say “make the ${name} ${fits[0].colour === "silver" ? "gold" : "silver"}”, “${fits.some((d) => d.work === "pearls") ? "add gold embroidery all over" : "add pearls on the neckline"}” or “take the ${name} off”.`;
     },
     /** Back or forward several steps at once ("undo the last three changes"), as far as there are any. */
     * steps(way, times) {
@@ -970,7 +970,7 @@ function* front(steps, talk, text, buttons = false) {
         const thing = { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind];
         return yield* search(matchBrief(`${thing} by ${by}`, pieces).ranked.length ? { query: `${thing} by ${by}`, page: 1, lead: `${thing[0].toUpperCase()}${thing.slice(1)} by ${by}.` } : { query: `by ${by}`, page: 1, lead: `${by} has no ${thing} here. These are their designs.` });
       }
-      return by ? yield* search({ query: `by ${by}`, page: 1, lead: `More by ${by}.` }) : "Whose? Try a design on first, or name a maker, such as “show me designs by Orlaine”.";
+      return by ? yield* search({ query: `by ${by}`, page: 1, lead: `More by ${by}.` }) : "Whose? Try a design on first, or name a designer, such as “show me designs by Orlaine”.";
     },
     /** "Too expensive": others of the same kind for less than the design just tried on. */
     * cheaper(s) {
@@ -1250,11 +1250,11 @@ function* front(steps, talk, text, buttons = false) {
       return `${p.name} by ${p.maker}, £${p.price} for the pattern, about £${madeToOrder(p, cloth(p.fabric)).total} made to order (demo). ${p.description}${length} Say “try the ${p.name}” to see it on the figure.`;
     },
     * who(s) {
-      if (s.design) { const p = pieces.find((x) => x.id === s.design); return `${p.name} is by ${p.maker}, a fictional maker in this demo.`; }
+      if (s.design) { const p = pieces.find((x) => x.id === s.design); return `${p.name} is by ${p.maker}, a fictional designer in this demo.`; }
       yield* read();
       const lines = modules().map((m) => { const p = pieces.find((x) => (m.uid || "").startsWith(`mk-${x.id}-`)); return p ? `${p.name} is by ${p.maker}` : null; }).filter(Boolean);
       const rest = modules().filter((m) => !(m.uid || "").startsWith("mk-")).length;
-      return lines.length ? `${list([...new Set(lines)])}.${rest ? " The rest is SZUGAR’s own set." : ""} The makers are fictional, for this demo.` : "Everything on the figure is SZUGAR’s own set. Say “show me designs by Orlaine” to try another maker.";
+      return lines.length ? `${list([...new Set(lines)])}.${rest ? " The rest is SZUGAR’s own set." : ""} The designers are fictional, for this demo.` : "Everything on the figure is SZUGAR’s own set. Say “show me designs by Orlaine” to try another designer.";
     },
     * listed(s) {
       const r = yield ["website_get_studio_state", { browse: `${talk.browse}${talk.page > 1 ? ` (page ${talk.page})` : ""}`.slice(0, 500) }];
@@ -1263,15 +1263,15 @@ function* front(steps, talk, text, buttons = false) {
       if (!some.length) return "I can’t see that list any more. Say “show me gothic pieces” for a new one.";
       const row = (m) => `${m.name} by ${m.maker}, £${m.patternGBP} for the pattern${m.madeGBP ? `, about £${m.madeGBP} made` : ""} (demo), shown in ${lower(m.cloth.replace(/ \(.*$/, ""))}`;
       const own = some.length === 1 && pieces.find((p) => p.id === m0(some[0].id));
-      return some.length === 1 ? `${row(some[0])}. ${own ? `${own.description} ` : ""}Say “try the ${some[0].name}”.` : `${some.map((m, i) => `${i + 1}. ${row(m)}`).join("\n")}\n\nThe makers are fictional, for this demo.`;
+      return some.length === 1 ? `${row(some[0])}. ${own ? `${own.description} ` : ""}Say “try the ${some[0].name}”.` : `${some.map((m, i) => `${i + 1}. ${row(m)}`).join("\n")}\n\nThe designers are fictional, for this demo.`;
     },
     * maker(s) {
       const own = pieces.filter((p) => p.maker === s.name);
-      return yield* search({ query: `designs by ${s.name}`, page: 1, lead: s.name === "SZUGAR" ? "SZUGAR is this studio." : `${s.name} is a fictional ${own[0].group === "Independent" ? "independent maker" : "partner label"} in this demo, with ${own.length} design${own.length > 1 ? "s" : ""}.` });
+      return yield* search({ query: `designs by ${s.name}`, page: 1, lead: s.name === "SZUGAR" ? "SZUGAR is this studio." : `${s.name} is a fictional ${own[0].group === "Independent" ? "independent designer" : "partner designer"} in this demo, with ${own.length} design${own.length > 1 ? "s" : ""}.` });
     },
     * makers() {
       const by = (g) => [...new Set(pieces.filter((p) => p.group === g).map((p) => p.maker))];
-      return `The marketplace has ${new Set(pieces.map((p) => p.maker)).size} makers, all fictional for this demo.\n\n- Partner labels: ${list(by("Partner designer"))}\n- Independent makers: ${list(by("Independent"))}\n\nSay “show me designs by ${by("Partner designer")[2]}”.`;
+      return `The marketplace has ${new Set(pieces.map((p) => p.maker)).size} designers, all fictional for this demo.\n\n- Partner designers: ${list(by("Partner designer"))}\n- Independent designers: ${list(by("Independent"))}\n\nSay “show me designs by ${by("Partner designer")[2]}”.`;
     },
     * price(s) {
       let id = s.design;
@@ -1424,7 +1424,7 @@ function* front(steps, talk, text, buttons = false) {
       if (!w.buttons) return "Do you want to create your own, or see what is available in the marketplace? Say “create my own” or “the marketplace”.";
       yield* choices("which", "Pick one", [
         { title: "Create my own", value: "which:create", subtitle: "I design it in the studio while you watch" },
-        { title: "See the marketplace", value: "which:marketplace", subtitle: "Pieces by other makers, ready to try on" },
+        { title: "See the marketplace", value: "which:marketplace", subtitle: "Pieces by other designers, ready to try on" },
       ]);
       return "Do you want to create your own, or see what is available in the marketplace?";
     },
@@ -1611,7 +1611,7 @@ function* front(steps, talk, text, buttons = false) {
       const winter = d.warm && heavy.length ? `For the cold: ${list(heavy)}${arms ? ", with long sleeves" : ""}.` : "";
       const off = [arms ? "the sleeves" : "", long ? "the skirt’s length" : "", legs ? "the legs" : ""].filter(Boolean);
       const summer = d.summer && off.length ? `For summer, unzip ${list(off)}: ${whole ? `a sleeveless top and ${legs ? "shorts" : "a mini"} are left` : legs ? "the shorts are left" : long ? "the mini is left" : "the top is left"}. Say “take the ${long ? "length" : legs ? "legs" : "sleeves"} off” to see it.` : "";
-      const more = s.wish && d.mood ? `For other makers’ designs, say “show me ${{ hippie: "hippie", dark: "gothic", evening: "party", work: "office", light: "romantic", minimal: "minimal", casual: "casual" }[d.mood]} pieces”.` : "";
+      const more = s.wish && d.mood ? `For other designers’ pieces, say “show me ${{ hippie: "hippie", dark: "gothic", evening: "party", work: "office", light: "romantic", minimal: "minimal", casual: "casual" }[d.mood]} pieces”.` : "";
       yield* read(true);
       const lo = makesNamed(((w.state.fabric || {}).leftovers || {}).canMake).map((m) => `a ${lower(m.short)}`), left = lo.length ? `What is left of its fabric makes ${list(lo)}: ask “what can I make from the leftovers?”.` : "";
       const told = [`Here ${them ? "are" : "is"} ${s.turn ? "another" : "your"} ${own}`.replace(/another ((?!top).*(?:sleeves|trousers|shorts))$/, "another pair of $1").replace(/^Here are another/, "Here is another") + `: ${list(lines)}, in ${colours}.`,
@@ -1647,7 +1647,7 @@ function* front(steps, talk, text, buttons = false) {
     if (way < 0 && !now) return { skirt: "The mini is the shortest skirt here.", legs: "These are already shorts.", sleeve: "The arms are already bare." }[kind];
     if (way > 0 && (to < 0 || to >= ladder.length)) {
       if (kind === "skirt") return yield* search({ query: "maxi skirt panels", page: 1, lead: "Midi is the longest in your set. These go to the ankle." });
-      return kind === "legs" ? "These are full length already. Say “show me maxi trousers” for ones that reach the floor." : "These are the longest sleeves in your set. Say “show me long sleeves” for other makers’.";
+      return kind === "legs" ? "These are full length already. Say “show me maxi trousers” for ones that reach the floor." : "These are the longest sleeves in your set. Say “show me long sleeves” for other designers’.";
     }
     let out;
     if (to < 0) out = said(yield* change({ do: "remove", piece: now.uid }));

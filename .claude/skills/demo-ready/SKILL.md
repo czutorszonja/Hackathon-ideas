@@ -108,6 +108,9 @@ When the video is done, tell them they can delete `szugar-demo-browser`; do not 
    Offer to change a line or give a step more time (`seconds`), up to 118 seconds in all.
 
 With their own AI, choose steps with room for a longer answer, and try a wish in their own words.
+If the player says many steps ran slower than planned, the computer draws the 3D slowly: add `--still`
+to every command. The Home film and the robots still move, and everything after them changes at once.
+
 If the site's buttons or answers have changed and a step stops, fix `steps.mjs` to match what the
 site really does. Never fake an answer or edit the page.
 
