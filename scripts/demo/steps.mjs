@@ -10,7 +10,7 @@ export const STEPS = [
     async run(k) { await k.wait(16); },
   },
   {
-    name: "The makers", seconds: 5,
+    name: "The makers", seconds: 6,
     shows: "Who works here: a stylist and a cutter on this site, and a shopkeeper on another one.",
     async run(k) { await k.scrollTo(".spread-makers"); await k.wait(3.6); },
   },

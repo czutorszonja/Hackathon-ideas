@@ -86,14 +86,14 @@ own words, which are kept on their computer and not in this public project.
 |---|---|---|
 | 0:00 | The Home film | The idea: a few pieces, endless outfits |
 | 0:16 | **Meet the makers**: the stylist, the cutter, the shopkeeper on another website | Which agents work here |
-| 0:21 | "I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery" | The agent works on the page: the mannequin becomes your body, and a new garment appears |
-| 0:35 | "Find me the best matching pieces", with **See your agents at work** open | Two agents running in the browser; they search the marketplace and dress the mannequin |
-| 0:47 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
-| 0:54 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
-| 1:05 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
-| 1:15 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
-| 1:29 | The marketplace, and one design with its maker and prices | Who it is for: small makers |
-| 1:48 | The finished outfit | The last line, held still |
+| 0:22 | "I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery" | The agent works on the page: the mannequin becomes your body, and a new garment appears |
+| 0:36 | "Find me the best matching pieces", with **See your agents at work** open | Two agents running in the browser; they search the marketplace and dress the mannequin |
+| 0:48 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
+| 0:55 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
+| 1:06 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
+| 1:16 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
+| 1:30 | The marketplace, and one design with its maker and prices | Who it is for: small makers |
+| 1:49 | The finished outfit | The last line, held still |
 
 - **One sentence each, no clicking:** every chat is saved with its design, so you can come back and carry on; it also
   works with no AI key.
