@@ -51,7 +51,8 @@ minutes, and answer what this competition looks for, not only tell a fashion sto
   velvet and came out in camel wool, and "covered in silver stars" lost its stars (`js/decor-words.js`).
 - **Three more, fixed:** less movement asked for during a visit did not stop the figure swaying (`js/view.js`);
   the divider's arrow keys did nothing on a device set to less movement (`css/fitting.css`); marketplace
-  pictures were redrawn while somebody scrolled with the scroll bar or keyboard (`js/market.js`).
+  pictures were redrawn while somebody scrolled with the scroll bar or keyboard, and also after they had been
+  scrolled past; now only those in the window are (`js/market.js`).
 - **What SZUGAR is** (founder, 28 Dec): a brand collective. Now: designers add their designs to the marketplace.
   Later: designer and seamstress profiles, and the agent sends the pattern and the fabric to a registered
   seamstress. Never say that each designer or seamstress has a website of their own; the fabric shop has.

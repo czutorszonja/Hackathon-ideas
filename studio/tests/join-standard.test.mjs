@@ -268,7 +268,7 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   assert.match(state.pageFacts.joinInterface, /both zip halves are the band's join circumference/);
   assert.match(state.pageFacts.joinInterface, /1\.5 cm seam allowance/);
   assert.match(state.pageFacts.joinInterface, /a lip over the zip is cut on a mini or shorts made with a lap hem \(4 cm, as the studio's own are; the tops cut none\)/);
-  assert.match(state.pageFacts.joinInterface, /a recommendation to makers/);
+  assert.match(state.pageFacts.joinInterface, /a recommendation to designers/);
   assert.doesNotMatch(state.pageFacts.joinInterface, /quarter points|The base laps the zip with a lip/);
   assert.match(state.pageFacts.joinClaims, /'pattern measured'.*'pattern drafted'.*'3D concept'/);
   assert.match(state.pageFacts.joinClaims, /No claim says a join has been sewn and worn/);
@@ -421,7 +421,7 @@ test('a pair says whether the seams meet, and a pair whose seams are apart has n
   assert.equal(off.seamGapCm, 2);
   assert.equal(off.claim, 'drafted');
   assert.match(off.statement, /The zip closes, but the seams do not meet: from the left side seam to the right side seam is 58 cm on the base and 60 cm on the piece, so that seam would sit 2 cm off\./);
-  assert.match(off.statement, new RegExp(NOT_SEWN.replace(/[.]/g, '\\.') + '$'));
+  assert.ok(off.statement.endsWith(NOT_SEWN), off.statement);
   // within the seam tolerance it still meets
   const near = { ...moved, pieces: [{ ...moved.pieces[0], outline: rect(29.2) }, { ...moved.pieces[1], outline: rect((whole - 58.4) / 2) }] };
   assert.equal(pairFacts(cap('n-mini', 'B'), near).seamsMeet, true);

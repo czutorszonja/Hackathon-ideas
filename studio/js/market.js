@@ -138,6 +138,7 @@ const nearby = typeof IntersectionObserver === "function" ? new IntersectionObse
   }
 }, { rootMargin: "60px 0px" }) : null;
 const waiting = new WeakMap();
+const inWindow = (box) => { const r = box.getBoundingClientRect(); return r.width > 0 && r.bottom >= -60 && r.top <= innerHeight + 60; };
 function canPreview() {
   const ctl = stage?.previewController;
   return !!ctl && ctl.isWebGLAvailable !== false && typeof ctl.renderPieces === "function";
@@ -218,7 +219,14 @@ function enqueue(asked) {
     };
     if (previews.has(job.k)) { done(); return; }
     // (the card has gone: another filter, another figure)
-    if (!job.box.isConnected && !queue.some(x=>x.k===job.k && x.box.isConnected)) { setTimeout(step, 0); return; }
+    const cards = [job, ...queue.filter(x=>x.k===job.k)].filter(x=>x.box.isConnected);
+    if (!cards.length) { setTimeout(step, 0); return; }
+    // scrolled past, or another page is open: it waits until it is in the window again, and the page stays quick
+    if (nearby && !cards.some(x=>x.box.closest("#mk-picture") || inWindow(x.box))) {
+      for (let i=queue.length-1; i>=0; i--) if (queue[i].k===job.k) queue.splice(i,1);
+      for (const x of cards) { waiting.set(x.box, x); nearby.unobserve(x.box); nearby.observe(x.box); }
+      setTimeout(step, 0); return;
+    }
     let drawn = null;
     try {
       const drafts = canPreview() ? previewDrafts(job.item, job.key) : [], ctl = stage?.previewController;

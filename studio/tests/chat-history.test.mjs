@@ -338,3 +338,22 @@ test("less movement asked for in the middle of a visit: the figure stands still,
   await say(page, "wear the crew top"); assert.equal(await motion(), "still");
   assert.deepEqual(errors, []); await context.close();
 });
+
+test("the marketplace restyles only the pictures in the window: one scrolled past waits until it is back", { skip, timeout: 120000 }, async () => {
+  const { context, page, errors } = await open("#create");
+  await chatReady(page); // the stage draws them
+  await page.click('.site-nav a[href="#market"]');
+  await page.fill("#mk-query", "green sleeves"); await page.press("#mk-query", "Enter");
+  await page.waitForFunction(() => document.querySelectorAll("#mk-grid .mk-image").length > 12, null, { timeout: 20000 });
+  // straight past the first cards, before any of them is drawn
+  await page.evaluate(() => { window.__drawn = []; new MutationObserver((all) => { for (const m of all) if (m.target.classList.contains("is-styled")) { const r = m.target.getBoundingClientRect(); window.__drawn.push(r.bottom > -80 && r.top < innerHeight + 80); } }).observe(document.querySelector("#mk-grid"), { subtree: true, attributes: true, attributeFilter: ["class"] }); });
+  for (const share of [0.2, 0.4, 0.6]) { await page.evaluate((x) => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * x), share); await page.waitForTimeout(150); }
+  await page.waitForFunction(() => window.__drawn.length > 0, null, { timeout: 40000 });
+  await page.waitForTimeout(2500);
+  const far = await page.evaluate(() => window.__drawn);
+  assert.ok(far.every(Boolean), `only pictures in the window were drawn: ${far.filter((x) => !x).length} of ${far.length} were not`);
+  const before = far.length;
+  await page.evaluate(() => scrollTo(0, 500));
+  await page.waitForFunction((n) => window.__drawn.length > n, before, { timeout: 40000 });
+  assert.deepEqual(errors, []); await context.close();
+});
