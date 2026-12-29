@@ -38,7 +38,7 @@ function apart(spots, still = []) {
   }
   return list;
 }
-/** Where everyone goes on the paper: {spots: the closest first, the outside best match last, ringAt, last, rings, line: its arrow or null}. */
+/** Where everyone goes on the paper: {spots: the closest first, the outside best match last, ringAt, last, rings, line: its arrow or null, arrow: what the arrow takes up}. */
 export function layout({ place, near, match, miles, far, big = 1 }) {
   const unit = miles ? 1 : 1 / 1.609, rings = (miles ? [5, 10, 20, 40] : [10, 15, 30, 65]).map((n) => [n, n * unit]), reach = near.at(-1).miles;
   const last = (rings.find(([, m]) => m >= reach) || rings.at(-1))[1];
@@ -56,7 +56,7 @@ export function layout({ place, near, match, miles, far, big = 1 }) {
   }
   const arrow = line ? Array.from({ length: 9 }, (_, i) => { const r = line.from + ((line.to - line.from) * i) / 8; return [CX + r * Math.cos(line.a) - 5, CY + r * Math.sin(line.a) - 5, CX + r * Math.cos(line.a) + 5, CY + r * Math.sin(line.a) + 5]; }) : [];
   const people = near.slice(0, big > 1.2 ? 7 : 9).map((who, i) => ({ ...said(who), size: i ? 23 : 31, kind: who.person === match?.person ? (i ? "match" : "both") : i ? "" : "first", ...spot(place, who.person, ringAt(who.miles)) }));
-  return { spots: [...apart(people, [...(corner ? boxes(corner) : []), ...arrow, [CX - 30, CY - 30, CX + 30, CY + 30]]), ...(corner ? [corner] : [])], ringAt, last, rings, line };
+  return { arrow, spots: [...apart(people, [...(corner ? boxes(corner) : []), ...arrow, [CX - 30, CY - 30, CX + 30, CY + 30]]), ...(corner ? [corner] : [])], ringAt, last, rings, line };
 }
 /** How much of the people's pictures, names and labels lie on each other, in square units of the paper. */
 export const covered = ({ spots }) => spots.reduce((t, s, i) => t + spots.slice(0, i).reduce((n, o) => n + overlap(boxes(s), boxes(o)), 0), 0);
@@ -84,7 +84,7 @@ export function drawMap(box, { place, near, match, miles, far, lookOf, open }) {
   if (!near.length) { box.replaceChildren(); return; }
   // drawn small, on a phone, the lettering is larger than the drawing
   const scale = Math.min((box.clientWidth || innerWidth - 40) / W, Math.max(innerHeight * 0.62, 380) / H), big = Math.min(1.4, Math.max(1, 0.95 / scale));
-  const { spots, ringAt, last, rings, line } = layout({ place, near, match, miles, far, big });
+  const { spots, ringAt, last, rings, line, arrow } = layout({ place, near, match, miles, far, big });
   const away = match && !match.inPerson, said = `You, and ${near.length === 1 ? "one seamstress" : `${near.length} seamstresses`} close enough to visit. The closest is ${near[0].person.name}, ${far(near[0])} away.${away ? ` The best match, ${match.person.name}, is ${far(match)} away and sews by post.` : ""}`;
   const svg = draw("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": said, style: `--big:${big.toFixed(2)}` }), shown = rings.filter(([, m]) => m <= last).slice(-3).reverse();
   shown.forEach(([, m], i) => svg.append(draw("circle", { cx: CX, cy: CY, r: ringAt(m), class: `band band-${i}` })));
@@ -108,9 +108,11 @@ export function drawMap(box, { place, near, match, miles, far, lookOf, open }) {
     g.append(draw("rect", { x: -tag.wide / 2, y: -17, width: tag.wide, height: 24 }), draw("text", { x: 0, y: 1.5 }, tag.words));
     svg.append(g);
   }
+  const ringWords = [];
   for (const [n, m] of shown) { // how far each circle is, where nobody stands on it
-    const r = ringAt(m), free = [-90, 90, -60, -120, 60, 120, 0, 180].map((d) => { const a = (d * Math.PI) / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }).find(([x, y]) => spots.every((s) => Math.abs(s.x - x) > s.size + 36 * big || y < s.y - s.size - 36 || y > s.y + s.size + 46 * big));
+    const r = ringAt(m), free = [-90, 90, -60, -120, 60, 120, 0, 180].map((d) => { const a = (d * Math.PI) / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }).find(([x, y]) => spots.every((s) => Math.abs(s.x - x) > s.size + 36 * big || y < s.y - s.size - 36 || y > s.y + s.size + 46 * big) && ringWords.every(([wx, wy]) => Math.abs(wx - x) > 62 * big || Math.abs(wy - y) > 23 * big));
     if (!free) continue;
+    ringWords.push(free);
     const words = `${n} ${miles ? "miles" : "km"}`, g = draw("g", { class: "ring-word", transform: `translate(${free[0]} ${free[1]}) scale(${big.toFixed(2)})` });
     g.append(draw("rect", { x: -29, y: -10, width: 58, height: 20, rx: 10 }), draw("text", { x: 0, y: 4.2 }, words));
     svg.append(g);
@@ -122,7 +124,7 @@ export function drawMap(box, { place, near, match, miles, far, lookOf, open }) {
   box.replaceChildren(svg, key);
   // the names of real towns, where there is room between the photographs
   townsNear(place, last, 40).then((list) => {
-    const taken = spots.map((s) => [s.x - s.size - 26, s.y - s.size - 34, s.x + s.size + 26, s.y + s.size + 8 + 34 * big]).concat([[CX - 40, CY - 40, CX + 40, CY + 40]], [...svg.querySelectorAll(".ring-word")].map((g) => { const [x, y] = g.getAttribute("transform").match(/-?[\d.]+/g).map(Number); return [x - 32 * big, y - 13 * big, x + 32 * big, y + 13 * big]; }));
+    const taken = spots.map((s) => [s.x - s.size - 26, s.y - s.size - 34, s.x + s.size + 26, s.y + s.size + 8 + 34 * big]).concat([[CX - 40, CY - 40, CX + 40, CY + 40]], arrow, [...svg.querySelectorAll(".ring-word")].map((g) => { const [x, y] = g.getAttribute("transform").match(/-?[\d.]+/g).map(Number); return [x - 32 * big, y - 13 * big, x + 32 * big, y + 13 * big]; }));
     let n = 0;
     for (const t of list) {
       const s = spot(place, t, ringAt(t.miles)), wide = t.name.length * 6.3 * big + 12, left = s.x > CX, b = [left ? s.x - wide : s.x - 5, s.y - 9 * big, left ? s.x + 5 : s.x + wide, s.y + 9 * big];

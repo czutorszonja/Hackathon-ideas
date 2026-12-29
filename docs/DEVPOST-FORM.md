@@ -13,7 +13,7 @@ SZUGAR Studio
 ## Elevator pitch (200 characters at most)
 
 ```text
-An open agentic website for modular, reversible clothes. Its agents design and fit them on the page, then ask a second site for leftover fabric, only with your OK, with your own AI key or none.
+An open agentic website for modular, reversible clothes. Its agents design them, ask a second site for leftover fabric and book a seamstress, only with your OK, with your own AI key or none.
 ```
 
 ## Try it out
@@ -47,7 +47,9 @@ SZUGAR Studio is an open agentic website. The chat answers a visitor's first que
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
 - **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock fabric. If you allow it, that site's own agent answers what is in stock.
 - **They never buy behind your back.** Ask for the fabric to go in your bag, and the shop opens its own window, where you confirm each cut.
-- **They find somebody to sew it.** "Who can sew this near Leeds?" The fitting room, a third agent, answers with two people: the closest, who can measure you in person, and the best match for the style, who has sewn it before. Each seamstress has a profile with their story, their work, ratings and free times. The agent books a fitting only after your yes. The distances are worked out in your browser, so your town is not sent to a map service.
+- **They find somebody to sew it.** "Who can sew this near Leeds?" The fitting room, a third agent, names the closest seamstress, who can measure you in person. When your outfit asks for a style or a fabric, it also names the best match for it. Each has a profile with a story, their work, ratings and free times. The seamstresses in this demo are made up; the towns and the distances are real. Your browser works out the distances, so no map service gets your town.
+- **They book nothing without your yes.** Say "Book the closest one". A window shows who, when, the price and what the seamstress gets. Only **Yes, book it** books the fitting. In this demo the booking stays in your browser and nobody is contacted.
+- **The seamstress gets a tech pack.** One PDF for the outfit you made: drawings, materials, measurements, how to sew it, and the pattern pieces with their cut list. Download it under Sewing patterns.
 - **Nothing goes to waste.** Ask what the leftovers can make. You see your fabric as it lies after the pieces are cut, with one to three small things marked in what is left. Say yes to a neck scarf or a hair bow and it is made in your own fabric: you see it cut, sewn and finished, and can offer it on the shop's offcut shelf. Scraps too small to use go to charity as trims.
 
 You can watch the agents work: “See your agents at work” opens a panel beside the chat with a small pixel workshop, who is doing what now and what happened before, and a tin-can telephone line when one asks another.
@@ -81,6 +83,7 @@ With your own key you can ask for anything in your own words, and drop up to thr
 - Nothing is sent to the second site until you allow it.
 - Private data is blocked by rule from passing between the sites' agents.
 - When the Studio's agent adds fabric to your bag at the shop, you confirm each cut in the shop's own window.
+- When an agent books a fitting, your browser asks you first, every time. The seamstress gets the pattern and the tech pack, not your chat or your address.
 - The Studio also has one read-only action, how much fabric an outfit needs, open to The Remnant Room.
 
 ## Challenges we ran into

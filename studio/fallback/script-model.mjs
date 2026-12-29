@@ -1855,7 +1855,7 @@ function fitter(text, results) {
   const both = d.bestMatch === "the same person", kind = (p) => (p.inPerson ? "fitting" : "video call");
   const person = (title, p) => {
     const like = p.similarCount || 0;
-    const suits = [p.knowsWhatYouNeed && `Good at ${p.knowsWhatYouNeed}`, like && `${like === 1 ? "one piece" : `${like} pieces`} like ${d.outfit === "nothing on the mannequin" ? "that" : "yours"} already sewn`].filter(Boolean).join(", with ");
+    const suits = [p.knowsWhatYouNeed && `Good at ${p.knowsWhatYouNeed}`, like && `${like === 1 ? "one piece" : `${like} pieces`} like ${d.outfit === "nothing on the mannequin" || /They asked for: /.test(text) ? "that" : "yours"} already sewn`].filter(Boolean).join(", with ");
     return `**${title}: ${p.name}**, ${p.town}, ${p.distance} away${p.inPerson ? "" : ", so by post"}\n${suits ? `${suits}. ` : ""}${p.yearsSewing ? `Rated ${p.rating}, ${p.yearsSewing} years sewing` : "New here, no ratings yet"}. ${p.price}.${p.doesNotSew ? ` Doesn’t sew ${list(p.doesNotSew)}.` : ""} First free ${kind(p)}: ${p.freeTimes[0]}.`;
   };
   const out = [person(both ? "Closest, and the best match" : d.closest.inPerson ? "Closest to you" : "Closest, by post", d.closest)];

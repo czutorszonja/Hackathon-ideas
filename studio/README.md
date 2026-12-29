@@ -251,7 +251,8 @@ fitting room has `find_seamstress` and `book_fitting`, and the front agent has n
 
 **The seamstress network** (`#seamstresses`). `js/seamstresses.js` holds the 35 made-up people and the
 rules for who comes first: the closest, and the best match for the style and fabric in the same country.
-`js/places.js` finds a town or a postcode in the browser and sends it nowhere; `js/fitting-room.js` is the
+`js/places.js` finds a town or a postcode in the browser, so no map service is asked (typed in the chat, it goes
+with the message, like every other word); `js/fitting-room.js` is the
 agents' side of the same rules, and `js/seamstress-page.js` the page. Everyone has a profile in their own
 colours, lettering and words (`js/seamstress-profiles.js`), with photographs made by
 `scripts/seamstress-photos/`: `node shoot.cjs`, then `python3 compose.py`.
@@ -294,6 +295,8 @@ only the request text. The Remnant Room's network names no field to send back ei
 | `restyle` | write | `setCloth(index, faces)`: a capsule colour or any fabric and colour The Remnant Room stocks, per piece and face ("make the bell sleeves in rust viscose") |
 | `set_fabric` | write | `setFabric(partial)` |
 | `set_preview` | write | `setPreview(partial)` (face, body change, motion, turning, the Lookbook) |
+| `find_seamstress` | read | `findSeamstress(page, {near, style})`: the closest seamstress and the best match for the outfit or the style asked for, with prices and free times; opens the Seamstresses page |
+| `book_fitting` | irreversible | `bookFitting(page, {seamstress, time})`: a fitting, or a video call when they live too far away. The runtime asks the visitor first, in the studio's own window; the booking stays in this browser |
 
 `estimate_outfit` (a what-if for other measurements) is no longer a page tool: it did not fit
 the request budget beside the design tools. The bridge still shares it with the partner sites.
@@ -361,9 +364,9 @@ compresses `application/wasm`. After the first deploy, check the live response f
 the result here. Not yet checked.
 
 **Request budget.** Each model call sends the system prompt and every tool definition. The
-first call is 15,157 characters of the 16,000 limit (a margin of 843), with the front agent's
-instructions at 4,920 of their 4,950 (measured 22 Dec 2026, when `draft_pattern` moved to the
-cutting room; the cutting room's own tool adds 450). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
+first call is about 15,690 characters of the 16,000 limit (a margin of about 310; the test asks for 300), with the front agent's
+instructions at 4,946 of their 4,950 (measured 29 Dec 2026, with the fitting room as a second internal agent, 397, and
+`set_fabric` moved to the cutting room, -416). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
 ledger as a table and re-measures every row: the estimate tool moved to the bridge (-2,278),
 shorter `cruse_rules` (-429) and partner rules (-210), the two retired partner tools (-554), a
 shorter state description (-209), the design block (+390), `restyle` with a fabric and colour per
@@ -471,7 +474,7 @@ reading carrying an injected order that never reaches the model. After changing 
 - `media/hero/stills/`, `media/looks/`, `collection/`: the stills and the static collection
   pages, from `scripts/render-hero-stills.cjs`, `scripts/render-stills.cjs` and
   `scripts/build-collection.mjs` at the repository root.
-- `site.js`: boots the assistant. `DIALOGS` is empty because no action is irreversible.
+- `site.js`: boots the assistant. `DIALOGS` holds the words for `book_fitting`, the one irreversible action.
 - `site-actions.js`: the actions above.
 - `js/design-spec.js` (the design contract), `js/looks.js`, `js/references.js`,
   `js/design-notes.js`, `js/pattern-engine.js`, `js/pattern-worker.js`,

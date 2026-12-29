@@ -13,6 +13,8 @@ import * as W from "../js/workshop.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BASE = "http://127.0.0.1:8297/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2" };
+/* the widths where the whole menu just fits: small tablets and large phones held sideways */
+const NARROW_MENU = [[820, 1180], [874, 402], [915, 412], [960, 600]];
 const SIDEWAYS = [[844, 390], [667, 331], [932, 430], [568, 320]];
 const UPRIGHT = [[390, 844], [390, 664], [360, 560], [412, 732]];
 
@@ -108,12 +110,22 @@ test("Home on a phone held sideways: a screen for the story and the makers, the 
   }
 });
 
+test("the menu never squeezes the brand's name out", { skip, timeout: 60000 }, async () => {
+  for (const size of NARROW_MENU) for (const where of ["#home", "ai.html"]) {
+    const { context, page } = await open("studio", where, size), at = `${size.join("x")} ${where}`;
+    assert.ok((await box(page, ".masthead .wordmark")).width >= 66, `${at}: the name is whole`);
+    assert.ok(await over(page) <= 0, `${at}: nothing off the side`);
+    await context.close();
+  }
+});
+
 test("the other pages and The Remnant Room fit a phone both ways", { skip, timeout: 120000 }, async () => {
   for (const size of [[844, 390], [568, 320], [390, 664], [360, 560]]) {
     for (const [dir, where] of [["studio", "#marketplace"], ["studio", "#seamstresses"], ["studio", "#how"], ["studio", "ai.html"], ["fabric-shop", ""]]) {
       const { context, page } = await open(dir, where, size);
       await page.waitForTimeout(250);
       assert.ok(await over(page) <= 0, `${size.join("x")} ${dir}/${where}: nothing off the side`);
+      if (dir === "studio") assert.ok((await box(page, ".masthead .wordmark")).width >= 66, `${size.join("x")} ${where}: the brand's name is not squeezed out by the menu`);
       await context.close();
     }
   }
@@ -122,4 +134,17 @@ test("the other pages and The Remnant Room fit a phone both ways", { skip, timeo
   await page.waitForSelector("#assistant.is-mounted #ns-send", { state: "visible", timeout: 30000 });
   for (const sel of ["#ns-input", "#ns-send"]) inside(await box(page, sel), [844, 390], `the shop's ${sel}`);
   await context.close();
+  // without an AI key the first message opens the AI settings: under the chat, never on top of it
+  for (const size of [[844, 390], [390, 844], [820, 1180]]) {
+    const { context, page } = await open("fabric-shop", "", size);
+    await page.locator("[data-ux-ask]:visible").first().click();
+    await page.waitForSelector("#assistant.is-mounted #ns-send", { state: "visible", timeout: 30000 });
+    await page.fill("#ns-input", "Do you have red velvet?");
+    await page.locator("#ns-send").click();
+    await page.waitForTimeout(600);
+    const [talk, next] = await page.evaluate(() => { const chat = document.querySelector('#agent-app [data-ns-slot="chat"]'), kids = [...document.querySelector("#agent-app").children], i = kids.findIndex((k) => k.contains(chat)); return [chat.getBoundingClientRect(), kids[i + 1].getBoundingClientRect()].map((r) => [r.top, r.bottom]); });
+    assert.ok(talk[1] - talk[0] >= 150, `${size.join("x")}: the talk keeps its room (${talk})`);
+    assert.ok(next[0] >= talk[1] - 1, `${size.join("x")}: the AI settings start under the talk (${talk}, ${next})`);
+    await context.close();
+  }
 });

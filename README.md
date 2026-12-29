@@ -25,7 +25,10 @@ you, finds your fit band or drafts made-to-measure patterns, and builds an outfi
 pieces whose sleeves, lengths and legs zip on: the Studio's own basics, 69 designs in a marketplace of
 31 designers, or something the assistant designs for you. The assistant works with a second
 agentic site, The Remnant Room, which supplies deadstock crepe cut to the Studio's patterns,
-through consent-gated calls and the shop's own basket window.
+through consent-gated calls and the shop's own basket window. A third agent, the fitting room,
+finds a seamstress to sew the outfit: the closest one, and the best match for the style. It books a
+fitting only after the visitor's yes, and the seamstress gets the pattern with a tech pack, one PDF.
+The 35 seamstresses are made up; the towns and the distances are real.
 
 **SZUGAR** makes modular, reversible **Puzzleware** that grows with your body: bases and zip-on
 pieces, each two full layers in two colours. The pieces join because they follow the **SZUGAR
@@ -52,7 +55,7 @@ the assistant ("make the bell sleeves in rust viscose").
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: Home, the designers' Marketplace, How it works with the twelve basics, and a collection of six looks and all 47 garments the basics make; try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both fabrics' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `studio/` | **SZUGAR Studio**: Home, the designers' Marketplace, the Seamstresses near you, How it works with the twelve basics, and a collection of six looks and all 47 garments the basics make; try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both fabrics' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
 | `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts, and the other fabrics a piece can be made in; reversible pairs | `remnant_room` | http://localhost:8081/ |
 
 The studio's assistant asks the supplier for deadstock fabric for both faces, only after the
@@ -93,8 +96,8 @@ node $S/build_network.mjs fabric-shop/remnant_room.hocon --manifest fabric-shop/
 
 ## Hosting
 
-Each site needs its own HTTPS address. Cloudflare Pages (free, works with this private
-repository, reads each site's `_headers`) is set up in `deploy/DEPLOY.md`, with Netlify
+Each site needs its own HTTPS address. Cloudflare Pages (free, reads each site's
+`_headers`) is set up in `deploy/DEPLOY.md`, with Netlify
 as the alternative; GitHub Pages does not work, because all its project sites share one
 origin. Going live is one command, which a Cloudflare build runs for you:
 
@@ -118,7 +121,8 @@ node --test "scripts/tests/*.test.mjs"   # set-origins on a temporary copy
 Home → **Ask the studio** → "I'm a US 10, pear shape" (the mannequin takes that size) → "Design me a
 flared skirt in emerald velvet" → "Find me the best matching pieces" → "Does The Remnant Room have the
 fabric?" and **Allow** → "Add 2 m of emerald velvet to my bag", **Allow**, and confirm in the shop's own
-window → "What can I make from the leftovers?" and **Allow** → "Make the neck scarf". Every chat stays in
+window → "What can I make from the leftovers?" and **Allow** → "Make the neck scarf" → "Who can sew this
+near Leeds?" → "Book the closest one" and **Yes, book it**. Every chat stays in
 **History**, with its design and its sewing patterns, until the visitor deletes it. Without an AI key,
 the same agent network answers the same sentences: a script on this site stands in for the model
 (`studio/README.md`, "The chat without an AI key").

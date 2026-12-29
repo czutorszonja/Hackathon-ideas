@@ -27,6 +27,9 @@ function wants() {
   return outfit()?.wants || null;
 }
 
+/** What their earlier work is like: the outfit on the mannequin, or the style that was picked in the list. */
+const alike = () => (!$("sm-for").value && outfit() ? "like yours" : "like that");
+
 // ---- how a profile looks: the person's own colours, lettering and pictures ----
 /** A profile made on this browser has no colours of its own yet: the collective's. */
 const PLAIN = { face: "abril", paper: "#fbf3e6", ink: "#2d2018", accent: "#7a2a1c", frame: "print", dark: false, sewn: [], other: [] };
@@ -88,7 +91,7 @@ const priceLine = (p) => { const { big, small } = price(p), line = node("p", "sm
 function why(x) {
   const p = x.person, asked = x.knows.filter((k) => STYLES[k]), sews = x.knows.filter((k) => FABRICS[k]), good = asked.length ? asked : p.knows, name = x.similar.length ? pieces.find((q) => q.id === x.similar[0]).name : "";
   const said = [good.length && `experienced in ${words(good)}`, sews.length && `sews ${words(sews)}`].filter(Boolean).join(", and ");
-  const like = name && ` ${x.similar.length > 1 ? `${x.similar.length} pieces` : "One piece"} ${outfit() ? "like yours" : "like that"} in the portfolio, such as the ${name}.`;
+  const like = name && ` ${x.similar.length > 1 ? `${x.similar.length} pieces` : "One piece"} ${alike()} in the portfolio, such as the ${name}.`;
   return `${said ? `${said[0].toUpperCase()}${said.slice(1)}.` : ""}${like}${x.missing.length ? ` Doesn’t sew ${words(x.missing)}.` : ""}`.trim();
 }
 
@@ -114,7 +117,7 @@ function card(x) {
 const SOME = 6;
 /** The whole page from what is known: the place, the outfit, the profiles. */
 function render() {
-  const o = outfit(), here = state.place, want = wants(), { closest, match, list } = suggest(here, want), near = list.filter((x) => x.inPerson);
+  const o = outfit(), here = state.place, want = wants(), { closest, match, list } = suggest(here, want), near = list.filter((x) => x.inPerson && !x.person.own); // nobody visits themselves
   options(o);
   // two names: the closest and the best match, or the next closest when they are one person or any style will do
   const same = match && closest && match.person === closest.person, shown = here ? [closest, match && !same ? match : list[1]].filter(Boolean) : [];
@@ -134,7 +137,8 @@ function render() {
     $("sm-match").hidden = shown.length < 2;
     $("sm-match").replaceChildren(...(shown[1] ? [lead(shown[1], match && !same ? "Best match for the style" : "Next closest")] : []));
   } else $("sm-said").replaceChildren();
-  const rest = (state.sort === "match" ? byMatch(list) : list).filter((x) => !shown.includes(x));
+  // a visitor's own profile stands first, wherever they live, so that they can see it and take it away
+  const rest = (state.sort === "match" ? byMatch(list) : list).filter((x) => !shown.includes(x)).sort((a, b) => Number(Boolean(b.person.own)) - Number(Boolean(a.person.own)));
   $("sm-sort").hidden = !here || noWants(want);
   for (const b of $("sm-sort").children) b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort));
   $("sm-more-h").textContent = here ? "More seamstresses" : "Seamstresses in the collective";
@@ -207,7 +211,7 @@ function album(look, titles, from, similar = []) {
     const fig = node("figure"), title = typeof t === "string" ? t : t.title, line = node("figcaption");
     line.append(node("b", "", title), ...(t.inFabric ? [` ${t.inFabric}`] : []));
     fig.append(shot(look, from + i, title), line);
-    if (typeof t !== "string" && t.ids.some((id) => similar.includes(id))) fig.append(node("span", "sm-like", outfit() ? "like yours" : "like that"));
+    if (typeof t !== "string" && t.ids.some((id) => similar.includes(id))) fig.append(node("span", "sm-like", alike()));
     return fig;
   });
 }

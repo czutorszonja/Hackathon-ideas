@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { placeIn, read, miles, distanceWords } from "../js/places.js";
+import { placeIn, placeWords, read, miles, distanceWords, tooBig } from "../js/places.js";
+import { covered, layout } from "../js/seamstress-map.js";
 import * as DATA from "../js/places-data.js";
 import { pieces } from "../js/collective-data.js";
 import { SEAMSTRESSES, STYLES, FABRICS, NEAR_MILES, fittings, outfitOf, sewing, suggest, wantsIn } from "../js/seamstresses.js";
@@ -34,6 +35,38 @@ test("a town or a postcode is found, and the distances are the real ones", () =>
   assert.ok(at("London").others.some((o) => o.country === "CA"), "the other London is offered");
 });
 
+test("a place is the one that was meant: areas, states and countries; never a county, never a silent guess", async () => {
+  for (const [said, words, country] of [
+    ["Camden", "Camden", "GB"], ["Hackney", "Hackney", "GB"], ["Camden, London", "Camden, London", "GB"], ["Richmond", "Richmond", "GB"], ["Derry", "Derry", "GB"], ["Londonderry", "Londonderry", "GB"], ["Leeds West Yorkshire", "Leeds", "GB"], ["Manchester", "Manchester", "GB"],
+    ["Cambridge, MA", "Cambridge, Massachusetts", "US"], ["Portland, Maine", "Portland, Maine", "US"], ["Birmingham AL", "Birmingham, Alabama", "US"], ["San Jose, California", "San Jose, California", "US"], ["London, Ontario", "London, Ontario", "CA"], ["Atlanta, Georgia", "Atlanta, Georgia", "US"],
+    ["Perth", "Perth, Australia", "AU"], ["Perth, Scotland", "Perth, United Kingdom", "GB"], ["Perth, WA", "Perth, Western Australia", "AU"], ["Kingston, Jamaica", "Kingston, Jamaica", "JM"], ["Newcastle, Australia", "Newcastle, Australia", "AU"], ["Hollywood", "Los Angeles, United States", "US"],
+  ]) {
+    const got = at(said);
+    assert.ok(got, `${said} is known`);
+    assert.deepEqual([placeWords(got), got.country], [words, country], said);
+    // what the box shows is found again: the same place, not its namesake
+    const again = at(placeWords(got));
+    assert.ok(again && miles(got, again) < 3, `${said}: "${placeWords(got)}" is the same place again (${again && placeWords(again)})`);
+  }
+  assert.notEqual(at("Richmond, USA").country, "GB");
+  for (const said of ["M5V 2T6", "W91 X123", "Paris, Texas", "Grassington"]) assert.equal(at(said), null, `${said}: better none than a wrong one`);
+  for (const said of ["France", "Essex", "Kent", "Wales", "UK", "Scotland"]) { assert.equal(at(said), null, said); assert.ok(await tooBig(said), `${said} is too big, and that is said`); }
+  assert.equal(await tooBig("Leeds"), null);
+  for (const [said, name] of [["Machester", "Manchester"], ["Lecds", "Leeds"], ["Camdon", "Camden"]]) { assert.equal(at(said).name, name); assert.equal(at(said).near, true, `${said}: a guess is marked, so that the page and the chat say it`); }
+  assert.ok(!at("Leeds").near);
+});
+
+test("on the map nobody covers anybody: pictures, names and labels, on a desktop and on a phone", () => {
+  for (const town of ["Leeds", "Manchester", "London", "E8", "Birmingham", "Bristol", "Glasgow", "Brooklyn", "Budapest", "York", "Nottingham", "Luton"]) for (const style of ["", "latex", "bridal", "denim", "tailoring"]) {
+    const here = at(town), { match, list } = suggest(here, style ? wantsIn(style) : null), near = list.filter((x) => x.inPerson);
+    for (const big of near.length ? [1, 1.4] : []) {
+      const drawn = layout({ place: here, near, match, miles: ["GB", "US"].includes(here.country), far: (x) => distanceWords(x.miles, here.country), big });
+      assert.ok(covered(drawn) < 1, `${town}, ${style || "any style"}, lettering × ${big}: ${Math.round(covered(drawn))} covered`);
+      assert.equal(drawn.spots[0].who, near[0], "the tape measure runs to the closest");
+    }
+  }
+});
+
 test("the closest comes first, and the best match can live far away but in the same country", () => {
   const leeds = at("Leeds"), closest = suggest(leeds).closest;
   assert.equal(closest.person.name, "Ruth Calder");
@@ -52,6 +85,8 @@ test("the closest comes first, and the best match can live far away but in the s
     for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].miles <= list[i].miles, "the list runs from close to far");
     for (const x of list) assert.ok(x.inPerson || x.person.byPost, "whoever is too far to visit sews by post");
   }
+  // nobody at home does it: somebody abroad who does, by post, not somebody at home who doesn't
+  for (const [town, style, who] of [["Paris", "latex", "Vex Marlowe"]]) { const { match } = suggest(at(town), wantsIn(style)); assert.equal(match.person.name, who); assert.ok(match.person.byPost); }
   // nobody within a fitting: the closest who sews by post
   const far = suggest(at("Lisbon"));
   assert.ok(far.closest && !far.closest.inPerson && far.closest.person.byPost);
@@ -87,7 +122,7 @@ test("everyone has a whole profile, with lettering and colours that can be read"
   for (const key of ["note", "review", "from"]) assert.equal(new Set(all.map((v) => v[key])).size, 35, `everyone has a ${key} of their own`);
   // the fabric in a caption is the one in the photograph: "vow absinthe=emerald" in the plan, "in emerald cotton velvet" in the profile
   assert.equal(PROFILES.hana.sewn[2].inFabric, "in emerald cotton velvet");
-  for (const v of all) for (const s of v.sewn) assert.ok(/^in [a-z]/.test(s.inFabric) && !/cloth\b/.test(s.inFabric), s.inFabric);
+  for (const v of all) for (const s of v.sewn) assert.ok(s.inFabric === "" || (/^in [a-z]/.test(s.inFabric) && !/cloth\b/.test(s.inFabric)), s.inFabric); // two pieces in two fabrics: the caption names neither
 });
 
 test("the profiles' photographs are there, and small", () => {
@@ -113,6 +148,24 @@ test("free times are in the future, never a Sunday or a holiday, and understood 
     assert.equal(slotFor(p, "the first one", now).id, free[0].id);
     for (const f of free) { assert.equal(slotFor(p, f.said, now).id, f.id); assert.equal(slotFor(p, f.id, now).id, f.id); }
     assert.equal(slotFor(p, "at 3:07", now), null, "a time that isn't free is not booked");
+  }
+});
+
+test("a day and a time in words: the free one that was meant, or none", () => {
+  const now = new Date(2026, 11, 29, 9, 0), months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const nth = (d) => `${d}${d % 100 > 10 && d % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][d % 10] || "th"}`;
+  for (const p of SEAMSTRESSES) {
+    const free = fittings(p, now);
+    for (const f of free) {
+      const d = new Date(f.id), only = free.filter((x) => x.id.slice(0, 10) === f.id.slice(0, 10)).length === 1, weekday = free.filter((x) => new Date(x.id).getDay() === d.getDay()).length === 1;
+      if (only) for (const said of [`${months[d.getMonth()]} ${nth(d.getDate())}`, `the ${nth(d.getDate())} of ${months[d.getMonth()]}`, `${d.getDate()} ${months[d.getMonth()]}`]) assert.equal(slotFor(p, said, now)?.id, f.id, `${p.name}, "${said}"`);
+      if (weekday) assert.equal(slotFor(p, `next ${days[d.getDay()]}`, now)?.id, f.id, `${p.name}, next ${days[d.getDay()]}`);
+    }
+    assert.equal(slotFor(p, "the second one", now).id, free[1].id);
+    for (const said of ["Sunday", "the 25th of December", "at 3 in the morning"]) assert.equal(slotFor(p, said, now), null, `${p.name}: "${said}" is not a free time, and is not booked`);
+    // a time offered yesterday is still there today
+    const tomorrow = new Date(2026, 11, 30, 0, 1), left = free.filter((f) => new Date(f.id) > new Date(2026, 11, 31));
+    for (const f of left) assert.ok(fittings(p, tomorrow).some((x) => x.id === f.id), `${p.name}: ${f.said} is still free the day after`);
   }
 });
 

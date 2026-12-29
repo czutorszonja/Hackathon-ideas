@@ -32,7 +32,7 @@ async function open(width, height, hash = "#seamstresses") {
   return { context, page, asked, errors };
 }
 const look = async (page, near, want = "") => { if (want) await page.selectOption("#sm-for", want); await page.fill("#sm-near", near); await page.locator("#sm-find [type=submit]").click(); await page.waitForSelector("#sm-found:not([hidden]) article"); };
-const leads = (page) => page.evaluate(() => [...document.querySelectorAll("#sm-found article")].map((a) => [a.querySelector(".sm-tag").textContent, a.querySelector(".sm-name").textContent]));
+const leads = (page) => page.evaluate(() => [...document.querySelectorAll("#sm-found article")].map((a) => [a.querySelector(".sm-tag").textContent, a.querySelector(".sm-who").textContent]));
 
 test("a town in, the closest and the best match out, and nothing leaves the browser", { skip, timeout: 60000 }, async () => {
   const { context, page, asked, errors } = await open(1440, 900);
@@ -58,6 +58,15 @@ test("a town in, the closest and the best match out, and nothing leaves the brow
   await page.fill("#sm-near", "Zzqqxx");
   await page.locator("#sm-find [type=submit]").click();
   await page.waitForFunction(() => /don’t know/.test(document.getElementById("sm-said").textContent));
+  assert.ok(await page.locator("#sm-found").isHidden(), "and nobody is measured from the last town");
+  // the box keeps enough to find the same place again
+  await look(page, "Perth, Scotland");
+  const perth = await leads(page);
+  assert.equal(await page.inputValue("#sm-near"), "Perth, United Kingdom");
+  await page.locator("#sm-find [type=submit]").click();
+  assert.deepEqual(await leads(page), perth);
+  await look(page, "Machester");
+  assert.match(await page.textContent("#sm-said"), /I read “Machester” as Manchester/);
   assert.deepEqual(asked, [], "the place is not sent anywhere");
   assert.deepEqual(errors, []);
   await context.close();
@@ -79,7 +88,7 @@ test("a profile is the person's own page: their colours, lettering, room, story,
     assert.equal(p.story, `${PROFILES[id].story} ${PROFILES[id].now}`);
     assert.ok(p.town.length > 2 && p.note === PROFILES[id].note, `${name}: where they are, and a line on the photograph of their room`);
     assert.equal(p.review, `“${PROFILES[id].review}”${PROFILES[id].from}`, "what somebody they sewed for says");
-    assert.deepEqual(p.captions, PROFILES[id].sewn.map((s) => `${s.title} ${s.inFabric}`), "each picture says what it is and its fabric");
+    assert.deepEqual(p.captions, PROFILES[id].sewn.map((s) => `${s.title} ${s.inFabric}`.trim()), "each picture says what it is and its fabric");
     assert.ok(p.heads.includes("Sewn for SZUGAR") && p.heads.includes("My other work"), p.heads.join());
     assert.deepEqual([p.sewn, p.other, p.sheets], [3, 3, 0], `${name}: three and three, and no marketplace picture`);
     assert.match(p.facts, /^\d+ years sewing · \d+ pieces sewn here/);
@@ -140,7 +149,19 @@ test("someone can add their own profile, and take it away", { skip, timeout: 600
   await mine.locator(".sm-go, .sm-open").first().click();
   assert.equal(await page.textContent("#sm-name"), "Test Person");
   assert.equal(await page.locator("#sm-profile .sm-album:not([hidden])").count(), 0, "no pictures of somebody else's work");
+  assert.ok(await page.locator("#sm-book").isHidden(), "nobody books themselves");
   await page.locator("#sm-profile .mk-close").click();
+  // from Leeds they are still first in the list, and never one of the two suggestions
+  await look(page, "York");
+  assert.ok(!(await leads(page)).some(([, name]) => name === "Test Person"));
+  assert.match(await page.locator("#sm-grid article").first().textContent(), /Test Person/);
+  await page.locator("#sm-grid article").first().locator(".sm-open").click();
+  await page.locator("#sm-own button").click();
+  assert.equal(await page.locator("#sm-profile").evaluate((d) => d.open), false);
+  assert.equal(await mine.count(), 0, "gone, from the page");
+  await page.reload();
+  await page.waitForSelector("#sm-grid article");
+  assert.equal(await mine.count(), 0, "and from this browser");
   assert.deepEqual(errors, []);
   await context.close();
 });

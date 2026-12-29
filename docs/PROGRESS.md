@@ -45,7 +45,8 @@ best match for the style or fabric, who may live further away but in the same co
   miles, otherwise a video call and sewing by post) and the best match: experience, fabrics they sew, and designs
   like the outfit in their portfolio. Distance only decides between two who suit it equally well.
 - **Real places, made-up people.** Towns and UK postcodes come from open data and are looked up in the browser
-  (`js/places.js`, `js/places-data.js`): the place is never sent anywhere. The 35 people, their work and ratings are
+  (`js/places.js`, `js/places-data.js`): no map service is asked. Typed in the chat, it goes with the message to the
+  visitor's own AI, or to the no-key script. The 35 people, their work and ratings are
   made up for the demo, and the page says so. Nobody is contacted.
 - **A profile is the person's own page.** Founder: "each profile looks like a separate profile … not the
   marketplace". Every one has its own paper, ink and accent colour, the lettering of a woven label, a way of
@@ -65,7 +66,14 @@ best match for the style or fabric, who may live further away but in the same co
   their miles, the tape measure to the closest, and an arrow out of the circle to a best match who sews by post.
 - **A tech pack** for the seamstress (`js/tech-pack.js`): style sheet, materials, measurements, how to sew it and the
   pattern pieces, in one PDF. It comes with the pattern licence and is free only in this demo.
-- A visitor can add a profile of their own; it stays in that browser.
+- A visitor can add a profile of their own; it stays in that browser, stands first in the list with a button to remove
+  it, and is never one of the two suggestions.
+- **The review of 28 and 29 December** (38 findings, two rounds). What it changed: a place is the one that was meant
+  (states, countries, London areas; a county is "too big", a guess is said aloud, the box keeps the country); the
+  chat takes no for an answer, never opens a booking for a question, says that the people are made up, and leaves
+  "I want it made in red" to the design; days and times in words; a time offered today is still there tomorrow; the
+  best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
+  (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
 ### D29. The chat stands out from its box
 

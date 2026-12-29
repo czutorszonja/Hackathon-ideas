@@ -135,7 +135,7 @@ const BASELINE = {
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
-  ["grounding: photos are added on the page", 21],
+  ["grounding: photos are added on the page", 36],
   ["design block", 390],
   ["other instruction words", 312],
   ["estimate_outfit no longer page-registered", -2278],
@@ -527,7 +527,7 @@ class AgentifiedSiteTest {
     assert.ok(instructions.includes("This site cannot sew, cut, post or take payment, or draft anything outside the SZUGAR modules."));
     assert.ok(instructions.includes("It cannot measure from photos. Pictures sent in the chat are read by the design tool, not you; 3D scans are added on the page."));
     assert.ok(instructions.includes("It cannot guarantee fit: recommend a toile."));
-    assert.ok(instructions.includes("The shop is a fictional demo."));
+    assert.ok(instructions.includes("Shop and seamstresses are fictional: say so."));
     assert.ok(instructions.includes("such as The Remnant Room's link, from website_get_studio_state."));
     // The first sentence names what the studio offers: a caller learns little more.
     assert.ok(instructions.includes("You are the assistant on the SZUGAR Studio website: SZUGAR modular, reversible Puzzleware that grows with the body"));
