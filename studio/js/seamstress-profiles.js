@@ -179,3 +179,24 @@ export const PROFILES = Object.freeze(Object.fromEntries(SEAMSTRESSES.map(({ id,
   })];
 })));
 export const profileOf = (id) => PROFILES[id] || null;
+
+/** A profile made on this browser has no colours of its own yet: the collective's. */
+const PLAIN = { face: "abril", paper: "#fbf3e6", ink: "#2d2018", accent: "#7a2a1c", frame: "print", dark: false, sewn: [], other: [] };
+export const lookOf = (p) => profileOf(p.id) || { ...PLAIN, cover: p.photo };
+/** Put the person's own colours and lettering on an element (css/seamstresses.css reads them). */
+export function dress(el, look) {
+  for (const key of ["paper", "ink", "accent"]) el.style.setProperty(`--sm-${key}`, look[key]);
+  el.style.setProperty("--sm-face", `"label ${look.face}"`);
+  el.style.setProperty("--sm-size", FACES[look.face]);
+  el.dataset.frame = look.frame;
+  el.dataset.face = look.face;
+  el.classList.toggle("is-dark", look.dark);
+  return el;
+}
+/** The woven label with their name on it. */
+export function label(p, tag = "h3") {
+  const l = document.createElement(tag === "strong" ? "span" : "div"), name = document.createElement(tag), town = document.createElement("small");
+  l.className = "sm-label"; name.className = "sm-who"; name.textContent = p.name; town.textContent = p.town;
+  l.append(name, town);
+  return l;
+}

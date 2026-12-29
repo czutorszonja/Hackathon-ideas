@@ -7,7 +7,7 @@ import { uploadImage } from "./small-photo.js";
 import { place, distanceWords, countryName, placeWords, tooBig } from "./places.js";
 import { drawMap } from "./seamstress-map.js";
 import { STYLES, FABRICS, NEAR_MILES, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, searched, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
-import { FACES, profileOf } from "./seamstress-profiles.js";
+import { dress, label, lookOf } from "./seamstress-profiles.js";
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -30,21 +30,7 @@ function wants() {
 /** What their earlier work is like: the outfit on the mannequin, or the style that was picked in the list. */
 const alike = () => (!$("sm-for").value && outfit() ? "like yours" : "like that");
 
-// ---- how a profile looks: the person's own colours, lettering and pictures ----
-/** A profile made on this browser has no colours of its own yet: the collective's. */
-const PLAIN = { face: "abril", paper: "#fbf3e6", ink: "#2d2018", accent: "#7a2a1c", frame: "print", dark: false, sewn: [], other: [] };
-const lookOf = (p) => profileOf(p.id) || { ...PLAIN, cover: p.photo };
-function dress(el, look) {
-  for (const key of ["paper", "ink", "accent"]) el.style.setProperty(`--sm-${key}`, look[key]);
-  el.style.setProperty("--sm-face", `"label ${look.face}"`);
-  el.style.setProperty("--sm-size", FACES[look.face]);
-  el.dataset.frame = look.frame;
-  el.dataset.face = look.face;
-  el.classList.toggle("is-dark", look.dark);
-  return el;
-}
-/** The woven label with their name on it. */
-const label = (p, tag = "h3") => { const l = node(tag === "strong" ? "span" : "div", "sm-label"); l.append(node(tag, "sm-who", p.name), node("small", "", p.town)); return l; };
+// ---- how a profile looks: the person's own colours, lettering and pictures (seamstress-profiles.js) ----
 const quote = (p) => node("p", "sm-quote", `“${p.says}”`);
 /** Their own room, with a piece on the stand. */
 function cover(p) {

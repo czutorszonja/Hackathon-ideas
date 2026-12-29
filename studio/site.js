@@ -41,6 +41,9 @@ export class AssistantMount {
   /** The fitting room's check of a booking, set in start(); null until the page is up. */
   static desk = null;
 
+  /** How a seamstress's profile looks (js/seamstress-profiles.js), set in start(). */
+  static profiles = null;
+
   /**
    * Boot the runtime and report the result in the status line.
    *
@@ -51,8 +54,9 @@ export class AssistantMount {
     const siteBase = new URL("./", import.meta.url).href;
     try {
       // what a booking says before the visitor confirms it
-      const [{ checkFitting }, { App }] = await Promise.all([import("./js/fitting-room.js"), import("./js/app.js")]);
+      const [{ checkFitting }, { App }, profiles] = await Promise.all([import("./js/fitting-room.js"), import("./js/app.js"), import("./js/seamstress-profiles.js")]);
       AssistantMount.desk = (args) => checkFitting(App.page, args);
+      AssistantMount.profiles = profiles;
       // Load the runtime here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -231,6 +235,7 @@ export class AssistantMount {
     }
     return {
       ...AssistantMount.DIALOGS[item.action],
+      person: details.refusal ? null : AssistantMount.reviewPerson(item.action, item.arguments),
       details: details,
       refusal: details.refusal,
       exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,
@@ -267,9 +272,51 @@ export class AssistantMount {
     };
   }
 
+  /** The seamstress a booking is with, or null. */
+  static reviewPerson(action, args) {
+    const check = action === "book_fitting" && AssistantMount.desk ? AssistantMount.desk(args) : null;
+    return check && check.ok ? check.person : null;
+  }
+
   /**
-   * Open the confirmation dialog: a question, a plain sentence, the readable details,
-   * the exact call under "Technical details", and two buttons.
+   * The top of a booking: the seamstress's own room and their label, as on their profile.
+   *
+   * :param person: The seamstress.
+   * :return: The element, or null when the profiles are not there.
+   */
+  static personHead(person) {
+    const { dress, label, lookOf } = AssistantMount.profiles || {};
+    if (!person || !dress) {
+      return null;
+    }
+    const look = lookOf(person);
+    const head = dress(document.createElement("div"), look);
+    head.classList.add("assistant-who");
+    if (look.cover) {
+      const room = document.createElement("img");
+      room.src = look.cover;
+      room.alt = "";
+      head.append(room);
+    }
+    head.append(label(person, "strong"));
+    return head;
+  }
+
+  /** A detail with its answer in bold: the time of "Wed 30 Dec, 14:00, a video call", the sum of "£221 to sew it". */
+  static fillDetail(cell, value) {
+    const text = String(value);
+    const [lead] = /^(?:£[\d,.]*\d|\w{3} \d{1,2} \w{3,9}, \d{1,2}:\d{2})/.exec(text) || [""];
+    if (lead) {
+      const strong = document.createElement("strong");
+      strong.textContent = lead;
+      cell.append(strong);
+    }
+    cell.append(text.slice(lead.length));
+  }
+
+  /**
+   * Open the confirmation dialog: who it is with, a question, the readable details on a
+   * card, a plain sentence, two buttons, and the exact call under "Technical details".
    *
    * :param content: What the dialog says, from dialogContent().
    * :param resolve: Receives true when the visitor confirms, and false otherwise.
@@ -286,21 +333,23 @@ export class AssistantMount {
     heading.autofocus = true;
     const sentence = document.createElement("p");
     sentence.textContent = content.sentence;
-    dialog.append(heading, sentence);
+    const head = AssistantMount.personHead(content.person);
+    dialog.append(...(head ? [head] : []), heading);
     const exact = document.createElement("details");
     const exactLabel = document.createElement("summary");
     exactLabel.textContent = "Technical details";
     const exactText = document.createElement("pre");
     exactText.textContent = content.exact;
     exact.append(exactLabel, exactText);
-    const entries = Object.entries(content.details);
+    // the label at the top says who it is already
+    const entries = Object.entries(content.details).filter(([label]) => !(head && label === "Who"));
     if (entries.length) {
       const list = document.createElement("dl");
       for (const [label, value] of entries) {
         const term = document.createElement("dt");
         term.textContent = label;
         const description = document.createElement("dd");
-        description.textContent = String(value);
+        AssistantMount.fillDetail(description, value);
         list.append(term, description);
       }
       dialog.append(list);
@@ -317,7 +366,7 @@ export class AssistantMount {
     declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
     // Escape also closes the dialog, without "confirm".
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
-    dialog.append(exact, confirmButton, declineButton);
+    dialog.append(sentence, confirmButton, declineButton, exact);
     document.body.append(dialog);
     dialog.showModal();
   }

@@ -9,7 +9,7 @@
 // says so and gives a link that opens the shop with the line in its basket instead
 // (#basket=..., which js/shop.js reads when the page loads). It takes no personal details,
 // and the calling assistant gets back whether the cut is in a basket, a reference and the cut.
-import { ShopPage, BasketStore, basketHash } from "../js/shop.js";
+import { ShopPage, BasketStore, basketHash, fabricPhoto } from "../js/shop.js";
 import { SiteActions } from "../site-actions.js";
 
 /**
@@ -67,15 +67,30 @@ export class BasketWindow {
   static REFERENCE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
   /**
-   * Layout for this small window, on top of the shop's stylesheet.
+   * Layout for this small window, on top of the shop's stylesheets: a darker paper with the cut on a white
+   * card under a photograph of the fabric, so the details stand out (as in the chat and the Studio's booking).
    */
   static STYLE = `
-.basket-window main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
-.basket-window h1 { font-size: 1.5rem; font-weight: 600; margin: 4px 0 8px; }
-.basket-window .panel { margin-top: 16px; }
-.basket-window dl { display: grid; grid-template-columns: fit-content(45%) 1fr; gap: 4px 16px; margin: 0 0 8px; }
-.basket-window dt { font-weight: 600; }
-.basket-window dd { margin: 0; }
+:root, body.basket-window { background: #ecdabd; }
+.basket-window .masthead { border-top: 6px solid var(--wine); }
+.basket-window main { max-width: 600px; margin: 0 auto; padding: 16px 16px 20px; }
+.basket-window :is(h1, h2) { font: 400 clamp(1.7rem, 5vw, 2.15rem)/1.1 pattern, Georgia, serif; letter-spacing: -0.02em; color: #682232; margin: 4px 0 8px; }
+.basket-window main p { color: #4a3527; }
+.basket-window .panel { margin-top: 14px; padding: 0 20px 16px; border: 0; border-radius: 0; background: #fffefa; box-shadow: 0 1px 4px #4f281e40; }
+.basket-window .panel > h2 { padding-top: 18px; }
+.basket-window .cut-photo { display: block; height: 60px; margin: 0 -20px 4px; background: center / cover; }
+.basket-window dl { display: grid; grid-template-columns: max-content 1fr; gap: 0; margin: 0 0 8px; }
+.basket-window :is(dt, dd) { margin: 0; padding: 7px 0; border-top: 1px solid #e6d6bf; }
+.basket-window dl > :is(dt:first-child, dt:first-child + dd) { border-top: 0; }
+.basket-window dt { padding-right: 22px; font-weight: 600; color: #7a2a34; }
+.basket-window dd:last-child { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.basket-window .panel .fine { margin: 0; }
+@media (min-width: 520px) {
+  .basket-window .panel:has(.cut-photo) { display: grid; grid-template-columns: 1fr 190px; column-gap: 20px; padding-right: 0; }
+  .basket-window .cut-photo { grid-column: 2; grid-row: 1 / span 2; height: auto; margin: 0 0 -16px; }
+}
+.basket-window .actions .btn { border-radius: 0; }
+.basket-window .actions .btn-quiet { background: #fffefa; border: 1px solid #281e19; color: #281e19; }
 .basket-window .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .basket-window .reference { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0 0 8px; }
 `;
@@ -199,7 +214,11 @@ export class BasketWindow {
     const icon = document.createElement("link");
     icon.rel = "icon";
     icon.href = new URL("../favicon.svg", import.meta.url).href;
-    document.head.append(base, sheet, icon, BasketWindow.element("style", BasketWindow.STYLE));
+    // the look the shop page has on top of both
+    const look = document.createElement("link");
+    look.rel = "stylesheet";
+    look.href = new URL("../css/look.css", import.meta.url).href;
+    document.head.append(base, sheet, look, icon, BasketWindow.element("style", BasketWindow.STYLE));
   }
 
   /**
@@ -247,6 +266,13 @@ export class BasketWindow {
     const list = document.createElement("dl");
     for (const [label, value] of BasketWindow.summaryRows(check)) {
       list.append(BasketWindow.element("dt", label), BasketWindow.element("dd", value));
+    }
+    const photo = fabricPhoto(state.request.fabricId, state.request.colourId);
+    if (photo) {
+      const cloth = BasketWindow.element("span", "", "cut-photo");
+      cloth.setAttribute("aria-hidden", "true");
+      cloth.setAttribute("style", `background-image: url("${new URL(`../${photo}`, import.meta.url).href}")`);
+      card.append(cloth);
     }
     card.append(list, BasketWindow.element("p", "Cut to order in one continuous length. Cut fabric can't be returned for change of mind.", "fine"));
     return card;

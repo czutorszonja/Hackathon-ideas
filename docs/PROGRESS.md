@@ -75,6 +75,16 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D31. The yes before a booking, and before a cut goes in the bag
+
+Founder, 29 December: the "Book this seamstress?" panel is "a bit too plain ... the info is blending into the panel".
+
+- The panel opens with the seamstress's own room and woven label (`personHead()` in `site.js`, the same colours and
+  lettering as their profile; `lookOf`, `dress` and `label` now live in `js/seamstress-profiles.js`). The details are a
+  white card on the chat's darker paper, with the time and the price in bold. A phone on its side leaves the photo out.
+- The Remnant Room's own window, "Add this fabric to your bag?", had the same fault and the shop's old look. It has the
+  shop's present look now, the same card, and the photograph of the fabric (`bridge/basket-window.js`).
+
 ### D30. The film shows one sleek outfit, built message by message
 
 Founder, 29 December: the outfit in the form pictures looked folky and too large; it should look sleek or elegant,

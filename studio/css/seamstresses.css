@@ -270,30 +270,49 @@
   #sm-form { padding:2.2rem 1.1rem 1.4rem; }
 }
 
-/* the yes before a booking made in the chat */
-.assistant-review { border:0; border-top:6px solid var(--wine); border-radius:0; max-width:34rem; padding:1.7rem 1.9rem 1.8rem; background:#fff8ea; color:var(--ink); box-shadow:0 22px 60px #2a120c59; font:inherit; }
-.assistant-review h2 { margin:0 0 .5rem; color:var(--wine); font:400 1.9rem/1.12 pattern,Georgia,serif; letter-spacing:-.02em; outline:0; }
-.assistant-review p { margin:0; font-size:.95rem; }
-.assistant-review dl { gap:.45rem 1.2rem; margin:1.1rem 0; padding:.95rem 0; border-block:1px solid #d9c4ab; }
-.assistant-review summary { cursor:pointer; font-size:.88rem; }
-.assistant-review pre { font-size:.8rem; }
-.assistant-review button { min-height:46px; margin:.35rem .6rem 0 0; padding:.55rem 1.5rem; border:1px solid var(--wine); border-radius:0; background:var(--wine); color:#fff9ec; font:inherit; font-weight:600; cursor:pointer; }
+/* the yes before a booking made in the chat: their room and their label, then what is booked on a white card
+   (founder, 29 Dec: "a bit too plain, the info is blending into the panel") */
+.assistant-review { border:0; border-top:6px solid var(--wine); border-radius:0; width:min(35rem,calc(100% - 32px)); max-width:none; max-height:calc(100dvh - 24px); padding:0 1.6rem 1.3rem; background:#ecdabd; color:#2d2018; box-shadow:0 22px 60px #2a120c80; font:inherit; }
+.assistant-review::backdrop { background:#2a120c99; }
+.assistant-who { --sm-soft:color-mix(in srgb,var(--sm-ink) 82%,var(--sm-paper)); --sm-name:1.75rem; margin:0 -1.6rem 1.05rem; }
+.assistant-who img { display:block; width:100%; height:11.5rem; object-fit:cover; object-position:50% 16%; }
+.assistant-who .sm-label { display:block; margin:-2.5rem 0 0 1.2rem; }
+.assistant-review:not(:has(.assistant-who)) { padding-top:1.5rem; }
+.assistant-review h2 { margin:0 0 .8rem; color:var(--wine); font:400 2rem/1.1 pattern,Georgia,serif; letter-spacing:-.02em; outline:0; }
+.assistant-review dl { grid-template-columns:6.2rem 1fr; gap:0; margin:0 0 .9rem; padding:.2rem 1.15rem; background:#fffefa; box-shadow:0 1px 4px #4f281e40; font-size:1rem; line-height:1.4; }
+.assistant-review :is(dt,dd) { margin:0; padding:.62rem 0; border-top:1px solid #e6d6bf; }
+.assistant-review dt { color:#7a2a34; font-weight:600; }
+.assistant-review dl > :is(dt:first-child,dt:first-child + dd) { border-top:0; }
+.assistant-review dd::first-letter { text-transform:uppercase; }
+.assistant-review dd strong { font-weight:700; font-size:1.12rem; line-height:1; color:#2d2018; }
+.assistant-review p { margin:0 0 .5rem; color:#4a3527; font-size:.92rem; line-height:1.45; }
+.assistant-review details { margin:.8rem 0 0; }
+.assistant-review summary { width:fit-content; color:#4a3527; cursor:pointer; font-size:.88rem; }
+.assistant-review pre { margin:.5rem 0 0; padding:.7rem .85rem; background:#fffefa; font-size:.8rem; }
+.assistant-review button { min-height:48px; margin:.35rem .6rem 0 0; padding:.55rem 1.6rem; border:1px solid var(--wine); border-radius:0; background:var(--wine); color:#fff9ec; font:inherit; font-weight:600; cursor:pointer; }
 .assistant-review button:hover { background:#46131c; }
-.assistant-review button.assistant-decline { border-color:currentColor; }
-.assistant-review button.assistant-decline:hover { background:#f1e0c8; }
+.assistant-review button.assistant-decline { border-color:#2d2018; background:#fffefa; color:#2d2018; }
+.assistant-review button.assistant-decline:hover { background:#f6e9d3; }
 .assistant-review :is(button,summary):focus-visible { outline:3px solid var(--wine); outline-offset:3px; }
-@media (max-width:760px),(max-height:500px) {
-  .assistant-review { width:calc(100% - 32px); padding:1.1rem 1.15rem 1.2rem; }
-  .assistant-review h2 { font-size:1.6rem; }
-  .assistant-review :is(p,dl) { font-size:.92rem; line-height:1.4; }
-  .assistant-review dl { grid-template-columns:auto 1fr; gap:.4rem .9rem; margin:.8rem 0; padding:.7rem 0; }
-  .assistant-review dl dd { margin:0; }
-  .assistant-review details { margin:.5rem 0; }
+@media (max-width:760px) {
+  .assistant-review { padding:0 1.1rem 1.1rem; }
+  .assistant-who { --sm-name:1.5rem; margin:0 -1.1rem .85rem; }
+  .assistant-who img { height:8.6rem; }
+  .assistant-who .sm-label { margin-left:.8rem; }
+  .assistant-review h2 { font-size:1.65rem; margin-bottom:.65rem; }
+  .assistant-review dl { grid-template-columns:4.9rem 1fr; padding:.1rem .9rem; font-size:.95rem; }
+  .assistant-review :is(dt,dd) { padding:.5rem 0; }
 }
-@media (min-width:560px) and (max-height:500px) {
-  .assistant-review { max-width:42rem; max-height:calc(100dvh - 16px); padding:.7rem 1.1rem .8rem; }
-  .assistant-review h2 { margin-bottom:.2rem; font-size:1.35rem; }
-  .assistant-review :is(p,dl) { font-size:.88rem; line-height:1.35; }
-  .assistant-review dl { gap:.15rem .9rem; margin:.45rem 0; padding:.45rem 0; }
-  .assistant-review details { margin:.3rem 0; }
+/* a phone on its side: no picture, so that the answer fits */
+@media (max-height:500px) {
+  .assistant-review { width:min(42rem,calc(100% - 32px)); max-height:calc(100dvh - 8px); padding:0 1.1rem .5rem; }
+  .assistant-who { margin:0 0 .5rem; padding-top:.6rem; }
+  .assistant-who img { display:none; }
+  .assistant-who .sm-label { margin:0; padding-block:.3rem .35rem; --sm-name:1.15rem; }
+  .assistant-review h2 { margin-bottom:.35rem; font-size:1.35rem; }
+  .assistant-review dl { margin-bottom:.45rem; font-size:.88rem; line-height:1.3; }
+  .assistant-review :is(dt,dd) { padding:.26rem 0; }
+  .assistant-review p { margin-bottom:0; font-size:.84rem; line-height:1.3; }
+  .assistant-review button { min-height:44px; }
+  .assistant-review details { margin-top:.3rem; }
 }

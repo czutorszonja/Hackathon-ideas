@@ -165,3 +165,34 @@ test("someone can add their own profile, and take it away", { skip, timeout: 600
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("the yes before a booking: whose it is at the top, the details on a card that stands out, both answers in sight", { skip, timeout: 60000 }, async () => {
+  for (const [width, height] of [[1280, 800], [390, 780], [844, 390]]) {
+    const at = `${width} × ${height}`, { context, page, errors } = await open(width, height);
+    const d = await page.evaluate(async () => {
+      const [{ AssistantMount }, { checkFitting }, { App }, profiles] = await Promise.all([import("/site.js"), import("/js/fitting-room.js"), import("/js/app.js"), import("/js/seamstress-profiles.js")]);
+      AssistantMount.desk = (args) => checkFitting(App.page, args); AssistantMount.profiles = profiles; // what start() sets
+      window.answer = null;
+      AssistantMount.openDialog(AssistantMount.dialogContent({ action: "book_fitting", origin: location.origin, effect: "irreversible", arguments: { seamstress: "Kit Farquhar", time: "first" } }), (yes) => { window.answer = yes; });
+      const box = document.querySelector("dialog.assistant-review"), card = box.querySelector("dl"), rgb = (e) => getComputedStyle(e).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const light = (c) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const [a, b] = [light(rgb(card)), light(rgb(box))];
+      return {
+        name: box.querySelector(".sm-who").textContent, room: box.querySelector("img").getAttribute("src"), rows: [...box.querySelectorAll("dt")].map((e) => e.textContent), bold: [...box.querySelectorAll("dd strong")].map((e) => e.textContent),
+        step: (a + 0.05) / (b + 0.05), named: document.activeElement.id, over: box.scrollHeight - box.clientHeight, buttons: [...box.querySelectorAll("button")].map((e) => [e.textContent, Math.round(e.getBoundingClientRect().bottom) <= innerHeight]),
+      };
+    });
+    assert.equal(d.name, "Kit Farquhar"); assert.equal(d.room, PROFILES.kit.cover);
+    assert.deepEqual(d.rows.filter((r) => r !== "Outfit"), ["When", "They get", "Price"], "the label says who, once");
+    assert.match(d.bold.join(" | "), /^\w{3} \d+ \w+, \d+:\d\d \| £\d+/, "the time and the price are what the eye finds");
+    assert.ok(d.step >= 1.3, `${at}: the card stands out from the panel (${d.step.toFixed(2)}; it was 1, no card at all, when the founder said it blends in)`);
+    assert.equal(d.named, "assistant-review-title", "a stray Enter answers nothing");
+    assert.deepEqual(d.buttons, [["Yes, book it", true], ["Not now", true]], at);
+    assert.ok(d.over <= 1, `${at}: nothing to scroll (${d.over})`);
+    await page.getByRole("button", { name: "Not now" }).click();
+    await page.waitForFunction(() => window.answer === false);
+    assert.equal(await page.locator("dialog.assistant-review").count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});

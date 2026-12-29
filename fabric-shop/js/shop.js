@@ -986,6 +986,8 @@ function el(tag, attrs = {}, ...children) {
 }
 
 const TEXTURED = new Set(FABRICS.filter((f) => f.texture).map((f) => f.id));
+/** The photograph of a fabric in one colour, from the site's folder, or null (bridge/basket-window.js shows it). */
+export const fabricPhoto = (fabricId, colourId) => (TEXTURED.has(fabricId) ? `media/cloth/${fabricId}--${colourId}.webp` : null);
 // The photographed cloth (media/cloth/<fabric>--<colour>.webp, baked from a Poly Haven scan in
 // that colour) loads when its swatch comes near the screen (at once with no IntersectionObserver);
 // until then, and with no image, the swatch's CSS pattern shows in the colour.
