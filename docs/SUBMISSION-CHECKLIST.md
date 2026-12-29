@@ -87,16 +87,16 @@ own words, which are kept on their computer and not in this public project.
 |---|---|---|
 | 0:00 | The Home film | The idea: a few pieces, endless outfits |
 | 0:18 | **Meet the agents**: the stylist, the cutter, the shopkeeper on another website | Which agents work here |
-| 0:24 | "I'm a US 4. Design me a column skirt in ivory silk" | The agent works on the page: the mannequin takes your size, and a new garment appears |
-| 0:34 | "Make it floor length with a slit", "Now in black silk", "Add gold art deco embroidery", played faster and marked so | The agent builds the design with you: the cut, the fabric, the embroidery |
-| 0:42 | "Find me the best matching pieces", with **See your agents at work** open | The agents run in the browser: the stylist searches the marketplace and dresses the mannequin |
-| 0:54 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
-| 0:59 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
-| 1:08 | "Add 3.5 m of black silk to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
-| 1:18 | "What can I make from the leftovers?", **Allow**, "Make the headband" | Useful in real life: less waste, made in your own fabric |
-| 1:27 | The marketplace: past several designers to one design with its prices, then **List a piece**, with the designer's 80% share | Who it is for: anyone can sell a design here, and keeps most of the price |
-| 1:41 | "Who can sew this near Manchester?", the map with the closest and the best match, "Book the best match", **Yes, book it**, then their profile | A third agent, for real life: a local seamstress, booked only after your yes. Sewing gets paid too |
-| 1:51 | The finished outfit | The last line, held still |
+| 0:28 | "I'm a US 4. Design me a column skirt in ivory silk" | The agent works on the page: the mannequin takes your size, and a new garment appears |
+| 0:36 | "Make it floor length with a slit", "Now in black silk", "Add gold art deco embroidery", played faster and marked so | The agent builds the design with you: the cut, the fabric, the embroidery |
+| 0:44 | "Find me the best matching pieces", with **See your agents at work** open | The agents run in the browser: the stylist searches the marketplace and dresses the mannequin |
+| 0:56 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
+| 1:01 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
+| 1:10 | "Add 3.5 m of black silk to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
+| 1:20 | "What can I make from the leftovers?", **Allow**, "Make the headband" | Useful in real life: less waste, made in your own fabric |
+| 1:29 | The marketplace: past several designers to one design with its prices, then **List a piece**, with the designer's 80% share | Who it is for: anyone can sell a design here, and keeps most of the price |
+| 1:42 | "Who can sew this near Manchester?", the map with the closest and the best match, "Book the best match", **Yes, book it**, then their profile | A third agent, for real life: a local seamstress, booked only after your yes. Sewing gets paid too |
+| 1:52 | The finished outfit | The last line, held still |
 
 - **One sentence each, no clicking:** every chat is saved with its design, so you can come back and carry on; it also
   works with no AI key.
