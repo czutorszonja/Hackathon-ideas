@@ -109,7 +109,7 @@ With your own key you can ask for anything in your own words, and drop up to thr
 - More partner sites with agents of their own, such as fabric shops and mills.
 - Real charity partners for the offcuts.
 
-SZUGAR Studio and The Remnant Room are demos: the shop is fictional, no payment is taken and nothing is posted.
+SZUGAR Studio and The Remnant Room are demos: the shop, the designers and the seamstresses are made up, no payment is taken, nobody is contacted and nothing is posted.
 ```
 
 ## Built with (tags)

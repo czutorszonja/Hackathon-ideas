@@ -220,7 +220,7 @@
 #sm-times i { display:block; font-style:normal; }
 #sm-times input:checked + span { border-color:var(--sm-accent); background:color-mix(in srgb,var(--sm-accent) 14%,var(--sm-paper)); color:var(--sm-accent); box-shadow:inset 0 -3px var(--sm-accent); font-weight:600; }
 #sm-times input:focus-visible + span { outline:3px solid var(--sm-accent); outline-offset:2px; }
-#sm-msg { color:var(--sm-accent); font-weight:600; }
+#sm-msg { scroll-margin-bottom:18px; color:var(--sm-accent); font-weight:600; }
 #sm-tech { border-top:1px solid var(--sm-rule); padding-top:.7rem; }
 #sm-tech[hidden] { display:none; }
 #sm-tech button { min-height:40px; padding:0; border:0; background:none; color:var(--sm-accent); font:inherit; font-weight:600; text-decoration:underline; text-underline-offset:.24em; cursor:pointer; }
