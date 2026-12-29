@@ -52,7 +52,7 @@ export const STEPS = [
   {
     name: "The leftovers", seconds: 13, note: "Made from what is left of my fabric",
     shows: "Less waste: what is left after cutting becomes something small in the same fabric.",
-    async run(k) { await k.ask("What can I make from the leftovers?"); await k.wait(0.6); await k.allow(); await k.answered(); await k.wait(0.6); await k.ask("Make the neck scarf"); return k.answered(); },
+    async run(k) { await k.ask("What can I make from the leftovers?"); await k.wait(0.3); await k.allow(); await k.answered(); await k.wait(0.3); await k.ask("Make the neck scarf"); return k.answered(); },
     check: /neck scarf made/i,
   },
   {
@@ -60,11 +60,10 @@ export const STEPS = [
     shows: "Who it is for: every design has its designer's name and a price.",
     async run(k) {
       await k.click(k.page.locator('.site-nav a[href="#market"]').first()); await k.rest(); await k.wait(0.4);
-      // one design with its designer and prices, then the names of the others
+      // past the first designs, each with its designer, to one that opens with its prices
       const one = k.page.locator(".mk-card", { hasText: "Opera maxi" }).first();
-      await k.glide(await one.evaluate((c) => { const r = c.getBoundingClientRect(); return Math.max(0, r.top + r.height / 2 - innerHeight / 2); }), 1.5);
-      await k.click(one.locator(".mk-open").first()); await k.rest(); await k.wait(2.4); await k.page.keyboard.press("Escape"); await k.wait(0.2);
-      await k.glide(420, 1.6);
+      await k.glide(await one.evaluate((c) => { const r = c.getBoundingClientRect(); return Math.max(0, r.top + r.height / 2 - innerHeight / 2); }), 1.2);
+      await k.click(one.locator(".mk-open").first()); await k.rest(); await k.wait(2.2); await k.page.keyboard.press("Escape");
     },
   },
   {
