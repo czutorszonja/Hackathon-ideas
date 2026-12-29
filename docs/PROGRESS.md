@@ -75,6 +75,12 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D35. A link inside bold words in the chat is a link
+
+The laptop session, 29 December: `**[The Remnant Room](https://...)**` showed its brackets and its address. The kit's
+`runtime/cruse-render.js` draws bold and italic words as they are, and nothing in runtime/ is changed here, so `js/ux.js`
+(both sites) draws those links after it, with the kit's own rules: http, https and mailto only, never HTML.
+
 ### D34. A real AI knows that it can make something from the leftovers
 
 The laptop session, 29 December, two runs with a real AI: it offered a zip purse from the leftovers, then said "the studio
@@ -83,8 +89,8 @@ state is not read again at the next message.
 
 - The front agent's leftovers line and `change_outfit`'s description now say that attach makes one. Shorter wording
   elsewhere pays for it: 15,692 characters in the first call, margin 308.
-- Tested without a model: every id the state offers, and the shop's name for it, makes the piece. Not proven here: a real
-  AI doing it. That needs a key, so it is for the founder's laptop.
+- Tested without a model: every id the state offers, and the shop's name for it, makes the piece. The laptop session
+  then saw a real AI do it on the live site: it made a velvet hair bow and put it on the mannequin.
 
 ### D33. Joining as a seamstress is an application
 

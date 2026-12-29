@@ -450,6 +450,8 @@
       msgs.tabIndex = 0;
       msgs.setAttribute("role", "region");
       msgs.setAttribute("aria-label", "Chat messages");
+      drawLinks(msgs);
+      if (typeof MutationObserver !== "undefined") new MutationObserver(() => drawLinks(msgs)).observe(msgs, { childList: true, subtree: true });
     }
     for (const hint of app.querySelectorAll("#ns-profile-hint")) {
       if (/^\s*To start/.test(hint.textContent || "")) hint.classList.add("ux-hide");
@@ -459,6 +461,36 @@
     if (ask.isOpen() && input && drawn(input)) {
       const active = document.activeElement;
       if (active && section.contains(active) && !app.contains(active) && active !== input) focusQuietly(input);
+    }
+  }
+  // The runtime draws bold and italic words as they are, so a link inside them showed as [words](address), and a link
+  // whose words are bold showed its stars. Both are drawn here, from the text alone, with the runtime's own link rules.
+  const WRITTEN_LINK = /\[([^\]\n]+)\]\(([^\s)]+)\)/g;
+  function linkTo(address, words) {
+    let url = null;
+    try { url = new URL(address); } catch { /* no whole address: the words stay plain text */ }
+    const el = document.createElement(url && /^(https?|mailto):$/.test(url.protocol) ? "a" : "span");
+    if (el.tagName === "A") { el.href = url.href; el.target = "_blank"; el.rel = "noopener noreferrer"; }
+    el.textContent = words;
+    return el;
+  }
+  function drawLinks(msgs) {
+    for (const el of msgs.querySelectorAll(".ns-rich strong, .ns-rich em")) {
+      if (el.childElementCount || !el.textContent.includes("](")) continue;
+      const text = el.textContent, parts = [];
+      let end = 0;
+      for (const m of text.matchAll(WRITTEN_LINK)) {
+        parts.push(text.slice(end, m.index), linkTo(m[2], m[1]));
+        end = m.index + m[0].length;
+      }
+      if (parts.length) el.replaceChildren(...parts, text.slice(end));
+    }
+    for (const a of msgs.querySelectorAll(".ns-rich a")) {
+      const bold = !a.childElementCount && a.textContent.match(/^\*\*([^*]+)\*\*$/);
+      if (!bold) continue;
+      const strong = document.createElement("strong");
+      strong.textContent = bold[1];
+      a.replaceChildren(strong);
     }
   }
   function watchAssistant() {

@@ -447,3 +447,36 @@ test("Ask on The Remnant Room opens its assistant as the sheet", { skip: noBrows
   assert.deepEqual(await page.evaluate(() => window.asked), [true]);
   await context.close();
 });
+
+// founder's laptop, 29 December 2026: "**[The Remnant Room](https://...)**" showed its brackets and its address
+for (const origin of Object.keys(ORIGINS)) {
+  test(`a link inside bold or italic words in an answer is a link (${origin})`, { skip: noBrowser, timeout: 90000 }, async () => {
+    const { context } = await askContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.goto(`${origin}/`, { waitUntil: "load" });
+    await page.waitForFunction(() => window.UX && document.querySelector("#ns-msgs[tabindex]"), null, { timeout: 45000 });
+    const shown = await page.evaluate(async () => {
+      const { renderMarkdown } = await import("/runtime/cruse-render.js"), box = document.querySelector("#ns-msgs"), said = [];
+      for (const text of [
+        "Buy it at **[The Remnant Room](https://szugar-remnant-room.pages.dev/)**.",
+        "**Look at [one](https://a.example/x) and [two](https://b.example/) today** and *[three](mailto:a@b.example)*",
+        "- [**The Remnant Room**](https://szugar-remnant-room.pages.dev/) has it",
+        "**[bad](javascript:alert(1))** **[<img src=x onerror=alert(1)>](https://c.example/)**",
+        "**Plain bold [with brackets] (and more)** and [a plain link](https://d.example/)",
+      ]) {
+        const b = document.createElement("div"); b.className = "ns-msg bot"; box.append(b); renderMarkdown(b, text);
+        await new Promise((r) => setTimeout(r, 30));
+        said.push({ text: b.textContent, links: [...b.querySelectorAll("a")].map((a) => [a.textContent, a.href, a.target, a.rel]), bold: b.querySelectorAll("strong").length, img: b.querySelectorAll("img").length });
+      }
+      return said;
+    });
+    const to = (words, href) => [words, href, "_blank", "noopener noreferrer"], shop = to("The Remnant Room", "https://szugar-remnant-room.pages.dev/");
+    assert.deepEqual(shown[0], { text: "Buy it at The Remnant Room.", links: [shop], bold: 1, img: 0 });
+    assert.deepEqual(shown[1], { text: "Look at one and two today and three", links: [to("one", "https://a.example/x"), to("two", "https://b.example/"), to("three", "mailto:a@b.example")], bold: 1, img: 0 });
+    assert.deepEqual(shown[2], { text: "The Remnant Room has it", links: [shop], bold: 1, img: 0 });
+    // never a script address, and words are only ever words
+    assert.deepEqual(shown[3].links, [to("<img src=x onerror=alert(1)>", "https://c.example/")]); assert.equal(shown[3].img, 0);
+    assert.deepEqual(shown[4], { text: "Plain bold [with brackets] (and more) and a plain link", links: [to("a plain link", "https://d.example/")], bold: 1, img: 0 });
+    await context.close();
+  });
+}
