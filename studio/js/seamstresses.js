@@ -79,9 +79,14 @@ const BOOKED = "szugar.fittings.v1"; // the fittings they arranged
 const read = (key) => { try { const x = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(x) ? x : []; } catch { return []; } };
 const write = (key, rows) => { try { localStorage.setItem(key, JSON.stringify(rows)); return true; } catch { return false; } };
 
-/** Profiles made on this browser with "Join as a seamstress". */
-export const joined = () => read(KEPT).filter((p) => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.sews) && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Number.isFinite(p.rate))
-  .map((p) => ({ ...p, sews: p.sews.filter((s) => Object.hasOwn(FABRICS, s)), knows: (Array.isArray(p.knows) ? p.knows : []).filter((s) => Object.hasOwn(STYLES, s)), work: [], ratings: null, rating: null, sewn: 0, own: true }));
+/** Everyone who applied on this browser with "Apply as a seamstress". */
+const applications = () => read(KEPT).filter((p) => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.sews) && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Number.isFinite(p.rate))
+  .map((p) => ({ ...p, sews: p.sews.filter((s) => Object.hasOwn(FABRICS, s)), knows: (Array.isArray(p.knows) ? p.knows : []).filter((s) => Object.hasOwn(STYLES, s)), work: [], photos: (Array.isArray(p.photos) ? p.photos : [p.photo]).filter((x) => typeof x === "string" && x.startsWith("data:image/")), ratings: null, rating: null, sewn: 0, own: true }));
+/** Those whose quality check is still to come (founder, 29 Dec 2026): on nobody's list until the yes. */
+export const applied = () => applications().filter((p) => p.review === "waiting");
+/** Those with a profile. One saved before there was a check has no review, and stays. */
+export const joined = () => applications().filter((p) => p.review !== "waiting");
+export const accept = (id) => write(KEPT, read(KEPT).map((p) => (p.id === id ? { ...p, review: undefined } : p)));
 export const join = (person) => write(KEPT, [person, ...read(KEPT).filter((p) => p.id !== person.id)].slice(0, 5));
 export const leave = (id) => write(KEPT, read(KEPT).filter((p) => p.id !== id));
 export const everyone = () => [...joined(), ...SEAMSTRESSES];

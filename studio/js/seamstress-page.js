@@ -6,7 +6,7 @@ import { pieces } from "./collective-data.js";
 import { uploadImage } from "./small-photo.js";
 import { place, distanceWords, countryName, placeWords, tooBig } from "./places.js";
 import { drawMap } from "./seamstress-map.js";
-import { STYLES, FABRICS, NEAR_MILES, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, searched, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
+import { STYLES, FABRICS, NEAR_MILES, accept, applied, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, searched, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
 import { dress, label, lookOf } from "./seamstress-profiles.js";
 
 const $ = (id) => document.getElementById(id);
@@ -60,7 +60,7 @@ const stars = (x) => {
   const p = x.person, row = node("p", "sm-rate");
   if (p.rating) row.append(node("b", "", one(p.rating)), node("span", "", `${p.years} years sewing`));
   else row.append(node("span", "", "New here, no ratings yet"));
-  if (far(x)) row.append(node("span", "", awayOf(x)));
+  if (far(x) && !p.own) row.append(node("span", "", awayOf(x)));
   return row;
 };
 const country = () => (state.place ? state.place.country : "GB");
@@ -131,6 +131,7 @@ function render() {
   $("sm-grid").replaceChildren(...(state.all ? rest : rest.slice(0, SOME)).map(card));
   $("sm-all").hidden = state.all || rest.length <= SOME;
   strip();
+  waiting();
   if ($("sm-profile").open && state.open) profile(state.open);
 }
 /** The list of what they should be good at: the outfit first, by what it asks for. */
@@ -206,10 +207,10 @@ function profile(id) {
   if (!p) return;
   const look = lookOf(p), visit = x.inPerson || !state.place, kind = visit ? "fitting" : "video call", box = $("sm-profile");
   dress(box, look);
-  $("sm-cover").replaceChildren(cover(p), ...(look.note ? [node("p", "sm-note", look.note)] : []));
+  $("sm-cover").replaceChildren(p.own ? node("span", "sm-cover is-none") : cover(p), ...(look.note ? [node("p", "sm-note", look.note)] : []));
   $("sm-name").textContent = p.name;
   $("sm-town").textContent = p.town;
-  $("sm-where").textContent = [p.years && `${p.years} years sewing`, p.sewn && `${p.sewn} pieces sewn here`, far(x) && `${far(x)} from you`, p.byPost ? (x.inPerson ? "Sews by post too" : "Sews by post") : "Visits only"].filter(Boolean).join(" · ");
+  $("sm-where").textContent = [p.years && `${p.years} years sewing`, p.sewn && `${p.sewn} pieces sewn here`, !p.own && far(x) && `${far(x)} from you`, p.byPost ? (x.inPerson ? "Sews by post too" : "Sews by post") : "Visits only"].filter(Boolean).join(" · ");
   $("sm-story").textContent = [look.story, look.now].filter(Boolean).join(" ");
   $("sm-review").hidden = !look.review;
   $("sm-review").querySelector("p").textContent = `“${look.review}”`;
@@ -219,6 +220,10 @@ function profile(id) {
   $("sm-work").replaceChildren(...album(look, look.sewn, 0, x.similar));
   $("sm-other").replaceChildren(...album(look, look.other, 3));
   for (const part of box.querySelectorAll(".sm-album")) part.hidden = !look.sewn.length;
+  // somebody who applied has the pictures they sent, and nobody else's, under a band of plain paper
+  const own = p.own ? p.photos : [], theirs = $("sm-other").parentElement;
+  theirs.querySelector("h3").textContent = p.own ? "My work" : "My other work";
+  if (own.length) { theirs.hidden = false; $("sm-other").replaceChildren(...own.map((src, i) => { const fig = node("figure"); fig.append(Object.assign(node("img", "sm-shot"), { src, alt: `Work by ${p.name}, picture ${i + 1}` })); return fig; })); }
   const shown = look.sewn.flatMap((s) => s.ids), also = p.work.filter((w) => !shown.includes(w)).map((w) => pieces.find((q) => q.id === w).name);
   $("sm-also").textContent = also.length ? `Also sewn here: ${and(also)}.` : "";
   $("sm-ratings").replaceChildren(...(p.ratings ? [["Fit", p.ratings.fit], ["Finish", p.ratings.finish], ["On time", p.ratings.onTime]].map(([word, n]) => {
@@ -302,25 +307,91 @@ for (const [key, of] of [["knows", STYLES], ["sews", FABRICS]]) $("sm-form").que
   label.append(box, node("span", "", word[0].toUpperCase() + word.slice(1)));
   return label;
 }));
-$("sm-join").addEventListener("click", () => { $("sm-form").reset(); $("sm-form-msg").textContent = ""; $("sm-new").showModal(); });
-$("sm-form").addEventListener("submit", async (e) => {
+let shots = [], choosing = 0; // the pictures they chose, already small
+const MOST = 6, form = $("sm-form");
+form.elements.photos.addEventListener("change", async () => {
+  const files = [...form.elements.photos.files], turn = ++choosing, box = $("sm-shots"), small = [];
+  shots = [];
+  box.textContent = "";
+  $("sm-form-msg").textContent = files.length > MOST ? `Only the first ${MOST} pictures are sent.` : "";
+  try { for (const file of files.slice(0, MOST)) small.push(await uploadImage(file, 640)); } catch (err) {
+    if (turn !== choosing) return;
+    form.elements.photos.value = "";
+    $("sm-form-msg").textContent = err.name === "Error" ? err.message : "A picture couldn’t be read. Try another file.";
+    return;
+  }
+  if (turn !== choosing) return; // they chose others in the meantime
+  shots = small;
+  box.replaceChildren(...small.map((src, i) => Object.assign(node("img"), { src, alt: `Picture ${i + 1} of ${small.length}` })));
+});
+/** Their application as a card: the first picture, the name and town, and how many pictures went with it. */
+function applicant(p) {
+  const face = node("div", "mk-wait"), body = node("div"), n = p.photos.length;
+  if (n) face.append(Object.assign(node("img"), { src: p.photos[0], alt: "" }));
+  body.append(node("strong", "", p.name), node("span", "", `${p.town} · ${n} ${n === 1 ? "picture" : "pictures"} of your work`));
+  face.append(body);
+  return face;
+}
+/** What waits for its quality check stands above the list, for the person who sent it. Nobody else has it. */
+function waiting() {
+  const rows = applied(), box = $("sm-waiting");
+  box.hidden = !rows.length;
+  box.replaceChildren(...rows.map((p) => {
+    const row = applicant(p), yes = button("Approve it (demo)", () => approve(p)), back = button("Take it back", () => {
+      if (back.textContent !== "Yes, take it back") { back.textContent = "Yes, take it back"; back.removeAttribute("aria-label"); return; }
+      leave(p.id);
+      render();
+      $("sm-join").focus();
+    });
+    row.querySelector("div").append(node("em", "", "Waiting for a quality check"), node("b", "mk-demo-tag", "Demo"));
+    yes.setAttribute("aria-label", `Approve ${p.name} (demo)`);
+    back.setAttribute("aria-label", `Take back the application of ${p.name}`);
+    row.append(yes, back);
+    return row;
+  }));
+  if (rows.length) box.append(node("p", "", "Nobody reviews it in this demo. Only you see this, in this browser."));
+}
+/** The yes a visitor gives in the demo: the profile is on the page from now on, and opens. */
+async function approve(p) {
+  accept(p.id);
+  $("sm-new").close();
+  await look(p.town);
+  render();
+  $("sm-said").append(" Approved (demo). Your profile is on this page, in this browser only.");
+  open(p.id);
+}
+/** The dialog's two faces: the form, and (with the application just sent) what happens to it now. */
+let sent = null;
+function sentIs(p) {
+  sent = p;
+  form.hidden = Boolean(p);
+  $("sm-sent").hidden = !p;
+  $("sm-new").classList.toggle("is-sent", Boolean(p));
+  $("sm-new").setAttribute("aria-labelledby", p ? "sm-sent-title" : "sm-new-h");
+  if (!p) return;
+  $("sm-sent-piece").replaceChildren(applicant(p));
+  $("sm-new").scrollTop = 0;
+  $("sm-sent-title").focus();
+}
+$("sm-approve").addEventListener("click", () => { if (sent) approve(sent); });
+$("sm-leave").addEventListener("click", () => { $("sm-new").close(); $("sm-waiting").querySelector("button")?.focus(); });
+$("sm-join").addEventListener("click", () => { form.reset(); shots = []; choosing++; $("sm-shots").textContent = ""; $("sm-form-msg").textContent = ""; sentIs(null); $("sm-new").showModal(); });
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const f = $("sm-form").elements, msg = $("sm-form-msg");
+  const f = form.elements, msg = $("sm-form-msg");
   try {
     const at = await place(f.town.value);
     if (!at) throw Error("I don’t know that town. Try a bigger one close by, or the first half of a UK postcode.");
-    const file = f.photo.files[0];
     const person = {
       id: `own-${crypto.randomUUID().slice(0, 12)}`, name: f.name.value.trim(), town: placeWords(at), country: at.country, lat: at.lat, lon: at.lon, says: f.says.value.trim(), rate: Math.min(90, Math.max(5, Math.round(f.rate.valueAsNumber || 16))),
-      ...Object.fromEntries(["knows", "sews"].map((key) => [key, [...$("sm-form").querySelectorAll(`[name=${key}]:checked`)].map((b) => b.value)])), byPost: f.post.checked, ...(file ? { photo: await uploadImage(file, 480) } : {}),
+      ...Object.fromEntries(["knows", "sews"].map((key) => [key, [...form.querySelectorAll(`[name=${key}]:checked`)].map((b) => b.value)])), byPost: f.post.checked, photo: shots[0], photos: shots, review: "waiting",
     };
     if (!person.name || !person.says) throw Error("Fill in your name and a line about you.");
-    if (!join(person)) throw Error("This browser can’t keep it: its storage is full or turned off.");
-    $("sm-new").close();
-    await look(placeWords(at));
-    $("sm-said").append(" Your profile is on this page, in this browser only.");
-    $("sm-said").scrollIntoView({ block: "start" });
-  } catch (err) { msg.textContent = err.name === "Error" ? err.message : "The picture couldn’t be read. Try another file."; }
+    if (!shots.length) throw Error("Your pictures are still being read. Try again in a moment.");
+    if (!join(person)) throw Error("This browser can’t keep it: its storage is full or turned off. Try fewer pictures.");
+    waiting();
+    sentIs(person);
+  } catch (err) { msg.textContent = err.name === "Error" ? err.message : "The application couldn’t be sent. Try again."; }
 });
 
 for (const d of [$("sm-profile"), $("sm-new")]) d.querySelector(".mk-close").addEventListener("click", () => d.close());

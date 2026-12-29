@@ -136,32 +136,90 @@ test("the page and a profile fit every screen", { skip, timeout: 90000 }, async 
   }
 });
 
-test("someone can add their own profile, and take it away", { skip, timeout: 60000 }, async () => {
-  const { context, page, errors } = await open(1280, 800);
+/** Three pictures somebody could send, from the site's own media. */
+const WORK = ["ruth", "vex", "joan"].map((id) => path.join(ROOT, `media/seamstresses/${id}.webp`));
+async function apply(page, name, files = WORK) {
   await page.locator("#sm-join").click();
-  await page.fill("#sm-form [name=name]", "Test Person");
-  await page.fill("#sm-form [name=town]", "York");
-  await page.fill("#sm-form [name=says]", "Linen, and nothing else.");
+  assert.ok(await page.locator("#sm-sent").isHidden(), "it opens on the form");
+  for (const [key, value] of [["name", name], ["town", "York"], ["says", "Linen, and nothing else."]]) await page.fill(`#sm-form [name=${key}]`, value);
   await page.locator("#sm-form [data-of=sews] label").first().click();
+  if (files.length) {
+    await page.setInputFiles("#sm-form [name=photos]", files);
+    await page.waitForFunction((n) => document.querySelectorAll("#sm-shots img").length === n, Math.min(6, files.length));
+  }
   await page.locator("#sm-form [type=submit]").click();
-  await page.waitForFunction(() => !document.getElementById("sm-new").open);
-  const mine = page.locator("#seamstresses article", { hasText: "Test Person" });
-  await mine.locator(".sm-go, .sm-open").first().click();
-  assert.equal(await page.textContent("#sm-name"), "Test Person");
-  assert.equal(await page.locator("#sm-profile .sm-album:not([hidden])").count(), 0, "no pictures of somebody else's work");
-  assert.ok(await page.locator("#sm-book").isHidden(), "nobody books themselves");
-  await page.locator("#sm-profile .mk-close").click();
-  // from Leeds they are still first in the list, and never one of the two suggestions
-  await look(page, "York");
-  assert.ok(!(await leads(page)).some(([, name]) => name === "Test Person"));
-  assert.match(await page.locator("#sm-grid article").first().textContent(), /Test Person/);
-  await page.locator("#sm-grid article").first().locator(".sm-open").click();
-  await page.locator("#sm-own button").click();
-  assert.equal(await page.locator("#sm-profile").evaluate((d) => d.open), false);
-  assert.equal(await mine.count(), 0, "gone, from the page");
+}
+
+test("somebody applies with pictures, waits for a quality check, and has a profile after the yes; every step says it is a demo", { skip, timeout: 90000 }, async () => {
+  for (const [width, height] of [[1280, 800], [390, 780], [844, 390]]) {
+    const at = `${width} × ${height}`, { context, page, asked, errors } = await open(width, height);
+    const mine = page.locator("#seamstresses article", { hasText: "Test Person" }), row = page.locator("#sm-waiting .mk-wait");
+    assert.ok(await page.locator("#sm-waiting").isHidden(), "nothing waits, nothing is shown");
+    // without a picture there is nothing to check
+    await apply(page, "Test Person", []);
+    assert.ok(await page.locator("#sm-sent").isHidden(), `${at}: pictures are needed`);
+    await page.locator("#sm-new .mk-close").click();
+    await apply(page, "Test Person");
+    await page.waitForSelector("#sm-sent:not([hidden])");
+    const d = await page.evaluate(() => {
+      const box = document.getElementById("sm-new");
+      return { title: document.activeElement.textContent, step: box.querySelector("[aria-current=step]").textContent, tag: box.querySelector("#sm-sent .mk-demo-tag").getBoundingClientRect().bottom <= innerHeight, says: box.querySelector(".mk-demo").textContent, yes: document.getElementById("sm-approve").textContent, form: getComputedStyle(document.getElementById("sm-form")).display, wide: box.scrollWidth - box.clientWidth, over: box.scrollHeight - box.clientHeight };
+    });
+    assert.equal(d.title, "Waiting for a quality check Demo"); assert.equal(d.step, "Quality check"); assert.equal(d.form, "none");
+    assert.ok(d.tag, `${at}: the word Demo is in sight`);
+    assert.match(d.says, /This is a demo: nobody reviews it here/); assert.match(d.yes, /\(demo\)/);
+    assert.ok(d.wide <= 1 && d.over <= 1, `${at}: it fits (${d.wide}, ${d.over})`);
+    // left waiting, it is there after a reload, on nobody's list, and the agents' tools do not find it
+    await page.click("#sm-leave");
+    await page.reload();
+    await row.waitFor();
+    assert.match(await row.textContent(), /Test Person.*3 pictures of your work.*Waiting for a quality check.*Demo/);
+    assert.equal(await mine.count(), 0, `${at}: no profile yet`);
+    assert.equal(await page.evaluate(async () => (await import("/js/seamstresses.js")).named("Test Person")), null);
+    // the yes opens the profile, with their own pictures and nobody else's
+    await page.getByRole("button", { name: "Approve Test Person (demo)" }).click();
+    await page.waitForFunction(() => document.getElementById("sm-profile").open);
+    assert.equal(await page.textContent("#sm-name"), "Test Person");
+    assert.equal(await page.locator("#sm-profile .sm-album:not([hidden])").count(), 1);
+    assert.deepEqual(await page.locator("#sm-other img").evaluateAll((l) => l.map((i) => i.src.slice(0, 11))), ["data:image/", "data:image/", "data:image/"]);
+    assert.ok(await page.locator("#sm-book").isHidden(), "nobody books themselves");
+    await page.locator("#sm-profile .mk-close").click();
+    assert.match(await page.textContent("#sm-said"), /Approved \(demo\)\. Your profile is on this page, in this browser only\./);
+    assert.ok(await page.locator("#sm-waiting").isHidden());
+    // from their own town they are first in the list, and never one of the two suggestions
+    assert.ok(!(await leads(page)).some(([, name]) => name === "Test Person"));
+    assert.match(await page.locator("#sm-grid article").first().textContent(), /Test Person/);
+    await page.locator("#sm-grid article").first().locator(".sm-open").click();
+    await page.locator("#sm-own button").click();
+    assert.equal(await page.locator("#sm-profile").evaluate((x) => x.open), false);
+    assert.equal(await mine.count(), 0, "gone, from the page");
+    await page.reload();
+    await page.waitForSelector("#sm-grid article");
+    assert.equal(await mine.count(), 0, "and from this browser");
+    if (width > 900) { // an application is taken back, after it asks once more; six pictures at most
+      await apply(page, "Second Person", [...WORK, ...WORK, ...WORK]);
+      await page.waitForSelector("#sm-sent:not([hidden])");
+      assert.match(await page.textContent("#sm-sent-piece"), /6 pictures/);
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Take back the application of Second Person" }).click();
+      assert.equal(await row.count(), 1);
+      await page.getByRole("button", { name: "Yes, take it back" }).click();
+      assert.equal(await row.count(), 0);
+    }
+    assert.deepEqual(asked, [], "the pictures go nowhere"); assert.deepEqual(errors, [], at);
+    await context.close();
+  }
+});
+
+test("a profile saved before there was a quality check keeps its place", { skip, timeout: 30000 }, async () => {
+  const { context, page, errors } = await open(1280, 800);
+  await page.evaluate(() => localStorage.setItem("szugar.seamstress.v1", JSON.stringify([{ id: "own-old", name: "Early Person", town: "York", country: "GB", lat: 53.96, lon: -1.08, says: "Hems.", rate: 15, knows: [], sews: ["silk"], byPost: false }])));
   await page.reload();
   await page.waitForSelector("#sm-grid article");
-  assert.equal(await mine.count(), 0, "and from this browser");
+  assert.match(await page.locator("#sm-grid article").first().textContent(), /Early Person/);
+  assert.ok(await page.locator("#sm-waiting").isHidden());
+  await page.locator("#sm-grid article").first().locator(".sm-open").click();
+  assert.equal(await page.locator("#sm-profile .sm-album:not([hidden])").count(), 0, "no pictures of somebody else's work");
   assert.deepEqual(errors, []);
   await context.close();
 });

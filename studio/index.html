@@ -335,15 +335,16 @@
           <div id="sm-first"></div>
           <div id="sm-match"></div>
         </section>
+        <section id="sm-waiting" aria-label="Your application" hidden></section>
         <div class="sm-more">
           <h2 id="sm-more-h">Seamstresses in the collective</h2>
           <div id="sm-sort" role="group" aria-label="Order" hidden><button type="button" data-sort="near" aria-pressed="true">Closest first</button><button type="button" data-sort="match" aria-pressed="false">Best match first</button></div>
+          <button type="button" id="sm-join">Apply as a seamstress</button>
         </div>
         <div id="sm-grid"></div>
         <button type="button" id="sm-all">Show everyone</button>
         <div class="sm-foot">
           <p>The seamstresses, their work, ratings and reviews are made up for this demo, like the designers. The distances are real, worked out in your browser. Nobody is contacted and nothing is paid.</p>
-          <button type="button" id="sm-join">Join as a seamstress</button>
         </div>
       </div>
     </div>
@@ -978,24 +979,47 @@
     <button type="button" class="mk-close" aria-label="Close the form">×</button>
     <form id="sm-form">
       <p class="mk-pen">Come and sew with us</p>
-      <h2 id="sm-new-h">Join as a seamstress</h2>
-      <p>People near you find your profile. You get the pattern, the tech pack and the fabric, and you are paid for the sewing.</p>
+      <h2 id="sm-new-h">Apply as a seamstress</h2>
+      <p>Anyone who sews really well can apply: a professional, a student, a pensioner. People near you find your profile. You get the pattern, the tech pack and the fabric, and you are paid for the sewing.</p>
       <div class="mk-pair">
         <label>Your name<input name="name" maxlength="40" required></label>
         <label>Your town or postcode<input name="town" maxlength="60" required></label>
       </div>
       <label>One line about you<input name="says" maxlength="110" placeholder="Bridal, alterations, and very straight seams" required></label>
+      <label>Pictures of your work, up to 6<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
+      <div id="sm-shots" role="status"></div>
       <fieldset class="sm-skills" data-of="knows"><legend>What you are experienced in</legend></fieldset>
       <fieldset class="sm-skills" data-of="sews"><legend>Fabrics and handwork you take on</legend></fieldset>
       <div class="mk-pair">
         <label>Pounds an hour<input name="rate" type="number" min="5" max="90" step="1" value="16" required></label>
-        <label>A picture of your work<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label class="sm-tick"><input name="post" type="checkbox"><span>I also sew by post</span></label>
       </div>
-      <label class="sm-tick"><input name="post" type="checkbox"><span>I also sew by post</span></label>
-      <p class="mk-caption">A demo: the profile stays in this browser, and nobody else sees it.</p>
+      <p class="mk-caption">Every application waits for a quality check before the profile appears. This is a demo: your application and pictures stay in this browser, and nobody else sees them.</p>
       <p id="sm-form-msg" role="status"></p>
-      <button type="submit" class="mk-fill">Add my profile</button>
+      <button type="submit" class="mk-fill">Send my application (demo)</button>
     </form>
+    <section id="sm-sent" aria-labelledby="sm-sent-title" hidden>
+      <h2 id="sm-sent-title" tabindex="-1">Waiting for a quality check <b class="mk-demo-tag">Demo</b></h2>
+      <div id="sm-sent-piece"></div>
+      <ol class="mk-steps">
+        <li class="is-done">Sent</li>
+        <li aria-current="step">Quality check</li>
+        <li>Your profile appears</li>
+      </ol>
+      <div class="mk-checks">
+        <p>The collective looks at every application:</p>
+        <ul>
+          <li>the seams are neat and the finish is clean</li>
+          <li>the pictures show your own work</li>
+          <li>they show the styles and fabrics you ticked</li>
+        </ul>
+      </div>
+      <p class="mk-demo">This is a demo: nobody reviews it here, and your pictures stay in this browser. Press “Approve it” to see your profile appear.</p>
+      <div class="mk-ctas">
+        <button type="button" id="sm-approve" class="mk-fill">Approve it (demo)</button>
+        <button type="button" id="sm-leave">Leave it waiting</button>
+      </div>
+    </section>
   </dialog>
   <footer class="footer">
     <div class="wrap footer-inner">
