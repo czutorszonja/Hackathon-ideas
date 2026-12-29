@@ -200,8 +200,9 @@ async function main() {
 
   const point = async (where, target) => { const b = await target.boundingBox(); if (!b) return; await where.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 22 }); await where.waitForTimeout(220); };
   // A wait can be long, most of all with a real model. It is marked on the picture, and shortened after the take.
-  const waits = []; let marking = false;
+  const waits = []; let marking = false, inside = null;
   const waiting = async (work) => {
+    if (inside) { const from = now(); try { return await work(); } finally { const to = now(); if (to - from > 4) inside.push({ from, to }); } }
     if (!CUT || marking) return work(); // one mark at a time
     let from = null, marked = null; marking = true;
     const timer = setTimeout(() => { marked = page.evaluate(MARK, MY_AI ? "The AI is working. This part is sped up." : "The agents are working. This part is sped up.").then(() => { from = now(); }, () => {}); }, MIN_WAIT * 1000);
@@ -250,6 +251,16 @@ async function main() {
     async rest() { const s = await page.evaluate(() => ({ w: innerWidth, h: innerHeight })); await page.mouse.move(s.w * 0.03, s.h * 0.6, { steps: 14 }); },
     /** Scrolls the page down slowly and evenly. */
     glide: (pixels, seconds) => page.evaluate(([px, ms]) => new Promise((done) => { const from = scrollY, t0 = performance.now(); const go = (t) => { const f = Math.min(1, (t - t0) / ms); scrollTo({ top: from + px * f, behavior: "instant" }); if (f < 1) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); }), [pixels, seconds * 1000]),
+    /** A row of actions played a few times faster, with the mark on the picture all through; a long wait in it is shortened as usual. */
+    async fast(work, by = 3, words = "This part is sped up.") {
+      if (!CUT || marking) return work();
+      marking = true; await page.evaluate(MARK, words); inside = []; let at = now() + 0.15;
+      try { return await work(); } finally {
+        const end = now() - 0.1, long = inside; inside = null;
+        for (const w of [...long, { from: end, to: end }]) { if (w.from > at) waits.push({ from: at, to: w.from, by }); if (w.to > w.from) waits.push(w); at = Math.max(at, w.to); }
+        await page.evaluate(MARK, "").catch(() => {}); marking = false;
+      }
+    },
     note: (text, last = false) => (flag("no-notes") && !last ? null : page.evaluate(NOTE, [text, last]).catch(() => {})),
     /** Scrolls one panel to a place inside it, and leaves the page where it is. */
     scrollIn: (box, selector) => page.evaluate(([b, s]) => { const p = document.querySelector(b), e = document.querySelector(s); if (p && e) p.scrollBy({ top: e.getBoundingClientRect().top - p.getBoundingClientRect().top - 12, behavior: "smooth" }); }, [box, selector]),

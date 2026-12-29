@@ -47,20 +47,25 @@ when a line is too long for its step.
   (118 in all) and play it once.
 - If there is no script yet, ask them for it. Do not write one yourself.
 
-The journey is one story, and each step shows one thing the judges look for: my size and my wish, what
-goes with it, its sewing pattern, its fabric from a second website, my yes in the shop's own window, the
-leftovers, and the marketplace. A short caption in the top bar names it for anyone who watches without
+The journey is one story, and each step shows one thing the judges look for: my size and my wish, the design
+changed message by message (played faster, and marked so on the picture), what goes with it, its sewing
+pattern, its fabric from a second website, my yes in the shop's own window, the leftovers, the marketplace
+where anyone can list a design, and a seamstress. A short caption in the top bar names it for anyone who watches without
 sound (`note` in `steps.mjs`; `--no-notes` leaves them out). `--end-note "<a line>"` puts one line on the
 last picture, such as where designers can write to: only if the founder gives it to you.
 
 Ask whether they have tried the journey themselves on the live site since the last change. If not, give
 them this list to type in **Ask the studio** at https://szugar-studio.pages.dev/ and wait for their yes:
 
-1. I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery
-2. Find me the best matching pieces
-3. Does The Remnant Room have the fabric? Then press Allow.
-4. Add 2 m of emerald velvet to my bag. Press Allow, open the shop and confirm there.
-5. What can I make from the leftovers? Press Allow, then: Make the neck scarf
+1. I'm a US 4. Design me a column skirt in ivory silk
+2. Make it floor length with a slit
+3. Now in black silk
+4. Add gold art deco embroidery
+5. Find me the best matching pieces
+6. Does The Remnant Room have the fabric? Then press Allow.
+7. Add 3.5 m of black silk to my bag. Press Allow, open the shop and confirm there.
+8. What can I make from the leftovers? Press Allow, then: Make the headband
+9. Who can sew this near Manchester? Then: Book the best match
 
 A different size or skirt leaves different leftovers, so play it once and use a make that is offered.
 A rehearsal must pass after every change of `steps.mjs`.

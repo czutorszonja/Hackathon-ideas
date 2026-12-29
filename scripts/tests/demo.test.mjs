@@ -56,6 +56,10 @@ test("a take with a real AI plays only its marked waits faster, and the step tim
   const cut = parts(waits, 2, 64);
   assert.deepEqual(cut.map((c) => [c.from, c.to, c.speed]), [[0, 12, 1], [12, 36, 12], [36, 52, 1], [52, 53, 1], [53, 64, 1]]);
   assert.equal(cut.reduce((sum, c) => sum + (c.to - c.from) / c.speed, 0), 64 - savedBy(waits));
+  // a row of changes plays three times faster, so it can still be followed, and a long wait in it is shortened as usual
+  const quick = [{ from: 10, to: 16, by: 3 }, { from: 16, to: 40 }, { from: 40, to: 43, by: 3 }];
+  assert.equal(shortWait(6, 3), 2); assert.equal(savedBy(quick), 4 + 22 + 2); assert.equal(whenShort(43, quick), 15);
+  assert.deepEqual(parts(quick, 0, 50).map((c) => c.speed), [1, 3, 12, 3, 1]);
 });
 
 test("the demo browser that holds the founder's key stays outside the project, and a take never clears the saved setups", () => {

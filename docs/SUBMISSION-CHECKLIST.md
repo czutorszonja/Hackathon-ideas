@@ -78,24 +78,25 @@ Ready to paste, field by field: [DEVPOST-FORM.md](DEVPOST-FORM.md).
 
 ## 5. The video: what goes in the two minutes
 
-One story, not a list of features: **my size and my wish, what goes with it, its pattern, its
-fabric, its leftovers, and who sews it.**
+One story, not a list of features: **my size and my wish, changed until it is right, what goes with it, its
+pattern, its fabric, its leftovers, who can sell a design here, and who sews it.**
 Each part shows one thing the judges look for. This is only the picture: the founder says why it matters, in their
 own words, which are kept on their computer and not in this public project.
 
 | Time | On screen | What it proves |
 |---|---|---|
 | 0:00 | The Home film | The idea: a few pieces, endless outfits |
-| 0:16 | **Meet the agents**: the stylist, the cutter, the shopkeeper on another website | Which agents work here |
-| 0:22 | "I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery" | The agent works on the page: the mannequin becomes your body, and a new garment appears |
-| 0:36 | "Find me the best matching pieces", with **See your agents at work** open | The agents run in the browser: the stylist searches the marketplace and dresses the mannequin |
-| 0:48 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
-| 0:55 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
-| 1:06 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
-| 1:15 | "What can I make from the leftovers?", **Allow**, "Make the neck scarf" | Useful in real life: less waste, made in your own fabric |
-| 1:28 | The marketplace: past several designers to one design, with its designer and prices | Who it is for: independent designers |
-| 1:38 | "Who can sew this near Manchester?", the map with the closest and the best match, "Book the best match", **Yes, book it**, then their profile | A third agent, for real life: a local seamstress, booked only after your yes. Sewing gets paid too |
-| 1:50 | The finished outfit | The last line, held still |
+| 0:18 | **Meet the agents**: the stylist, the cutter, the shopkeeper on another website | Which agents work here |
+| 0:24 | "I'm a US 4. Design me a column skirt in ivory silk" | The agent works on the page: the mannequin takes your size, and a new garment appears |
+| 0:34 | "Make it floor length with a slit", "Now in black silk", "Add gold art deco embroidery", played faster and marked so | The agent builds the design with you: the cut, the fabric, the embroidery |
+| 0:42 | "Find me the best matching pieces", with **See your agents at work** open | The agents run in the browser: the stylist searches the marketplace and dresses the mannequin |
+| 0:54 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
+| 0:59 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
+| 1:08 | "Add 3.5 m of black silk to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
+| 1:18 | "What can I make from the leftovers?", **Allow**, "Make the headband" | Useful in real life: less waste, made in your own fabric |
+| 1:27 | The marketplace: past several designers to one design with its prices, then **List a piece**, with the designer's 80% share | Who it is for: anyone can sell a design here, and keeps most of the price |
+| 1:41 | "Who can sew this near Manchester?", the map with the closest and the best match, "Book the best match", **Yes, book it**, then their profile | A third agent, for real life: a local seamstress, booked only after your yes. Sewing gets paid too |
+| 1:51 | The finished outfit | The last line, held still |
 
 - **One sentence each, no clicking:** every chat is saved with its design, so you can come back and carry on; it also
   works with no AI key.
@@ -106,7 +107,7 @@ own words, which are kept on their computer and not in this public project.
   Answers differ each time, and waits are marked "sped up" on the picture and shortened. Try the sentences first.
 - **Keep one take without the key as the spare.** There a small script stands in for the AI model, while the agents,
   their tools and the second website run for real. If you use that one, say so once near the start.
-- **One swap worth making**, if it works well with your own key: in place of the emerald skirt, one free wish of
+- **One swap worth making**, if it works well with your own key: in place of the black skirt, one free wish of
   yours, or a photo dropped into the chat with "like this, but shorter". It shows a real AI model at work.
   Another piece leaves other leftovers, so play the story through once and ask for a thing that is offered.
 - **To film it:** open this project in a Claude session on your own computer and say "I am demo-ready". It plays the

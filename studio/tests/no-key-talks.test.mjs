@@ -344,10 +344,18 @@ const FROM_EMPTY = {
     ["I'm UK 14, I like collourful, hippie clothes that makes me feel like a sun goddes, but it is winter, so i want it to be warm or layered. potentially something i can also wear during the summer, if i detach the length", /./, /skirt|trousers|dress/i],
     ["I'm UK 14, I like collourful, hippie clothes, but it is winter, so i want it to be warm >> make it shorter", /./, /skirt|Mini|Shorts/i],
     ["I'm a UK 16 with bigger hips >> design me a dress", /falls clear of the hips.*drafted to your figure/s, /skirt|trousers/],
+    // a size and a design in one message, whichever comes first, and the talk goes on from that design
+    ["I'm a UK 8. Design me a column skirt in ivory silk", /^The mannequin is now UK 8.*Here is your straight skirt: .* in ivory silk crepe de chine/s, /^Straight skirt · base=silk-crepe-de-chine\/ivory \+ Straight skirt · extension=silk-crepe-de-chine\/ivory$/],
+    ["Design me a column skirt in ivory silk. I'm a US 4", /^The mannequin is now US 4.*Here is your straight skirt/s, /^Straight skirt/],
+    ["I'm a US 4. Design me a column skirt in ivory silk >> make it floor length with a slit >> now in black silk", /^The straight skirt is now in black silk crepe de chine\.$/, /^Straight skirt · base=silk-crepe-de-chine\/black \+ Straight skirt · extension=silk-crepe-de-chine\/black$/],
+    // the cut and the fabric are kept when embroidery follows them
+    ["design me a floor-length column skirt with a slit in black silk with gold art deco embroidery", /to the floor, with a slit at the front, in black silk crepe de chine.*gold embroidery, fans/s, /=silk-crepe-de-chine\/black$/],
   ],
   "the best matching pieces keep what the visitor chose": [
     ["the Vow bodice >> find me the best matching pieces", /^To go with your Vow bodice: /, /Vow bodice=.*\+ .*\+ /],
     ["design me a flared skirt in teal >> find me the best matching pieces", /^To go with your flared skirt: /, /Flared skirt · base=viscose-challis\/teal \+ .*\+ .*\+ /],
+    // straight lines and graphic work go with sculpted pieces of one designer, the sleeves in the colour of what was designed
+    ["design me a floor-length column skirt in black silk with gold art deco embroidery >> find me the best matching pieces", /^To go with your straight skirt: Paper crane top by Bias Index and Carapace sleeves by Bias Index/, /Straight skirt · base=silk-crepe-de-chine\/black \+ Paper crane top=\S+ \+ .*Carapace sleeves=/],
     ["black wide leg trousers >> find pieces that match", /^To go with your shorts and wide legs: /, /^Shorts=\S+ \+ .*Wide legs=/],
     ["find me the best matching pieces", /^Tell me your size and shape/, /^$/],
     ["I'm a UK 16 with bigger hips >> what would suit me for a summer wedding?", /^For your figure \(UK 16, full hips\): /, /\+ .*\+ /],
@@ -483,4 +491,11 @@ test("no key: the fabric named before the embroidery stays the fabric", async ()
   // with no fabric named, "in silver stars" is all decoration
   const chat = new NoKeyChat({ bare: true }), { calls } = await chat.say("design me a dress in silver stars and pearls");
   assert.match(calls.map(([, a]) => a.decor || "").join(""), /"motif":"star".*"work":"pearls"/);
+});
+
+test("no key: a piece designed here in one fabric changes on both sides, a designer's piece only outside", async () => {
+  const faces = async (...says) => { const chat = new NoKeyChat({ bare: true }); for (const say of says) await chat.say(say); return chat.page.modules.map((m) => [m.faces.side1.colour, m.faces.side2.colour].join("/")); };
+  assert.deepEqual(await faces("Design me a column skirt in ivory silk", "Now in black silk"), ["black/black", "black/black"]);
+  assert.deepEqual(await faces("Design me a column skirt in ivory silk", "Make the outside black silk"), ["black/ivory", "black/ivory"]);
+  const [bodice] = await faces("the Vow bodice", "in sage"); assert.match(bodice, /^sage\/(?!sage)/);
 });

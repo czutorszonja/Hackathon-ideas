@@ -1030,7 +1030,7 @@ export function talkSoFar(messages = []) {
   for (const m of messages) {
     if (m.role === "user") { said = m.text; talk.turns += 1; continue; }
     if (m.role !== "assistant" || said == null) continue;
-    const steps = wished(said, talk) || understood(said, { ...talk, decided: tellsSize(said) });
+    const told = { ...talk, decided: tellsSize(said) }, steps = sizedDesign(said, told, understood) || wished(said, talk) || understood(said, told);
     const end = steps.filter((s) => !["answer", "ok", "lost", "unknown", "avoid"].includes(s.do)).at(-1);
     for (const s of steps) {
       // "I hate skirts" holds until one is asked for
@@ -1342,6 +1342,19 @@ const BIGGER = /^(?:please |can you |could you |now )*(?:make|get|turn) (?:the |
 const SAMPLE_BACK = /^(?:please |can you |could you )?(?:(?:go |change |switch |put it )?back to|use|show me|show it on|reset to|return to|on) (?:the |your )?(?:sample|default|standard|original|starter) (?:figure|size|body|mannequin|shape)[.!]?$|^(?:please |can you )?(?:forget|clear|reset|remove) (?:my |the )(?:size|shape|body|figure|mannequin)(?: and (?:size|shape))?(?: please)?[.!?]?$/i;
 /** Whether a message gives a size or a figure: with that, what it asks for is made at once. */
 const tellsSize = (text) => Boolean(bodyIn(text, { chat: true }) || sizeIn(calm(tidy(text))) || measuresIn(calm(tidy(text))));
+/** "I'm a UK 8. Design me a black skirt", or the two the other way round: the size, then the design. Or null. */
+function sizedDesign(text, talk, again) {
+  const parts = String(text).split(/\s*[.,;!]\s+(?:and |so |then |but )?|\s+(?:and|so) (?=(?:please |can you |could you )?(?:design|create|draw|invent|i'm|i am|i wear)\b)/i).filter(Boolean);
+  for (const at of [0, parts.length - 1]) {
+    const said = calm(tidy(parts[at] || "")), size = parts.length > 1 && sizeIn(said);
+    if (!size || measuresIn(said) || kindsIn(said).length || bodyIn(parts[at], { chat: true })?.traits.length || bodyIn(parts[at], { chat: true })?.shape) continue;
+    const wish = (at ? parts.slice(0, -1) : parts.slice(1)).join(", ");
+    if (tellsSize(wish)) continue;
+    const steps = understood(wish, talk, again);
+    if (steps.length === 1 && steps[0].do === "create") return [{ do: "size", ...size, alone: false }, ...steps];
+  }
+  return null;
+}
 /** "I'm UK 14, I like colourful hippie clothes, but it is winter": the size, then a look designed for the rest. Or null. */
 function wished(text, talk) {
   const b = bodyIn(text, { chat: talk.last !== "body" });
@@ -1379,6 +1392,8 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const wish = wished(text, talk);
   if (wish) return wish;
   if (b || tellsSize(text)) talk = { ...talk, decided: true };
+  const both = sizedDesign(text, talk, again);
+  if (both) return both;
   const whole = understood(b ? sizeNow(text) : text, talk, again);
   if (!b || !(b.shape || b.traits.length || b.low || b.drop || b.notDrawn.length || (b.between && !b.values.bust)) || (whole[0] && whole[0].do === "answer" && ["pasted", "language"].includes(whole[0].about))) return whole;
   const drop = (b.drop || []).map((id) => TRAITS[id].label);

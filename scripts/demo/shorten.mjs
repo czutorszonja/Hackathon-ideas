@@ -7,11 +7,11 @@ export const MIN_WAIT = 1.5;
 const FASTER = 12; // times
 const LEAST = 1.2; // seconds: long enough to read the mark
 
-/** How long a marked wait lasts in the short version. */
-export const shortWait = (seconds) => Math.min(seconds, Math.max(LEAST, seconds / FASTER));
+/** How long a marked wait lasts in the short version. `by`: a part played a few times faster, so it can still be followed. */
+export const shortWait = (seconds, by = 0) => (by ? seconds / by : Math.min(seconds, Math.max(LEAST, seconds / FASTER)));
 
-/** The seconds taken out of a list of waits, [{from, to}]. */
-export const savedBy = (waits) => waits.reduce((sum, w) => sum + (w.to - w.from) - shortWait(w.to - w.from), 0);
+/** The seconds taken out of a list of waits, [{from, to, by?}]. */
+export const savedBy = (waits) => waits.reduce((sum, w) => sum + (w.to - w.from) - shortWait(w.to - w.from, w.by), 0);
 
 /** Where a moment of the take lands in the short version. */
 export function whenShort(t, waits) {
@@ -19,7 +19,7 @@ export function whenShort(t, waits) {
   for (const w of waits) {
     if (t <= w.from) break;
     const long = w.to - w.from, into = Math.min(t, w.to) - w.from;
-    out -= into - (into / long) * shortWait(long);
+    out -= into - (into / long) * shortWait(long, w.by);
   }
   return out;
 }
@@ -31,7 +31,7 @@ export function parts(waits, offset, length) {
     const from = Math.max(at, w.from + offset), to = Math.min(length, w.to + offset);
     if (to - from <= 0) continue;
     if (from > at) out.push({ from: at, to: from, speed: 1 });
-    out.push({ from, to, speed: (to - from) / shortWait(to - from) }); at = to;
+    out.push({ from, to, speed: (to - from) / shortWait(to - from, w.by) }); at = to;
   }
   if (length > at) out.push({ from: at, to: length, speed: 1 });
   return out;

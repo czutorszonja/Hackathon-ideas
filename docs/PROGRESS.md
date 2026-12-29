@@ -75,6 +75,24 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D30. The film shows one sleek outfit, built message by message
+
+Founder, 29 December: the outfit in the form pictures looked folky and too large; it should look sleek or elegant,
+and complicated rather than boring. And the film should show the agents building the design: details, fabric,
+embroidery, played faster.
+
+- **The outfit:** US 4, a floor-length column skirt with a slit in black silk with gold art deco embroidery, the
+  Paper crane top and the Carapace sleeves (both Bias Index). The film, the form and the checklist use it.
+- **The film** has twelve steps, 1:58 as planned. "Change it" is new: three messages, played three times faster with
+  a mark on the picture (`fast()` in `scripts/demo/record.mjs`). The marketplace step now ends on **List a piece**.
+  The agents' workshop on Home gets ten seconds.
+- **Matching without a key** (`complete()` in `fallback/script-model.mjs`): for a piece designed here, a straight cut
+  or graphic work asks for sculpted pieces, sleeves may pick up its colour, and the top is by the same designer.
+- **Fixed on the way, without a key:** "I'm a UK 8. Design me a skirt" searched the marketplace instead of designing;
+  a change after such a message did too; "with a slit in black silk with gold embroidery" lost the slit and the
+  silk; "now in black silk" on a piece designed here left its inside in the old colour (`js/understand.js`,
+  `js/decor-words.js`).
+
 ### D29. The chat stands out from its box
 
 Founder, 28 December: "the chat and the information in the chat blends in too much to the chat box". The talk lies
@@ -89,7 +107,7 @@ minutes, and answer what this competition looks for, not only tell a fashion sto
 - **The words are private.** They are in a text file on the founder's computer; `scripts/demo/words.mjs`
   reads it (`--words <file>`), prints each line with its step, and says when a line is too long for its
   step. `steps.mjs` says only what each step does and what it shows.
-- **Eleven steps since the seamstress scene (28 Dec, 1:58 in all).** The journey: Home, the agents, one wish (size, shape, velvet, embroidery), the best matches
+- **Eleven steps since the seamstress scene (28 Dec, 1:58 in all; twelve since D30).** The journey: Home, the agents, one wish (size, shape, velvet, embroidery), the best matches
   with the agents' panel open, the sewing pattern, the second website, the bag, the leftovers, the
   marketplace, the finished outfit. Short captions in the site's top bar name the agentic part of a step.
 - Long waits are now shortened, and marked on the picture, in takes without an AI key as well.
