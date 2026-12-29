@@ -1146,10 +1146,18 @@ export class StudioPage {
     return { worn, found: this.found.size, pieces: CAPSULE_PIECES.length, garments: CAPSULE_GARMENTS.length };
   }
 
-  /** What is on the figure, by name: the marketplace designs worn, else the capsule garment's name, else the look's. */
+  /**
+   * What is on the figure, by name. Without a marketplace design: the capsule garment's name, else the look's.
+   * With one, everything worn is named: the visitor's own design first (by its look's name while its top and its
+   * lower part are both on), then the marketplace designs, then the studio's own pieces.
+   */
   outfitName() {
-    const designs = [...new Set(this.modules.filter((m) => m.uid?.startsWith("mk-")).map((m) => m.name.split(" · ")[0]))];
-    return designs.length ? designs.join(" + ") : this.garmentLabel().label || this.getState().look?.name || "";
+    const bought = this.modules.filter((m) => m.uid?.startsWith("mk-")), look = this.getState().look?.name;
+    if (!bought.length) return this.garmentLabel().label || look || "";
+    const names = (list) => list.map((m) => this.nameOf(m).split(" · ")[0]);
+    const rest = this.modules.filter((m) => !bought.includes(m)), own = rest.filter((m) => m.origin !== "capsule");
+    const whole = look && own.some((m) => m.kind === "bodice") && own.some((m) => GROUP_OF[m.kind] !== GROUP_OF.bodice);
+    return [...new Set([...(whole ? [look] : names(own)), ...names(bought), ...names(rest.filter((m) => m.origin === "capsule"))])].join(" + ");
   }
 
   /**

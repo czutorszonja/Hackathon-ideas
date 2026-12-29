@@ -89,3 +89,23 @@ test("the chat knows what the site has now", async () => {
   assert.match((await first("help")).reply, /find a seamstress/);
   for (const said of ["what is a tech pack?", "give me the tech pack", "how much does the tech pack cost?"]) assert.match((await first(said)).reply, /^The tech pack is one PDF/, said);
 });
+
+test("the outfit is named in full: the visitor's own design first, then the marketplace pieces, then the studio's own", async () => {
+  const own = new NoKeyChat({ bare: true });
+  await own.say("Design me a flared skirt in emerald velvet with gold embroidery");
+  assert.equal(own.page.outfitName(), "Flared skirt");
+  await own.say("Find me the best matching pieces");
+  assert.match(own.page.outfitName(), /^Flared skirt \+ \S/, "the skirt they designed is not dropped from the name");
+  const worn = new Set(own.page.modules.map((m) => own.page.nameOf(m).split(" · ")[0]));
+  assert.deepEqual(new Set(own.page.outfitName().split(" + ")), worn, "everything on the mannequin, once");
+  await own.say("Who can sew this near Manchester?");
+  assert.equal((await import("../js/seamstresses.js")).outfitOf(own.page).name, own.page.outfitName(), "a booking says the same");
+
+  const dress = new NoKeyChat({ bare: true });
+  await dress.say("design me a sun goddess dress in gold"); await dress.say("wear the Rose puff sleeves");
+  assert.equal(dress.page.outfitName(), "Sun goddess dress + Rose puff sleeves", "a whole look keeps its own name");
+
+  const sample = new NoKeyChat();
+  await sample.say("wear the Icebreak top");
+  assert.equal(sample.page.outfitName(), "Icebreak top + Mini");
+});

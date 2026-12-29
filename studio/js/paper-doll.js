@@ -111,11 +111,12 @@ export function bindPaperDoll(desk, freeze) {
       item.setAttribute("aria-pressed", String(active));
       item.title = (active ? "Remove " : "Try ") + $(".name", item).textContent.toLowerCase();
     }
-    // The sleeves cut-out is the pair that would go on: the colour of the top that is worn. On a
-    // waistcoat no sleeves go on at all (it has no sleeve zips), and the cut-out says so.
+    // The sleeves cut-out is the pair that would go on: the colour of the top the visitor put on. While the film
+    // plays it stays pearl, so nothing at the side changes colour by itself. On a waistcoat no sleeves go on at
+    // all (it has no sleeve zips), and the cut-out says so.
     const sleeves = $(".piece.sleeve"),
       sleeveImg = $(".actual img", sleeves);
-    const want = sleeveImg.dataset[["ink", "black"].includes(model[0]) ? "ink" : "pearl"];
+    const want = sleeveImg.dataset[dressing && ["ink", "black"].includes(model[0]) ? "ink" : "pearl"];
     if (want && !sleeveImg.getAttribute("src").endsWith(want)) sleeveImg.setAttribute("src", want);
     sleeves.classList.toggle("no-zip", fitted("waist"));
     if (fitted("waist")) sleeves.title = "The waistcoat has no sleeve zips";
