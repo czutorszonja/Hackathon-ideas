@@ -6,9 +6,6 @@ Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon)
 label-cormorant.woff2 (@fontsource/cormorant-garamond@6.0.1)
 Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
 
-label-bebas.woff2 (@fontsource/bebas-neue@6.0.0)
-Copyright © 2010 by Dharma Type.
-
 label-abril.woff2 (@fontsource/abril-fatface@6.0.0)
 Copyright (c) 2011, TypeTogether (www.type-together.com), 
 with Reserved Font Names "Abril" and "Abril Fatface"

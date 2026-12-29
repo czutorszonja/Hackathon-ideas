@@ -11,7 +11,7 @@ cut-outs. Both are declared in `css/paper-doll.css` with `font-display: swap`.
 | `dm-sans-latin-{400,500,600}-normal.woff2` | DM Sans 400, 500, 600 | `@fontsource/dm-sans@5.1.0` | `OFL-DMSans.txt` | none |
 | `dm-serif-display-latin-400-normal.woff2` | DM Serif Display 400 | `@fontsource/dm-serif-display@5.3.1` | `OFL-dm-serif-display.txt` | Source |
 | `caveat-latin-600-normal.woff2` | Caveat 600 | `@fontsource/caveat@5.3.1` | `OFL-caveat.txt` | none |
-| `label-*.woff2` (17 files) | the lettering of the seamstresses’ labels | see `OFL-labels.txt` | `OFL-labels.txt` | listed there |
+| `label-*.woff2` (16 files) | the lettering of the seamstresses’ labels | see `OFL-labels.txt` | `OFL-labels.txt` | listed there |
 
 The files are copied byte for byte from each package's `files/` folder (`npm pack`, then
 `package/files/`); `OFL-DMSans.txt` is the DM Sans package's `LICENSE`. We did not re-subset

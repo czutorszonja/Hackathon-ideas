@@ -7,7 +7,7 @@ import { pieces } from "./collective-data.js";
 import { fabricRecord } from "./cloth.js";
 
 /** The lettering of the labels: the font (css/seamstresses.css) and how much bigger it needs to be to read as large as the others. */
-export const FACES = Object.freeze({ pinyon: 1.42, cormorant: 1.22, bebas: 1.22, abril: 1, alfa: 0.88, mono: 0.86, righteous: 1, josefin: 1.04, limelight: 0.98, unifraktur: 1.2, sacramento: 1.5, rye: 0.92, syne: 0.92, shrikhand: 1, archivo: 0.86, cinzel: 0.92, yeseva: 1.02 });
+export const FACES = Object.freeze({ pinyon: 1.42, cormorant: 1.22, abril: 1, alfa: 0.88, mono: 0.86, righteous: 1, josefin: 1.04, limelight: 0.98, unifraktur: 1.2, sacramento: 1.5, rye: 0.92, syne: 0.92, shrikhand: 1, archivo: 0.86, cinzel: 0.92, yeseva: 1.02 });
 /** How the pictures are stuck in. */
 export const FRAMES = Object.freeze(["tape", "film", "print", "polaroid", "pins", "plain"]);
 

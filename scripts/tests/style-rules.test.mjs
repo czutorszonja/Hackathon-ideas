@@ -107,7 +107,8 @@ test('shared DM Sans and DM Serif Display, and the one label face of the Studio,
     const files = fs.readdirSync(dir).sort();
     for (const w of ['400', '500', '600']) assert.ok(files.includes(`dm-sans-latin-${w}-normal.woff2`), `${site}: DM Sans ${w}`);
     assert.ok(files.includes('OFL-DMSans.txt'), `${site}: the DM Sans licence`);
-    const others = files.filter((f) => !/^dm-sans-|^OFL-DMSans\.txt$|^README\.md$/.test(f));
+    const names = /^label-.+\.woff2$|^OFL-labels\.txt$/; // the seamstresses' name labels: the next test
+    const others = files.filter((f) => !/^dm-sans-|^OFL-DMSans\.txt$|^README\.md$/.test(f) && !(site === 'studio' && names.test(f)));
     const display = site === 'studio' ? [
       'OFL-caveat.txt', 'OFL-dm-serif-display.txt',
       'caveat-latin-600-normal.woff2', 'dm-serif-display-latin-400-normal.woff2',
@@ -117,6 +118,19 @@ test('shared DM Sans and DM Serif Display, and the one label face of the Studio,
       const owners = SHEETS.filter((rel) => rel.startsWith(`${site}/`) && cssOf(rel).includes(name));
       assert.deepEqual(owners, [`${site}/css/look.css`], name);
     }
+  }
+});
+
+// The founder, 28 Dec: "each profile looks like a separate profile". A name label has a lettering of its own.
+test("the seamstresses' name labels: every face is used by a profile, licensed, and only on the Seamstresses page", async () => {
+  const { PROFILES } = await import('../../studio/js/seamstress-profiles.js');
+  const used = [...new Set(Object.values(PROFILES).map((p) => p.face))].sort();
+  const files = fs.readdirSync(path.join(ROOT, 'studio/fonts')).filter((f) => f.startsWith('label-')).sort();
+  assert.deepEqual(files, used.map((f) => `label-${f}.woff2`).sort());
+  const licences = fs.readFileSync(path.join(ROOT, 'studio/fonts/OFL-labels.txt'), 'utf8');
+  for (const name of files) {
+    assert.ok(licences.includes(name), `${name}: its licence`);
+    assert.deepEqual(SHEETS.filter((rel) => cssOf(rel).includes(name)), ['studio/css/seamstresses.css'], name);
   }
 });
 
