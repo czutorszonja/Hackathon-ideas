@@ -294,17 +294,17 @@ test("playing the film again clears a refusal, whether the film was running or t
   const { context, page } = await open({ viewport: { width: 1440, height: 900 } });
   const status = () => page.$eval("#paper-status", (el) => el.textContent);
   const film = () => page.evaluate(() => ({ button: document.querySelector(".loop-toggle").textContent, tools: !document.querySelector(".tools").hidden, fitting: document.querySelector("#hero-loop").classList.contains("fitting") }));
-  // the loose sleeves at the side keep their colour for the whole film, also while the top on the mannequin is black
+  // the loose sleeves at the side look the same for the whole film, whatever top is on the mannequin
   await page.evaluate(() => {
     const label = document.querySelector("#loop-label"), chip = document.querySelector(".piece.sleeve .actual img"); window.seen = {};
-    const note = () => { (window.seen[label.textContent] = window.seen[label.textContent] || []).push(chip.getAttribute("src")); };
+    const note = () => { (window.seen[label.textContent] = window.seen[label.textContent] || []).push(`${chip.getAttribute("src")} ${chip.closest(".piece").className}`); };
     note(); new MutationObserver(note).observe(label, { childList: true, characterData: true, subtree: true }); new MutationObserver(note).observe(chip, { attributes: true, attributeFilter: ["src"] });
   });
   // the film reaches a waistcoat: sleeves tried on it are refused, which stops the film though nobody is dressing
   await page.waitForFunction(() => /^Waistcoat/.test(document.querySelector("#loop-label").textContent), null, { timeout: 60000 });
   const seen = await page.evaluate(() => window.seen);
   assert.ok(seen["Long-sleeve midi dress"] && seen["Long-sleeve jumpsuit"], `the black looks have played: ${Object.keys(seen)}`);
-  assert.deepEqual([...new Set(Object.values(seen).flat())], ["media/hero/stills/flat/n-sleeves-480.webp"]);
+  assert.deepEqual([...new Set([...Object.values(seen).flat(), await page.evaluate(() => { const chip = document.querySelector(".piece.sleeve .actual img"); return `${chip.getAttribute("src")} ${chip.closest(".piece").className}`; })])], ["media/hero/stills/flat/n-sleeves-480.webp piece sleeve"]);
   await page.click(".piece.sleeve");
   assert.match(await status(), /no sleeve zips\. Tap the waistcoat to take it off/);
   assert.deepEqual(await film(), { button: "Play film", tools: false, fitting: false });
