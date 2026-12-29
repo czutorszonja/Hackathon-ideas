@@ -98,6 +98,7 @@ test("Create opens the studio with an empty mannequin and the chat beside it: a 
     if (how !== "bare") await page.click('a[data-nav="create"]');
     await page.waitForSelector("html[data-current-view='create'][data-fitting='studio'][data-bare]", { timeout: 30000 });
     assert.deepEqual(await page.evaluate(async () => { const { App } = await import("./js/app.js"); await App.viewReady; return [App.page.modules.length, App.page.available.length >= 12]; }), [0, true], `${how}: nothing on, every piece waiting`);
+    await page.waitForSelector("#assistant #ns-input", { state: "visible", timeout: 10000 }); // the chat loads after the studio
     assert.equal(await page.isVisible("#assistant #ns-input"), true, how);
     // the figure is the larger part, and nothing covers it but the view buttons
     const stage = await box(page, ".ws-stage"); const chat = await box(page, "#assistant");
