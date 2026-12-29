@@ -365,17 +365,42 @@ export const FABRIC = Object.freeze({
   // a piece wider than the Remnant Room fabric chosen for it (that fabric comes in one width only)
   tooNarrowShop: (problem, name, w) => String(problem).replace(/wider than your [\d.]+ cm fabric\. Choose a wider fabric/, `wider than ${name}, which comes ${w} cm wide. Choose another fabric`),
 });
+/** A length as the tech pack prints it: to the millimetre, no trailing nought. */
+const toMm = (v) => String(Math.round(v * 10) / 10);
+/** The shopping list. Each fastening (join-facts.js fasteningsIn) has an item, what to buy, and a place in `where`. */
 export const KIT = Object.freeze({
-  zip: (count, cm) => `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${cm} cm, custom cut`,
-  zipWhy: (label, joinName, count, join) => `${label}: the ${joinName}${count > 1 ? ` (one at each ${join === "sleeve" ? "arm" : "leg"})` : ""}; the other half goes on the piece that zips on`,
-  halfZip: (count, cm) => `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${cm} cm (one half of each used)`,
-  halfZipWhy: (label, count) => `${label}: zips onto its base${count > 1 ? ", one zip for each of the pair" : ""}`,
-  buttons: "2 buttons, about 18 mm",
-  buttonsWhy: (label) => `${label}: one link button each side for the waist tabs (the tabs are in the pattern)`,
-  eyelets: (n) => `${n} eyelets and 2 laces`,
-  eyeletsWhy: (label, per, spacing) => `${label}: side lacing, ${per} eyelets each side, ${spacing} cm apart`,
-  cfZip: (cm) => `reversible separating zip, ${cm} cm`,
-  cfZipWhy: (label) => `${label}: centre front opening`,
+  zip: ({ at, side, mate, count, cm }) => {
+    const kind = at === "seat" || at === "ankle" ? "reversible zip" : "reversible separating zip";
+    const half = (at === "join" && side === "attaches") || (at === "armhole" && !mate);
+    return `${count > 1 ? `${count} × ` : ""}${kind}, ${toMm(cm)} cm${half ? " (one half of each used)" : ["join", "armhole", "head"].includes(at) ? ", custom cut" : ""}`;
+  },
+  eyelets: ({ count, laces, laceCm }) => `${count} eyelets and ${laces} laces, about ${laceCm} cm each`,
+  buttons: ({ count, mm }) => `${count} buttons, about ${mm} mm`,
+  snaps: ({ at, count }) => (at === "lap" ? `${count} hidden snaps, no. 2` : `${count} snaps`),
+  ring: ({ cm }) => `ring, ${cm} cm`,
+  hook: () => "small hook and loop",
+  boning: ({ cm }) => `boning, 6 mm wide, ${toMm(cm)} cm`,
+  where: Object.freeze({
+    zip: ({ at, side, join, name, mate, count }) => {
+      const pair = count > 1 ? ` (one at each ${join === "trouser-leg" ? "leg" : "arm"})` : "";
+      if (at === "opening") return `${side} opening`;
+      if (at === "armhole") return mate ? `the armhole${pair}; the other half goes on the sleeves` : `the armhole${pair}, only if sleeves are to zip on`;
+      if (at === "head") return `where the sleeve joins its head${pair}`;
+      if (at === "seat") return "centre back seam, below the waistband";
+      if (at === "ankle") return "side seam above the hem, one in each leg";
+      return side === "attaches" ? `zips onto its base${count > 1 ? ", one zip for each of the pair" : ""}` : `the ${name.toLowerCase()}${pair}; the other half goes on the piece that zips on`;
+    },
+    eyelets: ({ perEdge, underarm, spacingCm }) => `side lacing, ${perEdge ? `${2 * perEdge} eyelets each side, ` : ""}${spacingCm} cm apart${underarm ? `, and ${underarm} under the arms of the sleeve heads` : ""}`,
+    buttons: ({ at }) => ({
+      tabs: "a link button each side for the waist tabs, two buttons in each (the tabs are in the pattern)",
+      waistband: "a link button where the back waistband closes, two buttons in it",
+      band: "a link button on each ankle band, two buttons in each",
+    })[at],
+    snaps: ({ at }) => ({ wrap: "inside the flap of the wrap", hem: "where the hem opens", armlet: "one on each armlet tab", lap: "the hem of the top, onto the waistband" })[at],
+    ring: () => "on the tab at the corner of the wrap",
+    hook: () => "at the top of the keyhole",
+    boning: () => "in the top edge",
+  }),
   waistband: "the waistband",
   eyeletStrips: "the eyelet strips",
   threadInterfacing: "Thread and interfacing",

@@ -45,7 +45,7 @@ import {
 import * as C from "./copy.js";
 import { titleOf } from "./design-names.js";
 import { bodyIn, cleanBody, figureFor, mergeBody, sayBody, tipsFor, SHAPE_IDS, TRAIT_IDS } from "./body-types.js";
-import { joinSideFacts, pairFacts } from "./join-facts.js";
+import { fasteningsIn, joinCount, joinSideFacts, pairFacts } from "./join-facts.js";
 import { findMake, makesFrom } from "./offcut-makes.js";
 import { dealStart } from "./designer.js";
 import { DECOR_TEXT, checkDecor, decorFor, decorWords, placesFor, shareDecor } from "./decoration.js";
@@ -646,11 +646,6 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
   };
 }
 
-/**
- * How many zips a join of a draft takes. A one-sided sleeve (sleeve.sides left or right) is one
- * sleeve, so one zip (critique 13); a one-shoulder bodice without armlets carries one sleeve join,
- * and a bare-shouldered bodice without armlets carries none.
- */
 /** The garments found this visit, from this tab's sessionStorage (an empty set where it can't be read). */
 function readFound() {
   try {
@@ -669,43 +664,10 @@ function claimOf(d, join) {
   const f = d && d.joins ? joinSideFacts(d, join) : null;
   return f ? f.claim : null;
 }
-function joinCount(d, j) {
-  const c = d.cut;
-  if (c && d.kind === "sleeve" && j.join === "sleeve" && c.sleeve && (c.sleeve.sides === "left" || c.sleeve.sides === "right")) return 1;
-  if (c && d.kind === "bodice" && j.join === "sleeve" && j.side === "provides" && c.shoulder && !c.shoulder.armlets) {
-    const bare = c.shoulder.style === "none" || (c.neck && ["halter", "strapless"].includes(c.neck.style));
-    if (bare) return 0;
-    if (c.asym && c.asym.side !== "none" && c.asym.strapless) return 1;
-  }
-  return j.count || 1;
-}
 
-/** Hardware for a DIY kit, read from the drafts the visitor makes (zips, buttons, eyelets). */
+/** Hardware for a DIY kit: the fastenings of the pieces the visitor makes (js/join-facts.js, the tech pack's own list), then thread. */
 function kitFor(drafts, makeIdx) {
-  const items = [];
-  for (const i of makeIdx) {
-    const d = drafts[i];
-    for (const j of d.joins || []) {
-      if (j.side !== "provides") continue;
-      const count = joinCount(d, j);
-      if (!count) continue;
-      items.push({ item: C.KIT.zip(count, Math.round(j.zipLengthCm)), why: C.KIT.zipWhy(d.label, S.JOINS[j.join].name.toLowerCase(), count, j.join) });
-    }
-    for (const j of d.joins || []) {
-      if (j.side !== "attaches") continue;
-      const providerMade = makeIdx.some((k) => k !== i && (drafts[k].joins || []).some((q) => q.side === "provides" && q.join === j.join && joinCount(drafts[k], q) > 0));
-      const count = joinCount(d, j);
-      if (!providerMade) items.push({ item: C.KIT.halfZip(count, Math.round(j.zipLengthCm)), why: C.KIT.halfZipWhy(d.label, count) });
-    }
-    for (const a of d.adjusters || []) {
-      if (a.id === "waist-tabs") items.push({ item: C.KIT.buttons, why: C.KIT.buttonsWhy(d.label) });
-      if (a.id === "side-lacing") {
-        const per = d.summary.eyeletsPerSide || a.positions * 2;
-        items.push({ item: C.KIT.eyelets(per * 2), why: C.KIT.eyeletsWhy(d.label, per, a.spacingCm) });
-      }
-    }
-    if (d.kind === "bodice" && isNum(d.summary.cfZipCm)) items.push({ item: C.KIT.cfZip(Math.round(d.summary.cfZipCm)), why: C.KIT.cfZipWhy(d.label) });
-  }
+  const items = fasteningsIn(makeIdx.map((i) => drafts[i])).map((f) => ({ item: C.KIT[f.what](f), why: `${f.draft.label}: ${C.KIT.where[f.what](f)}` }));
   if (makeIdx.length) {
     // interfacing only for what is being made: waistbands (tabs) and eyelet strips (lacing)
     const made = makeIdx.flatMap((i) => (drafts[i].adjusters || []).map((a) => a.id));

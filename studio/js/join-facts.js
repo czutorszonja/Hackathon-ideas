@@ -19,6 +19,9 @@
  *
  * No claim here says a join has been sewn and worn. That is the maker's toile, and the wording
  * says so (NOT_SEWN). Pure functions, no DOM; the app, the marketplace and the agents read them.
+ *
+ * It also reads every fastening of an outfit from its drafts (fasteningsIn): the one list that the
+ * page's shopping list and the tech pack's bill of materials are both worded from.
  */
 import * as S from "./standard.js";
 
@@ -297,4 +300,109 @@ export function claimLine(facts) {
   }
   const what = facts.side === "provides" ? `${facts.name.toLowerCase()} provided` : `zips onto a band-${facts.band} ${facts.name.toLowerCase()}`;
   return `${facts.claimWords} · ${what}, ${fmt(facts.zipLengthCm)} cm`;
+}
+
+// ---------- the fastenings of an outfit ----------
+
+/** A piece by its plain name: "skirt-base/front" and "front-left" are both a front. */
+export const partOf = (id) => String(id).split("/").pop().replace(/-(left|right)$/, "");
+/** The first piece of a draft with one of these plain names. */
+export const piece = (d, ...names) => (d.pieces || []).find((p) => names.includes(partOf(p.id)));
+export const adjuster = (d, id) => (d.adjusters || []).find((a) => a.id === id);
+
+/** The zip a top opens with: at the front or the back, as long as the edge it is set into, its collar with it. */
+export function openingOf(draft) {
+  const p = draft.kind === "bodice" && (draft.pieces || []).find((q) => (q.guides || []).some((g) => g.kind === "zip"));
+  if (!p) return null;
+  const collar = draft.pieces.find((q) => q.edges && !Array.isArray(q.edges) && q.edges.opening);
+  return { at: partOf(p.id) === "back" ? "centre back" : "centre front", piece: p, cm: edgeCm(p, "centre") + (collar ? edgeCm(collar, "opening") : 0) };
+}
+
+/**
+ * How many zips a join of a draft takes. A one-sided sleeve (sleeve.sides left or right) is one
+ * sleeve, so one zip (critique 13); a one-shoulder bodice without armlets carries one sleeve join,
+ * and a bare-shouldered bodice without armlets carries none.
+ */
+export function joinCount(d, j) {
+  const c = d.cut;
+  if (c && d.kind === "sleeve" && j.join === "sleeve" && c.sleeve && (c.sleeve.sides === "left" || c.sleeve.sides === "right")) return 1;
+  if (c && d.kind === "bodice" && j.join === "sleeve" && j.side === "provides" && c.shoulder && !c.shoulder.armlets) {
+    const bare = c.shoulder.style === "none" || (c.neck && ["halter", "strapless"].includes(c.neck.style));
+    if (bare) return 0;
+    if (c.asym && c.asym.side !== "none" && c.asym.strapless) return 1;
+  }
+  return j.count || 1;
+}
+
+const marksOf = (p, type) => (p.marks || []).filter((m) => m.type === type);
+/** The eyelets marked along each laced edge of these pieces; a piece cut whole is laced at both its sides. */
+function lacedEdges(pieces) {
+  return pieces.flatMap((p) => {
+    const xs = marksOf(p, "eyelet").map((m) => m.at[0]), n = xs.length;
+    if (!n || !p.cutSingle) return n ? Array(p.onFold ? 2 : p.copies || 1).fill(n) : [];
+    const left = edgeCm(p, "side-left") > 0 ? xs.filter((x) => 2 * x < Math.min(...xs) + Math.max(...xs)).length : 0;
+    return left ? [left, n - left] : [n];
+  });
+}
+const sum = (xs) => xs.reduce((t, x) => t + x, 0);
+const isCap = (p) => partOf(p.id) === "cap-sleeve";
+/** All the eyelets marked on a draft, and those of a sleeve head's underarm edges (on the top, or on the sleeve that carries its head). */
+export const eyeletsOf = (d) => sum(lacedEdges(d.pieces || []));
+export const capEyelets = (d) => sum(lacedEdges((d.pieces || []).filter(isCap)));
+
+/** The side lacing of a top: its eyelets, how many on each edge (null where the two sides differ) and the two laces. */
+function lacingOf(d, drafts) {
+  const a = adjuster(d, "side-lacing");
+  if (!a) return null;
+  const edges = lacedEdges(d.pieces.filter((p) => !isCap(p))), most = Math.max(...edges);
+  const underarm = capEyelets(d) || sum(drafts.filter((q) => q.kind === "sleeve").map(capEyelets));
+  // zigzag through the eyelets of the longer side at the widest gap, and enough to tie (the drafter's own rule, rounded up to 10 cm)
+  const laceCm = Math.ceil((2 * most * Math.hypot(a.spacingCm, a.maxGapPerSideCm + 2.4) + 60) / 10) * 10;
+  return { sides: sum(edges), perEdge: edges.every((n) => n === most) ? most : null, underarm, spacingCm: a.spacingCm, laces: 2, laceCm };
+}
+
+/**
+ * Every fastening of an outfit, read from its drafts, one draft after another. The page's shopping list (js/app.js
+ * kitFor) and the tech pack's bill of materials (js/tech-pack.js fasteningsOf) are both worded from this list, so the
+ * two cannot disagree. [{what, at, count, draft, ...}]: `count` is how many to buy, `cm` how long one is.
+ *
+ *   zip      at "opening" (side: centre front or back), "armhole" (a sleeve head zips on there), "head" (the sleeve to
+ *            its head), "join" (the standard join: join, name, side), "seat" (centre back of a base), "ankle";
+ *            `no` is its size, `mate` the draft with its other half, null when that piece is not in the outfit
+ *   eyelets  at "sides", with their laces (lacingOf)
+ *   buttons  at "tabs", "waistband" or "band" (mm across); a link button is two, one on each face
+ *   snaps    at "wrap", "hem", "armlet" or "lap"; ring at "wrap"; hook at "neck"; boning at "top edge"
+ */
+export function fasteningsIn(drafts) {
+  const out = [], joinsOf = (q) => q.joins || [];
+  const carrier = drafts.find((q) => q.kind === "sleeve" && (q.pieces || []).some((p) => p.carried)) || null;
+  for (const d of drafts) {
+    if (!(d.pieces || []).length) continue;
+    const s = d.summary || {}, open = openingOf(d), lace = lacingOf(d, drafts), band = piece(d, "band");
+    const add = (what, at, count, more = {}) => { if (count > 0) out.push({ what, at, count, draft: d, ...more }); };
+    if (open) add("zip", "opening", 1, { side: open.at, cm: open.cm });
+    for (const j of joinsOf(d)) {
+      const n = joinCount(d, j), no = (/no\. \d+/.exec(j.fastening || "") || [j.join === "sleeve" ? "no. 3" : ""])[0], cm = j.zipLengthCm;
+      const mate = drafts.find((q) => q !== d && joinsOf(q).some((k) => k.join === j.join && k.side !== j.side && joinCount(q, k) > 0)) || null;
+      // a top without its sleeve head: the armhole is what a sleeve zips to, and the standard join is on the sleeve
+      if (j.join === "sleeve" && j.side === "provides" && d.shape3d && d.shape3d.detachable) add("zip", "armhole", n, { cm: s.armholeSewnCm, no, mate: carrier });
+      else if (j.side === "attaches" && d === carrier) { if (piece(d, "sleeve")) add("zip", "head", n, { cm, no, mate: d }); }
+      else if (j.side === "provides" || !mate) add("zip", "join", n, { join: j.join, name: S.JOINS[j.join].name, side: j.side, cm, no, mate });
+    }
+    if (s.cbZipCm > 0) { add("zip", "seat", 1, { cm: s.cbZipCm }); add("buttons", "waistband", 2, { mm: 18 }); }
+    if (s.ankleZipCm > 0) add("zip", "ankle", 2, { cm: s.ankleZipCm });
+    if (lace) add("eyelets", "sides", lace.sides + lace.underarm, lace);
+    if (adjuster(d, "waist-tabs")) add("buttons", "tabs", 4, { mm: 18 });
+    if (band) add("buttons", "band", 2 * marksOf(band, "button").length * (band.copies || 1), { mm: 15 });
+    const bones = d.pieces.flatMap((p) => (p.guides || []).filter((g) => g.kind === "boning").map((g) => sum(g.points.slice(1).map((q, i) => dist(q, g.points[i]))) * (p.cutSingle ? 1 : 2)));
+    if (bones.length) add("boning", "top edge", 1, { cm: sum(bones) });
+    if (s.wrap && s.wrap.fasten === "snaps") add("snaps", "wrap", 2);
+    if (s.wrap && piece(d, "ring-tab")) add("ring", "wrap", 1, { cm: 3 });
+    // both halves of a snap are marked on a piece that closes on itself
+    if (!s.wrap && d.kind !== "bodice") add("snaps", "hem", sum(d.pieces.map((p) => Math.ceil(marksOf(p, "snap").length / 2) * (p.copies || 1))));
+    add("snaps", "armlet", sum(d.pieces.filter((p) => partOf(p.id) === "armlet").map((p) => p.copies || 1)));
+    if (d.shape3d && d.shape3d.lap && drafts.some((q) => /-base$/.test(q.kind))) add("snaps", "lap", d.shape3d.lap.snaps, { no: "no. 2" });
+    if ((d.notes || []).some((n) => /close it at the neck with a hook/.test(n))) add("hook", "neck", 1);
+  }
+  return out;
 }

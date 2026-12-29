@@ -1671,7 +1671,8 @@ function draftDesignedBodice(input) {
     const lengthsCm = { cf: r1(hf.hem.Dcentre), cb: r1(hb.hem.Dcentre), left: r1(Dfun(90)), right: r1(Dfun(270)) };
     const necklineLen = oneShoulder ? null : bodySides.reduce((a, b) => a + polyLen((halfPieces.back[b] || hb).neckPts) + polyLen((halfPieces.front[b] || hf).neckPts), 0);
     if (necklineLen !== null && necklineLen < F.neck + C.necklines.minNeckEaseCm - 1e-6) warnings.push(`The neckline (${fmt(necklineLen)} cm) is less than ${C.necklines.minNeckEaseCm} cm bigger than the neck (${fmt(F.neck)} cm): it will feel tight.`);
-    const cfZip = hf.cBot[1] - hf.topCentre[1] + (collar && closure === 'cf-zip' ? ds.neck.heightCm : 0);
+    // (a keyhole is open above the zip: the zip starts at its foot)
+    const cfZip = hf.cBot[1] - (hf.khPts ? hf.khPts[0][1] : hf.topCentre[1]) + (collar && closure === 'cf-zip' ? ds.neck.heightCm : 0);
     const maxDepth = Math.max(...bodySides.map((b) => Math.max((halfPieces.back[b] || hb).hem.maxD, (halfPieces.front[b] || hf).hem.maxD)));
     const hipLine = maxDepth >= hipDepth - 2;
     if (maxDepth > 0.3) {
