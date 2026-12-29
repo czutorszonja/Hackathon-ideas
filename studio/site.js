@@ -32,7 +32,7 @@ export class AssistantMount {
   static DIALOGS = {
     book_fitting: {
       title: "Book this seamstress?",
-      sentence: "Your chat, your address and your measurements are not sent. This is a demo: the booking is kept in this browser and nobody is contacted.",
+      sentence: "Your chat and your address are not sent. This is a demo: the booking is kept in this browser and nobody is contacted.",
       confirm: "Yes, book it",
       decline: "Not now",
     },

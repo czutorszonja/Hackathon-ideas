@@ -4,7 +4,7 @@
 // the rules for who comes first are in seamstresses.js, which the agents' tools read too, so the page and the chat agree.
 import { pieces } from "./collective-data.js";
 import { uploadImage } from "./small-photo.js";
-import { place, distanceWords, countryName } from "./places.js";
+import { place, distanceWords, countryName, placeWords, tooBig } from "./places.js";
 import { drawMap } from "./seamstress-map.js";
 import { STYLES, FABRICS, NEAR_MILES, book, booked, byMatch, fittings, join, lastPlace, leave, lookNear, noWants, outfitOf, seamstress, searched, sewing, suggest, unbook, wordFor } from "./seamstresses.js";
 import { FACES, profileOf } from "./seamstress-profiles.js";
@@ -41,7 +41,7 @@ function dress(el, look) {
   return el;
 }
 /** The woven label with their name on it. */
-const label = (p, tag = "h3") => { const l = node(tag === "strong" ? "span" : "div", "sm-label"); l.append(node(tag, "sm-name", p.name), node("small", "", p.town)); return l; };
+const label = (p, tag = "h3") => { const l = node(tag === "strong" ? "span" : "div", "sm-label"); l.append(node(tag, "sm-who", p.name), node("small", "", p.town)); return l; };
 const quote = (p) => node("p", "sm-quote", `“${p.says}”`);
 /** Their own room, with a piece on the stand. */
 function cover(p) {
@@ -88,7 +88,7 @@ const priceLine = (p) => { const { big, small } = price(p), line = node("p", "sm
 function why(x) {
   const p = x.person, asked = x.knows.filter((k) => STYLES[k]), sews = x.knows.filter((k) => FABRICS[k]), good = asked.length ? asked : p.knows, name = x.similar.length ? pieces.find((q) => q.id === x.similar[0]).name : "";
   const said = [good.length && `experienced in ${words(good)}`, sews.length && `sews ${words(sews)}`].filter(Boolean).join(", and ");
-  const like = name && ` ${x.similar.length > 1 ? `${x.similar.length} pieces` : "One piece"} like yours in the portfolio, such as the ${name}.`;
+  const like = name && ` ${x.similar.length > 1 ? `${x.similar.length} pieces` : "One piece"} ${outfit() ? "like yours" : "like that"} in the portfolio, such as the ${name}.`;
   return `${said ? `${said[0].toUpperCase()}${said.slice(1)}.` : ""}${like}${x.missing.length ? ` Doesn’t sew ${words(x.missing)}.` : ""}`.trim();
 }
 
@@ -102,7 +102,7 @@ function lead(x, title) {
   return card;
 }
 function card(x) {
-  const p = x.person, el = dress(node("article", "sm-card"), lookOf(p)), go = button("", () => open(p.id), "sm-open"), body = node("div", "sm-in");
+  const p = x.person, el = dress(node("article", "sm-person"), lookOf(p)), go = button("", () => open(p.id), "sm-open"), body = node("div", "sm-in");
   go.append(cover(p), label(p, "strong"));
   go.setAttribute("aria-label", `${p.name}, ${whereOf(x)}: open the profile`);
   body.append(quote(p), stars(x), node("p", "sm-suits", why(x)), priceLine(p));
@@ -122,9 +122,11 @@ function render() {
   $("sm-found").dataset.cards = String(shown.length);
   $("sm-found").classList.toggle("is-far", !near.length);
   if (here) {
-    const where = here.country === "GB" ? here.name : `${here.name}, ${countryName(here.country)}`;
+    const where = placeWords(here);
     const said = [near.length ? `${near.length === 1 ? "One person is" : `${near.length} people are`} close enough to ${where} for a fitting.` : `Nobody in the collective is within ${distanceWords(NEAR_MILES, here.country)} of ${where} yet, but these sew by post.`];
+    if (here.near) said.unshift(`I read “${state.typed}” as ${here.name}. Not right? Try a postcode.`);
     if (!noWants(want)) said.push(`Looking for ${words([...want.styles, ...want.fabrics])}${o && !$("sm-for").value ? `, for your outfit: ${o.name}` : ""}.`);
+    if (!noWants(want) && !match) said.push("Nobody in the collective does this yet.");
     $("sm-said").replaceChildren(said.join(" "));
     for (const other of here.others || []) $("sm-said").append(" ", button(`${other.name}, ${countryName(other.country)}?`, () => look(`${other.name}, ${countryName(other.country)}`), "sm-other"));
     drawMap($("sm-map"), { place: here, near, match: noWants(want) ? null : match, miles: ["GB", "US"].includes(here.country), far, lookOf, open });
@@ -168,15 +170,27 @@ async function look(text) {
   $("sm-near").value = near;
   if (!near) { $("sm-said").textContent = "Type your town, or the first half of your postcode."; $("sm-near").focus(); return; }
   const got = await lookNear(near);
-  if (!got) { $("sm-found").hidden = true; $("sm-said").textContent = `I don’t know “${near}”. Try a bigger town close by, or the first half of a UK postcode, such as LS6.`; }
+  if (got) {
+    // on a phone the map is under the screen's edge: put the keyboard away and go there
+    $("sm-near").blur();
+    if ($("sm-map").getBoundingClientRect().top > innerHeight * 0.6) $("sm-said").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    return;
+  }
+  // nobody is measured from the last town any more
+  const big = await tooBig(near);
+  state.place = null;
+  render();
+  $("sm-said").textContent = big ? `“${big}” is too big to measure from. Which town? Or type the first half of a UK postcode, such as LS6.` : `I don’t know “${near}”. Try a bigger town close by, or the first half of a UK postcode, such as LS6.`;
 }
 // the page's own search and the agents' both end here
 window.addEventListener("szugar:seamstresses", (e) => {
   state.place = e.detail.place;
+  state.typed = e.detail.typed || state.place.name;
   state.all = false;
   // the agent asked for a style of its own ("bridal"): the list shows it
+  if (e.detail.agent && !e.detail.asked) { state.asked = null; $("sm-for").value = ""; } // the agent looks for the outfit now, so the page does too
   if (e.detail.asked) { state.asked = e.detail.asked; options(outfit()); $("sm-for").value = "asked"; }
-  $("sm-near").value = state.place.name;
+  $("sm-near").value = placeWords(state.place);
   render();
   const strip = $("sm-map").querySelector(".tape-strip");
   if (strip && !matchMedia("(prefers-reduced-motion: reduce)").matches) strip.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.2,.7,.2,1)" });
@@ -193,7 +207,7 @@ function album(look, titles, from, similar = []) {
     const fig = node("figure"), title = typeof t === "string" ? t : t.title, line = node("figcaption");
     line.append(node("b", "", title), ...(t.inFabric ? [` ${t.inFabric}`] : []));
     fig.append(shot(look, from + i, title), line);
-    if (typeof t !== "string" && t.ids.some((id) => similar.includes(id))) fig.append(node("span", "sm-like", "like yours"));
+    if (typeof t !== "string" && t.ids.some((id) => similar.includes(id))) fig.append(node("span", "sm-like", outfit() ? "like yours" : "like that"));
     return fig;
   });
 }
@@ -225,16 +239,20 @@ function profile(id) {
   }) : [node("p", "", "New here, no ratings yet.")]));
   if (p.ratings) $("sm-ratings").append(node("p", "sm-count", `Out of 5, from ${p.sewn} pieces (demo ratings).`));
   paid(p, o);
-  const already = booked().find((b) => b.who === p.id), times = $("sm-times");
+  // a visitor's own profile: they can take it away, not book themselves
+  $("sm-own").hidden = !p.own;
+  $("sm-book").hidden = $("sm-jump").hidden = Boolean(p.own);
+  const already = booked().find((b) => b.who === p.id), times = $("sm-times"), free = fittings(p);
+  if (already && !free.some((f) => f.id === already.at)) free.unshift({ id: already.at, said: already.said });
   times.querySelector("legend").textContent = visit ? `A fitting at ${first(p)}’s, to measure you` : "A video call first: it’s too far to visit";
-  times.querySelector("div").replaceChildren(...fittings(p).map((f, i) => {
+  times.querySelector("div").replaceChildren(...free.map((f, i) => {
     const l = node("label"), radio = Object.assign(node("input"), { type: "radio", name: "time", value: f.id, checked: already ? already.at === f.id : !i });
     const [day, hour] = f.said.split(", "), said = node("span", "", `${day}, `);
     said.append(node("i", "", hour));
     l.append(radio, said);
     return l;
   }));
-  $("sm-gets").textContent = o ? `${first(p)} gets the sewing pattern, the tech pack and the fabric list for ${o.name}, and the time. Not your chat, and not your address.` : `${first(p)} gets the time, and nothing else about you. Dress the mannequin first and the pattern goes with it.`;
+  $("sm-gets").textContent = o ? `${first(p)} gets the sewing pattern and the tech pack for ${o.name}, with your measurements, the fabric list and the time. Not your chat, and not your address.` : `${first(p)} gets the time, and nothing else about you. Dress the mannequin first and the pattern goes with it.`;
   $("sm-tech").hidden = !o;
   $("sm-book").querySelector("button").textContent = already ? `Change the ${kind}` : `Book the ${kind}`;
   $("sm-jump").textContent = already ? `Booked: ${already.said}` : `Book a ${kind}`;
@@ -262,12 +280,15 @@ function open(id) {
 $("sm-jump").addEventListener("click", () => { $("sm-times").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); $("sm-times").querySelector("input:checked")?.focus({ preventScroll: true }); });
 $("sm-book").addEventListener("submit", (e) => {
   e.preventDefault();
-  const p = seamstress(state.open), at = $("sm-book").elements.time.value, slot = fittings(p).find((f) => f.id === at), kind = $("sm-book").dataset.kind;
-  if (!slot) return;
+  const p = seamstress(state.open), at = $("sm-book").elements.time.value, slot = [...fittings(p), ...booked().filter((b) => b.who === p.id).map((b) => ({ id: b.at, said: b.said }))].find((f) => f.id === at), kind = $("sm-book").dataset.kind;
+  if (!slot) { $("sm-msg").textContent = "Choose a time first."; return; }
   const ok = book({ who: p.id, at: slot.id, said: slot.said, byPost: kind !== "fitting", outfit: outfit()?.name || null });
   render();
   $("sm-msg").textContent = ok ? `Booked: ${slot.said} with ${p.name}. This is a demo, so nobody was contacted.` : "This browser can’t keep it: its storage is full or turned off.";
+  $("sm-msg").scrollIntoView({ block: "nearest" });
 });
+
+$("sm-own").querySelector("button").addEventListener("click", () => { leave(state.open); state.open = null; $("sm-profile").close(); render(); });
 
 /** The tech pack of the outfit on the mannequin, with their name on it. */
 $("sm-tech").querySelector("button").addEventListener("click", async (e) => {
@@ -300,14 +321,15 @@ $("sm-form").addEventListener("submit", async (e) => {
     if (!at) throw Error("I don’t know that town. Try a bigger one close by, or the first half of a UK postcode.");
     const file = f.photo.files[0];
     const person = {
-      id: `own-${crypto.randomUUID().slice(0, 12)}`, name: f.name.value.trim(), town: at.name, country: at.country, lat: at.lat, lon: at.lon, says: f.says.value.trim(), rate: Math.min(90, Math.max(5, Math.round(f.rate.valueAsNumber || 16))),
+      id: `own-${crypto.randomUUID().slice(0, 12)}`, name: f.name.value.trim(), town: placeWords(at), country: at.country, lat: at.lat, lon: at.lon, says: f.says.value.trim(), rate: Math.min(90, Math.max(5, Math.round(f.rate.valueAsNumber || 16))),
       ...Object.fromEntries(["knows", "sews"].map((key) => [key, [...$("sm-form").querySelectorAll(`[name=${key}]:checked`)].map((b) => b.value)])), byPost: f.post.checked, ...(file ? { photo: await uploadImage(file, 480) } : {}),
     };
     if (!person.name || !person.says) throw Error("Fill in your name and a line about you.");
     if (!join(person)) throw Error("This browser can’t keep it: its storage is full or turned off.");
     $("sm-new").close();
-    await look(at.name);
+    await look(placeWords(at));
     $("sm-said").append(" Your profile is on this page, in this browser only.");
+    $("sm-said").scrollIntoView({ block: "start" });
   } catch (err) { msg.textContent = err.name === "Error" ? err.message : "The picture couldn’t be read. Try another file."; }
 });
 
@@ -325,7 +347,7 @@ $("sm-ask").addEventListener("click", async () => {
   input?.focus({ preventScroll: true });
 });
 
-if (state.place) $("sm-near").value = state.place.name;
+if (state.place) $("sm-near").value = placeWords(state.place);
 render();
 if (state.asked) { $("sm-for").value = "asked"; render(); }
 // what is on the mannequin decides who suits it and what it costs

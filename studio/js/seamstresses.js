@@ -154,7 +154,8 @@ export function matchOf(person, wants) {
 /**
  * Who to ask. closest: the nearest person who can measure you (or, with nobody near, who sews by post).
  * match: the one whose experience and portfolio suit the wants best, in the visitor's own country when anyone
- * there does; null when nothing special is wanted. They can be the same person. list: everyone, the closest first.
+ * there does, else by post from another; null when nothing special is wanted or nobody does it. A profile the visitor
+ * added is on the list, never one of the two. They can be the same person. list: everyone, the closest first.
  */
 export function suggest(place, wants = null, people = everyone()) {
   const list = people.map((person) => {
@@ -166,29 +167,28 @@ export function suggest(place, wants = null, people = everyone()) {
     .sort((a, b) => (place ? a.miles - b.miles : (b.person.rating || 0) - (a.person.rating || 0) || b.person.sewn - a.person.sewn));
   let match = null;
   if (!noWants(wants)) {
-    const home = place ? list.filter((x) => x.person.country === place.country) : list;
-    const best = [...(home.length ? home : list)].sort((a, b) => b.score - a.score || (a.miles || 0) - (b.miles || 0))[0];
-    if (best && best.knows.length) match = best;
+    // in the visitor's country, else whoever does it and sews by post; when nobody does it, nobody is a match
+    const able = list.filter((x) => x.knows.length && !x.person.own), home = place ? able.filter((x) => x.person.country === place.country) : able;
+    match = [...(home.length ? home : able)].sort((a, b) => b.score - a.score || (a.miles || 0) - (b.miles || 0))[0] || null;
   }
-  return { closest: place ? list[0] || null : null, match, list };
+  return { closest: place ? list.find((x) => !x.person.own) || null : null, match, list };
 }
 /** The list with the best match first, the closer first among equals. */
 export const byMatch = (list) => [...list].sort((a, b) => b.score - a.score || (a.miles || 0) - (b.miles || 0));
 
 /** Where the visitor looked last, kept in this browser. */
 export function lastPlace() {
-  try { const p = JSON.parse(localStorage.getItem(PLACE) || "null"); return p && typeof p.name === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? { others: [], ...p } : null; } catch { return null; }
+  try { const p = JSON.parse(localStorage.getItem(PLACE) || "null"); return p && typeof p.name === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? { ...p, others: Array.isArray(p.others) ? p.others : [] } : null; } catch { return null; }
 }
 /** The style the agents searched for last, for a page that opens after the search. */
 export const searched = { wants: null };
 /** Look near a town or postcode and keep it for next time: {place, closest, match, list}, or null when nobody knows the place. */
-export async function lookNear(text, wants = null, { asked = null } = {}) {
+export async function lookNear(text, wants = null, { asked = null, agent = false } = {}) {
   const at = text ? await place(text) : lastPlace();
   if (!at) return null;
-  const { name, country, lat, lon } = at;
   searched.wants = asked;
-  try { localStorage.setItem(PLACE, JSON.stringify({ name, country, lat, lon })); } catch { /* it holds for this answer */ }
-  if (typeof window !== "undefined" && window.dispatchEvent) window.dispatchEvent(new CustomEvent("szugar:seamstresses", { detail: { place: at, asked } }));
+  try { localStorage.setItem(PLACE, JSON.stringify(at)); } catch { /* it holds for this answer */ }
+  if (typeof window !== "undefined" && window.dispatchEvent) window.dispatchEvent(new CustomEvent("szugar:seamstresses", { detail: { place: at, typed: text, asked, agent } }));
   return { place: at, ...suggest(at, wants) };
 }
 
@@ -196,11 +196,12 @@ const TIMES = [[10, 0], [11, 30], [14, 0], [16, 30], [18, 0]];
 const two = (n) => String(n).padStart(2, "0");
 /** Their next three free times after `now`, the same all day for the same person: [{id: "2027-01-08T10:00", said: "Fri 8 Jan, 10:00"}]. */
 export function fittings(person, now = new Date()) {
-  let seed = [...person.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+  const own = [...person.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
   const out = [];
   for (let day = 1; out.length < 3 && day < 30; day++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day);
-    seed = (seed * 57 + d.getDate() * 13 + d.getMonth()) % 9973;
+    // a day is free or full whatever day it is today, so a time that was offered yesterday is still there
+    const seed = ((own + d.getMonth() * 31 + d.getDate()) * 7919 + own * d.getDate()) % 9973;
     const off = [`${d.getMonth()}/${d.getDate()}`].some((x) => ["0/1", "11/25", "11/26"].includes(x));
     if (d.getDay() === 0 || off || seed % 3 === 0) continue; // Sundays, holidays, and days that are full
     const [h, m] = TIMES[seed % (d.getDay() === 6 ? 3 : TIMES.length)];
@@ -218,7 +219,8 @@ export function sewing(person, pieces = []) {
   return hours ? { hours, pounds: Math.round(hours * person.rate) } : null;
 }
 
-export const booked = () => read(BOOKED).filter((b) => b && typeof b.who === "string" && typeof b.at === "string");
+/** The fittings still to come, the newest first. */
+export const booked = () => read(BOOKED).filter((b) => b && typeof b.who === "string" && typeof b.at === "string" && !(new Date(b.at) < new Date()));
 /** Keep a fitting on this browser: one per seamstress, the newest first. */
 export const book = (b) => write(BOOKED, [b, ...read(BOOKED).filter((x) => x.who !== b.who)].slice(0, 10));
 export const unbook = (who) => write(BOOKED, read(BOOKED).filter((x) => x.who !== who));

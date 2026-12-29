@@ -88,7 +88,7 @@ own words, which are kept on their computer and not in this public project.
 | 0:00 | The Home film | The idea: a few pieces, endless outfits |
 | 0:16 | **Meet the agents**: the stylist, the cutter, the shopkeeper on another website | Which agents work here |
 | 0:22 | "I'm a US 10, pear shape. Design me a flared skirt in emerald velvet with gold embroidery" | The agent works on the page: the mannequin becomes your body, and a new garment appears |
-| 0:36 | "Find me the best matching pieces", with **See your agents at work** open | Two agents running in the browser; they search the marketplace and dress the mannequin |
+| 0:36 | "Find me the best matching pieces", with **See your agents at work** open | The agents run in the browser: the stylist searches the marketplace and dresses the mannequin |
 | 0:48 | **Sewing patterns**, down to the embroidery at real size | Something real to make it from, in this size |
 | 0:55 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
 | 1:06 | "Add 2 m of emerald velvet to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |

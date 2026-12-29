@@ -40,7 +40,7 @@ const rows = {
   dele: ["archivo", "#eee4da", "#261d17", "#9c4022", "tape", "18 months",
     "Dele, Manchester. {years} years of streetwear. I got into sewing because I couldn’t find cargos that fitted, so every pair I make starts with the pockets.",
     "By day I make samples for two local labels. Nights and weekends I’m on SZUGAR.", ["beacon yard", "axis glacier halo", "remnant gantry"], ["Ecru cargos for a local label", "Festival clothes, plum and pink", "A red set for a music video"]],
-  wen: ["josefin", "#f1f2f1", "#22272a", "#335c6b", "plain", "20 months",
+  wen: ["josefin", "#f4f1ea", "#22272a", "#335c6b", "plain", "20 months",
     "I’m Wen. I’ve been a pattern cutter and a seamstress for {years} years. I like few seams, in the right place, and a fabric that holds a fold.",
     "I teach cutting three days a week. The rest is for private clients and SZUGAR.", ["fold ledger", "leaf shell meridian", "icebreak plinth"], ["For a gallery opening", "All white, a Liverpool show", "Ivory, for a quiet wedding"]],
   sana: ["pinyon", "#fbf2ec", "#33251f", "#8a2f4a", "print", "2 years",
@@ -91,7 +91,7 @@ const rows = {
   dora: ["abril", "#eef1dd", "#25291a", "#8a1f2c", "pins", "3 years",
     "Dóra vagyok, I’m Dóra. {years} years a seamstress, in Budapest all my life. Folk embroidery from my mother, opera costumes from the job. I have two apprentices and a lot of plants.",
     "I retired from the opera workshop in spring. Now I sew for SZUGAR and for anyone who climbs the stairs.", ["vow opera", "clover meadow sunspoke", "vow quill pillar"], ["A folk dance company, on tour", "Second act, the Budapest opera", "An autumn wedding, in garnet"]],
-  giulia: ["josefin", "#f1f0f3", "#23222b", "#61283a", "plain", "2 years",
+  giulia: ["josefin", "#f5eef0", "#23222b", "#61283a", "plain", "2 years",
     "I’m Giulia. For {years} years I’ve sewn for Milan houses you know, on clothes that never have my name in them. Here they do.",
     "I still take show work twice a year. The other ten months I choose what I sew, and SZUGAR is a good part of it.", ["locket pillar", "leaf atlas meridian", "noir atlas tide"], ["Midnight velvet, a Milan show", "Camel, for a lawyer in Bologna", "Ivory column, for a lookbook"]],
   renee: ["limelight", "#f6eee0", "#2a221b", "#83350f", "polaroid", "20 months",
@@ -112,7 +112,7 @@ const rows = {
   zola: ["alfa", "#fdf2cf", "#2b2211", "#a8321c", "tape", "11 months",
     "Zola, Johannesburg. {years} years of colour. I grew up next to a fabric market, and black was never on the table.",
     "I sew for a choir, two dance crews and my own stall, so that’s full time. SZUGAR is my Sunday.", ["beacon amarena", "daisy jukebox", "beacon citron boro"], ["Gold, for a gospel choir", "Caramel, first day at work", "Pink flares, a magazine"]],
-  mei: ["syne", "#f3f3f4", "#1f2328", "#b32346", "plain", "1 year",
+  mei: ["syne", "#faf1f0", "#1f2328", "#b32346", "plain", "1 year",
     "I’m Mei. {years} years of light fabrics, because in Singapore you want nothing else. Flat seams, clean insides, and no lining unless it earns its place.",
     "Full time I make samples for a sports label. SZUGAR is two evenings a week.", ["slipstream curtain", "fold vault tide", "apex match"], ["A red rain set, a studio shoot", "White on white, a Singapore show", "A party by the harbour"]],
   harriet: ["righteous", "#e9f3f4", "#1c2a2d", "#a5401b", "polaroid", "10 months",
@@ -166,10 +166,10 @@ function fabricWords(ref) {
   const [id, colour] = ref.split("/"), rec = fabricRecord(id), name = rec.name.toLowerCase(), said = rec.colours.find((c) => c.id === colour).name.toLowerCase();
   return (name.includes(said) ? name : `${said} ${name}`).replace(" oz", "\u00a0oz");
 }
-/** One outfit from "locket opera" or "vow absinthe=cotton-velvet/emerald": its designs, its title, and the fabric of its last piece. */
+/** One outfit from "locket opera" or "vow absinthe=cotton-velvet/emerald": its designs, its title, and its fabric when every piece is in the same one. */
 function sewnOf(look) {
-  const parts = look.split(" ").map((x) => x.split("=")), ids = parts.map(([id]) => id), [last, other] = parts.at(-1), fabric = other || pieces.find((p) => p.id === last).fabric;
-  return Object.freeze({ ids: Object.freeze(ids), title: and(ids.map((id, i) => (i ? nameOf(id)[0].toLowerCase() + nameOf(id).slice(1) : nameOf(id)))), fabric, inFabric: `in ${fabricWords(fabric)}` });
+  const parts = look.split(" ").map((x) => x.split("=")), ids = parts.map(([id]) => id), [last, other] = parts.at(-1), of = (id, own) => own || pieces.find((p) => p.id === id).fabric, fabric = of(last, other), one = parts.every(([id, own]) => of(id, own) === fabric);
+  return Object.freeze({ ids: Object.freeze(ids), title: and(ids.map((id, i) => (i ? nameOf(id)[0].toLowerCase() + nameOf(id).slice(1) : nameOf(id)))), fabric, inFabric: one ? `in ${fabricWords(fabric)}` : "" });
 }
 export const PROFILES = Object.freeze(Object.fromEntries(SEAMSTRESSES.map(({ id, years }) => {
   const [face, paper, ink, accent, frame, since, story, now, sewn, other] = rows[id], [note, review, from] = notes[id];

@@ -51,6 +51,12 @@ body { background: var(--ground); color: var(--ink); }
   .masthead .nav-links a { padding-inline: 9px; }
   .masthead .brand-sub { display: none; }
 }
+/* a phone held sideways, a small tablet: the menu gives way, never the brand's name */
+@media (min-width: 820px) and (max-width: 959px) {
+  .masthead .brand { flex: none; }
+  .masthead .nav-links a { padding-inline: 5px; }
+  .masthead .ask-more { display: none; }
+}
 @media (max-width: 819px) {
   :root:root { --bar: 52px; }
   .masthead-inner { padding-inline: 4.7%; }

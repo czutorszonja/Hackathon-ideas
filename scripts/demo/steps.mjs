@@ -23,7 +23,7 @@ export const STEPS = [
     check: /flared skirt/i,
   },
   {
-    name: "What goes with it", seconds: 12, note: "Two agents, running in the browser",
+    name: "What goes with it", seconds: 12, note: "The agents run in your browser",
     shows: "The agent searches the marketplace and zips the best matches on. The panel shows who is working.",
     async run(k) { await k.click(k.page.locator("#agents-open")); await k.ask("Find me the best matching pieces"); await k.rest(); return k.answered(); },
     check: /to go with your|goes with|matching/i,

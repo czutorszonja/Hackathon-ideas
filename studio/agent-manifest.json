@@ -5,7 +5,7 @@
       "name": "szugar_studio",
       "front_man": "szugar_studio_assistant",
       "hocon": "./szugar_studio.network.json",
-      "description": "Ask me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each fabric to buy, or to ask The Remnant Room for deadstock fabric.",
+      "description": "Ask me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each fabric to buy, to ask The Remnant Room for deadstock fabric, or to find a seamstress near you and book a fitting after your yes (a demo: the seamstresses are made up).",
       "tags": [
         "agentified-website"
       ],

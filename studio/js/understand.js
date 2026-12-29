@@ -9,7 +9,7 @@
 // It matches words; it does not understand a sentence as an AI does. When nothing matches it
 // says so ({do: "unknown"}), and a request for something SZUGAR does not make is told apart
 // ({do: "none"}) so the answer can be a plain "there are no baby clothes here".
-import { peopleIn, seamstressAsk } from "./seamstress-words.js";
+import { mentionsMaker, peopleIn, seamstressAsk } from "./seamstress-words.js";
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS } from "./themes.js";
 import { pieces, namedDesign } from "./collective-data.js";
 import { artworkAsk } from "./decor-words.js";
@@ -1089,7 +1089,8 @@ export function talkSoFar(messages = []) {
     const offers = [...m.text.matchAll(/(?:Say|say|Ask|ask) “([^”]{3,80})”/g)].map((x) => x[1]).filter((x) => !/^(?:start again|undo|help)$/.test(x) && !(/^I’m a size/.test(x) && !/ your (?:dress )?size\?/.test(m.text)));
     talk.offer = offers.length === 1 ? offers[0] : null;
     talk.sized = / your dress size\?/.test(m.text);
-    talk.where = /Where are you\?/.test(m.text);
+    talk.where = /Where are you\?|Which town are you in/.test(m.text);
+    talk.booked = /^Booked:/.test(m.text); // the last answer was a booking
     if (peopleIn(m.text).length) talk.people = peopleIn(m.text);
     if (/no AI key|No AI key|Without an AI key/.test(m.text)) talk.noted = true;
     said = null;
@@ -1362,7 +1363,8 @@ function wished(text, talk) {
  */
 export function understand(text, talk = talkSoFar(), again = false) {
   if (SAMPLE_BACK.test(String(text).trim())) return [{ do: "sample" }];
-  if (artworkAsk(text)) return [{ do: "answer", about: "artwork" }];
+  if (/\btech(?:nical)?[ -]?packs?\b/i.test(text) && !mentionsMaker(text)) return [{ do: "answer", about: "techpack" }];
+  if (artworkAsk(text) && !mentionsMaker(text)) return [{ do: "answer", about: "artwork" }];
   const sewer = sewerIn(text, talk, again);
   if (sewer) return sewer;
   // a child's size is answered before any size is read
@@ -1422,6 +1424,9 @@ function sewerIn(text, talk, again) {
   const two = /^(.{6,}?)[,.;]? (?:and then|and|then) ((?:find|get|who|is there|can (?:someone|anyone)|book)\b.*)$/i.exec(String(text).trim());
   const second = two && !seamstressAsk(two[1]) && seamstressAsk(two[2]);
   if (second) return [...understand(two[1], talk, again).filter((s) => !["unknown", "lost"].includes(s.do)), second];
+  // "find me a seamstress in Bristol and make the top red": the outfit first, for the price and the match follow it
+  const other = /^(.{6,}?)[,.;]? (?:and then|and also|and|then) ((?:make|add|change|put|swap|take|remove|turn|i(?:'d| would) like|dress)\b.*)$/i.exec(String(text).trim()), found = other && !/\b(?:her|him|his|their|them|it)\b/i.test(other[2]) && !seamstressAsk(other[2], talk) && seamstressAsk(other[1], talk);
+  if (found) { const first = understand(other[2], talk, again).filter((s) => !["unknown", "lost", "none", "answer"].includes(s.do)); if (first.length) return [...first, found]; }
   const step = seamstressAsk(text, talk);
   return step && [step];
 }

@@ -18,6 +18,8 @@ import { OFFCUT_MAKES } from "../js/makes.js";
 import { SITE } from "../js/config.js";
 import { sizeElsewhere, suitsFigure, tipsFor } from "../js/body-types.js";
 import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
+import { SEAMSTRESSES, fittings, wantsIn, wordFor } from "../js/seamstresses.js";
+import { personIn, seamstressAsk } from "../js/seamstress-words.js";
 import { coloursIn, fabricIn, farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { draft, own as wordsFor, recut } from "../js/designer.js";
 import { DECOR_OF_KIND, decorAsk, decorNext } from "../js/decor-words.js";
@@ -1446,15 +1448,33 @@ function* front(steps, talk, text, buttons = false) {
     // the seamstress network: the fitting room looks and books, this passes on what it says
     * seamstress(s) {
       if (s.join) return "Yes, please join. Open the Seamstresses page and choose Join as a seamstress: your name, your town, what you sew, your prices and pictures of your work. In this demo your profile stays in your own browser.";
+      if (s.real) return "No. The seamstresses, their work and their ratings are made up for this demo. The towns and the distances are real. Nobody is contacted.";
+      if (s.page) {
+        yield ["website_set_preview", { page: "seamstresses" }];
+        return "The Seamstresses page is open now. Where are you? A town, or the first half of your postcode, is enough.";
+      }
+      if (s.no) return "All right, I won’t book anything. Say “who else” to see others, or name another town.";
+      if (s.how) return "Say “book the closest one”, or a name and a day. A window shows what they get, and nothing is booked without your yes. In this demo booking is free, nobody is contacted, and you can cancel it on the Seamstresses page.";
+      if (s.unknown) return `Nobody called ${s.unknown} is in the collective. Say “who else” to see everyone.`;
+      if (s.each) return "One person at a time: say “book”, then their name.";
+      const about = s.who && SEAMSTRESSES.find((p) => p.name === s.who), known = about && about.name.split(" ")[0];
+      if (about && s.fact === "contact") return `I don’t have that. You see a town, never an address, a phone number or an email. ${known} is made up for this demo. To meet, say “book ${known}”.`;
+      if (about && s.fact === "price") return `${about.name} asks £${about.rate} an hour. With an outfit on the mannequin, the Seamstresses page shows the price for all of it. The prices are made up for this demo.`;
+      if (about && s.fact === "times") return `${about.name} is free on ${fittings(about).map((f) => f.said).join("; ")}. Say “book ${known}” and the time you want.`;
+      if (about && s.fact === "where") return `${about.name} works in ${about.town}. The Seamstresses page shows how far that is from you.`;
+      if (about && s.fact === "sews") {
+        const w = wantsIn(s.style), yes = [...w.styles.filter((x) => about.knows.includes(x)), ...w.fabrics.filter((x) => about.sews.includes(x))], no = [...w.styles, ...w.fabrics].filter((x) => !yes.includes(x));
+        return `${yes.length ? `Yes, ${known} does ${list(yes.map(wordFor))}.` : ""}${no.length ? ` ${yes.length ? "But not" : `${known} doesn’t list`} ${list(no.map(wordFor))}. Say “who else does ${wordFor(no[0])}?”` : ""}`.trim();
+      }
       if (s.cancel || s.more || s.who) {
         yield ["website_set_preview", { page: "seamstresses" }];
-        if (s.cancel) return "Your booking is on the Seamstresses page, with a button to cancel it.";
+        if (s.cancel) return "The Seamstresses page is open. If you have a booking, it is at the top, with a button to cancel it.";
         return s.who ? `${s.who}’s profile is on the Seamstresses page, which is open now: their work, what people say, prices and free times. To book, say “book ${s.who.split(" ")[0]}”.` : "The Seamstresses page is open now. Everyone is there, with the closest first.";
       }
       const got = said(yield ["szugar_fitting_room", { request: `Who can sew the outfit on the figure${s.near ? ` near ${s.near}` : ""}?${s.style ? ` They asked for: ${s.style}` : ""}` }]);
-      const lead = s.us ? "SZUGAR doesn’t sew, sell or post finished clothes, but a seamstress in our collective can sew this for you.\n\n" : "";
+      const lead = s.us ? "SZUGAR doesn’t sew, sell or post finished clothes. In this demo you can see how a seamstress near you would do it.\n\n" : "";
       if (!got) return "The fitting room gave no answer. The Seamstresses page can look for you: type your town there.";
-      const people = [...got.matchAll(/\*\*[^*:]+: ([^*]+)\*\*[\s\S]*?First free (fitting|video call): ([^.\n]+)/g)].map(([, name, kind, when]) => ({ name, kind, when }));
+      const people = [...got.matchAll(/\*\*[^*:]+: ([^*]+)\*\*[\s\S]*?First free (fitting|video call): ([^.\n]+)/g)].map(([, name, kind, when]) => ({ name, kind, when })).filter((p) => personIn(p.name) === p.name);
       if (!people.length) return `${lead}${got}`;
       if (w.buttons) yield* choices("seamstress", "Book a time", people.map((p) => ({ title: `${p.name.split(" ")[0]}, ${p.when}`, value: `sew:${p.name}|${p.when}`, subtitle: p.kind === "fitting" ? "A fitting in person" : "A video call first", meta: "You confirm it first · demo" })), "Book");
       // someone who leaves this fabric to others is not the one to suggest
@@ -1817,31 +1837,34 @@ function cutter(text, results) {
 
 /** The fitting room: looks for a seamstress, or books the one the visitor chose. */
 function fitter(text, results) {
-  const last = results.at(-1), why = last && (said(last) || last.text).replace(/^Error from tool:?\s*/i, "");
+  const last = results.at(-1), why = last && (said(last) || last.text).replace(/^Error from tool:?\s*(?:'[\w-]+':\s*)?/i, "");
   const booking = /^Book ([^,.]+)(?:, (.+?))?\.?$/.exec(text.trim());
   if (booking) {
-    if (!last) return call("website_book_fitting", { seamstress: booking[1], time: booking[2] || "first" });
+    if (!last) return call("website_book_fitting", { seamstress: booking[1], time: booking[2] || "" });
     if (last.status === "cancelled" || /declin|cancel/i.test(last.status)) return reply("Not booked, and nothing was sent.");
     const d = last.data;
     if (!d || !d.ok) return reply(`Nothing is booked. ${why}`.trim());
-    return reply(`Booked: ${d.booked[0].toLowerCase()}${d.booked.slice(1)}, ${d.when}${d.insteadOf ? `, instead of ${d.insteadOf}` : ""}. They get ${d.theyGet}, not your chat or your address. This is a demo, so nobody was contacted. It is on the Seamstresses page, where you can cancel it.`);
+    return reply(`Booked: ${d.booked[0].toLowerCase()}${d.booked.slice(1)}, ${d.when}${d.insteadOf ? `, instead of ${d.insteadOf}` : ""}. They get ${d.theyGet}. Your chat and your address are not sent. This is a demo, so nobody was contacted. It is on the Seamstresses page, where you can cancel it.`);
   }
   if (!last) {
     const near = / near ([^?]+)\?/.exec(text), style = /They asked for: (.+)$/.exec(text);
     return call("website_find_seamstress", { ...(near ? { near: near[1].trim().slice(0, 80) } : {}), ...(style ? { style: style[1].slice(0, 200) } : {}) });
   }
   const d = last.data;
-  if (!d || !d.ok) return reply(d && d.field === "near" ? `${/^I don't know/.test(d.reason || "") ? `${d.reason.split(". ")[0].replace(/'/g, "’").replace(/"([^"]*)"/, "“$1”")}. ` : ""}Where are you? A town, or the first half of your postcode, is enough. It stays in your browser.` : why || "I could not look just now.");
+  if (!d || !d.ok) return reply(d && d.field === "near" ? `${/^I don't know|too big/.test(d.reason || "") ? `${d.reason.split(". ")[0].replace(/'/g, "’").replace(/"([^"]*)"/, "“$1”")}. ` : ""}${/too big/.test(d.reason || "") ? "Which town are you in, or near?" : "Where are you?"} A town, or the first half of your postcode, is enough. No map service gets it.` : why || "I could not look just now.");
   const both = d.bestMatch === "the same person", kind = (p) => (p.inPerson ? "fitting" : "video call");
   const person = (title, p) => {
-    const like = (p.similarPiecesSewn || []).length;
-    const suits = [p.knowsWhatYouNeed && `Good at ${p.knowsWhatYouNeed}`, like && `${like === 1 ? "one piece" : `${like} pieces`} like yours already sewn`].filter(Boolean).join(", with ");
-    return `**${title}: ${p.name}**, ${p.town}, ${p.distance} away${p.inPerson ? "" : ", so by post"}\n${suits ? `${suits}. ` : ""}Rated ${p.rating}, ${p.yearsSewing} years sewing. ${p.price}.${p.doesNotSew ? ` Doesn’t sew ${list(p.doesNotSew)}.` : ""} First free ${kind(p)}: ${p.freeTimes[0]}.`;
+    const like = p.similarCount || 0;
+    const suits = [p.knowsWhatYouNeed && `Good at ${p.knowsWhatYouNeed}`, like && `${like === 1 ? "one piece" : `${like} pieces`} like ${d.outfit === "nothing on the mannequin" ? "that" : "yours"} already sewn`].filter(Boolean).join(", with ");
+    return `**${title}: ${p.name}**, ${p.town}, ${p.distance} away${p.inPerson ? "" : ", so by post"}\n${suits ? `${suits}. ` : ""}${p.yearsSewing ? `Rated ${p.rating}, ${p.yearsSewing} years sewing` : "New here, no ratings yet"}. ${p.price}.${p.doesNotSew ? ` Doesn’t sew ${list(p.doesNotSew)}.` : ""} First free ${kind(p)}: ${p.freeTimes[0]}.`;
   };
   const out = [person(both ? "Closest, and the best match" : d.closest.inPerson ? "Closest to you" : "Closest, by post", d.closest)];
   if (d.bestMatch && !both) out.push(person("Best match for the style", d.bestMatch));
-  if (d.lookingFor) out.unshift(`Near ${d.near}, for ${d.lookingFor}:`);
+  // which place this is, always: a town's name can be in two countries, and a slip of the pen is read as the nearest name
+  const which = [d.guessed && `I read ${d.guessed.replace(/^"([^"]*)".*$/, "“$1”")} as ${d.near}. Not right? Try a postcode.`, d.sameNameElsewhere && `Another ${d.near.split(",")[0]}? Say “${d.sameNameElsewhere[0]}”.`, d.nobodyDoes && `${d.nobodyDoes}, so this is the closest.`].filter(Boolean);
+  out.unshift([`Near ${d.near}${d.lookingFor ? `, for ${d.lookingFor}` : ""}:`, ...which].join(" "));
   if (d.outfit === "nothing on the mannequin") out.push("Put an outfit on the mannequin, and the price and the match follow it.");
+  out.push("The seamstresses are made up for this demo.");
   return reply(out.join("\n\n"));
 }
 
@@ -1939,10 +1962,14 @@ function frontStep(text, pick, results, before, has, pictured = false) {
   const small = /^make:([a-z-]{2,20})$/.exec(pick || "");
   const sewer = /^sew:([^|]{2,60})\|([^|]{2,40})$/.exec(pick || "");
   // embroidery, beads and trims are read first; the rest of the message is a request of its own
+  // "a skirt with gold embroidery and find me a seamstress near York": the seamstress is a wish of its own, after the skirt
+  const both = pick ? null : /^(.{6,}?)[,.;]? (?:and then|and|then) ((?:find|get|book|who)\b.*)$/i.exec(text), after = both && decorAsk(both[1]) && !decorAsk(both[2]) ? seamstressAsk(both[2], talk) : null;
+  if (after) text = both[1];
   const sew = chosen || small || pick ? null : decorAsk(text) || decorNext(text, sewn), rest = sew ? sew.rest : text;
   const other = sew && !rest ? [] : null;
   const steps = other || (sewer ? [{ do: "fitting", who: sewer[1], when: sewer[2] }] : chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : small && OFFCUT_MAKES.some((m) => m.id === small[1]) ? [{ do: "make", make: small[1] }] : understand(rest, talk).filter((s) => !sew || !["unknown", "lost", "ok"].includes(s.do)));
   if (sew) steps.push({ do: "sew", ...sew });
+  if (after) steps.push(after);
   if (pictured && !text) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
   if (pictured && steps.every((s) => ["unknown", "lost", "ok"].includes(s.do))) return reply(`${PICTURE_NO_KEY}\n\n${PICTURE_TELL_ME}`);
   // the same search again ("show me more") keeps to the kind its transformation kept to
