@@ -106,7 +106,7 @@ export const MAKES = Object.freeze({
   off: (name, worn) => (worn ? `${name} is off. Its fabric is back with the offcuts.` : `${name} is unmade. Its fabric is back with the offcuts.`),
   already: (name) => `${name} is already made.`,
   tooSmall: (name, others) => `The offcuts are too small for a ${name.toLowerCase()}.${others.length ? ` They are big enough for: ${listAnd(others.map((x) => x.toLowerCase()))}.` : ""}`,
-  toMake: "when the visitor says yes: change_outfit attach with the id",
+  toMake: "you can make these on the page: when the visitor picks one, change_outfit attach with its id",
   nothingCut: "Nothing is cut yet, so there are no offcuts. Put a piece on the mannequin first.",
   short: "the offcuts no longer hold it: it needs a little fabric of its own",
 });

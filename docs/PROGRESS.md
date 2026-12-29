@@ -75,6 +75,17 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D34. A real AI knows that it can make something from the leftovers
+
+The laptop session, 29 December, two runs with a real AI: it offered a zip purse from the leftovers, then said "the studio
+only makes clothing pieces". The page could make it all along (`makeFromOffcuts`), but only the state said how, and the
+state is not read again at the next message.
+
+- The front agent's leftovers line and `change_outfit`'s description now say that attach makes one. Shorter wording
+  elsewhere pays for it: 15,692 characters in the first call, margin 308.
+- Tested without a model: every id the state offers, and the shop's name for it, makes the piece. Not proven here: a real
+  AI doing it. That needs a key, so it is for the founder's laptop.
+
 ### D33. Joining as a seamstress is an application
 
 Founder, 29 December: joining should "feel like an application": pictures of their work, then "waiting for a quality

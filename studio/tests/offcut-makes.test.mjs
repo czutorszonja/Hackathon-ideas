@@ -61,6 +61,26 @@ test("yes makes it: the scarf goes on the look in the look's cloth, takes its cl
   assert.match(p.assemble({ do: "remove", piece: "purse" }).message, /unmade/); assert.deepEqual(p.makes, []);
 });
 
+test("a real AI is told that it can make them: in its instructions, in the tool and in what it reads, and every id it reads works", () => {
+  // founder's laptop, 29 December 2026: the AI offered a zip purse, then said that the studio only makes clothing
+  const net = JSON.parse(readFileSync(new URL("../szugar_studio.network.json", import.meta.url), "utf8")), front = net.tools.find((t) => t.name === "szugar_studio_assistant");
+  assert.match(front.instructions, /Leftovers: send fabric\.leftovers\.offcutsCm; change_outfit attach makes what they pick\./);
+  assert.match(SiteActions.changeOutfitAction().description, /attach \(a leftovers\.canMake id makes it\)/);
+  let made = 0;
+  for (const design of [null, "atlas", "opera", "vow"]) {
+    const ids = page(design && catalogue().some((x) => x.id === design) ? design : null).getState().fabric.leftovers;
+    assert.match(ids.toMake, /you can make these on the page.*change_outfit attach with its id/);
+    for (const id of [...ids.canMake, ...(ids.orInstead || [])]) {
+      const p = page(design && catalogue().some((x) => x.id === design) ? design : null);
+      // by its id, and by the name the shop's answer has for it
+      const r = SiteActions.changeOutfit({ do: "attach", piece: made % 2 ? OFFCUT_MAKES.find((m) => m.id === id).name : id }, p);
+      assert.ok(r.ok, `${design}: ${id}: ${r.reason}`); assert.equal(r.make.id, id); assert.match(r.message, /made from the .+ offcuts/);
+      made++;
+    }
+  }
+  assert.ok(made >= 6, `${made} made`);
+});
+
 test("what does not fit is refused with what does, and a look in another colour keeps its make in that colour", () => {
   const p = page();
   const r = p.assemble({ do: "attach", piece: "tote" });

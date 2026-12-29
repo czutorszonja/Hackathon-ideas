@@ -131,16 +131,20 @@ const BASELINE = {
  * so the list keeps its length. The hand-off line names both rooms; the line on body changes goes, since set_preview's
  * description says the same (grounding +52 -> +21; other instruction words +275 -> +312). set_preview can open one more
  * page (+235 -> +250). Call 15,676, margin 324.
+ *
+ * 29 December 2026, the leftovers: a real AI offered a zip purse and then said that the studio only makes clothing. The
+ * leftovers line and change_outfit's description now say that attach makes one, paid for by "If this site cannot, say so
+ * plainly" (grounding +21 -> 0) and a shorter fitting room description (+397 -> +366).
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
-  ["grounding: photos are added on the page", 36],
+  ["grounding: photos are added on the page", 0],
   ["design block", 390],
-  ["other instruction words", 312],
+  ["other instruction words", 350],
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -209],
-  ["change_outfit description and new preset ids", 34],
+  ["change_outfit description and new preset ids", 71],
   ["restyle: fabric and colour per face, or whole outfit palette", 591],
   ["set_preview lookbook and page", 250],
   ["set_measurements: a size and shape in the visitor's words", 97],
@@ -150,7 +154,7 @@ const LEDGER = [
   ["Pipacs and Kavics retired (two partner tools)", -554],
   ["tools in the list beyond twelve (separators)", 0],
   ["szugar_cutting_room: the internal agent's tool", 394],
-  ["szugar_fitting_room: the second internal agent's tool", 397],
+  ["szugar_fitting_room: the second internal agent's tool", 366],
   ["set_fabric: the cutting room's alone", -416],
 ];
 

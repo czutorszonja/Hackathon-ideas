@@ -227,7 +227,7 @@ export class SiteActions {
   static changeOutfitAction(pg = APP_PAGE) {
     return {
       name: "change_outfit",
-      description: "Style only when the visitor asks; cut or colour: make_design. try {piece: marketplace id}; add {kind, options}; update {index, options}; preset; attach, reverse, remove {piece}; swap {piece, with}; save, open {name}.",
+      description: "Style only when the visitor asks; cut or colour: make_design. try {piece: marketplace id}; add {kind, options}; update {index, options}; preset; attach (a leftovers.canMake id makes it), reverse, remove {piece}; swap {piece, with}; save, open {name}.",
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false, required: ["do"],
