@@ -283,7 +283,6 @@
 .assistant-review :is(dt,dd) { margin:0; padding:.62rem 0; border-top:1px solid #e6d6bf; }
 .assistant-review dt { color:#7a2a34; font-weight:600; }
 .assistant-review dl > :is(dt:first-child,dt:first-child + dd) { border-top:0; }
-.assistant-review dd::first-letter { text-transform:uppercase; }
 .assistant-review dd strong { font-weight:700; font-size:1.12rem; line-height:1; color:#2d2018; }
 .assistant-review p { margin:0 0 .5rem; color:#4a3527; font-size:.92rem; line-height:1.45; }
 .assistant-review details { margin:.8rem 0 0; }

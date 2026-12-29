@@ -304,7 +304,7 @@ export class AssistantMount {
 
   /** A detail with its answer in bold: the time of "Wed 30 Dec, 14:00, a video call", the sum of "£221 to sew it". */
   static fillDetail(cell, value) {
-    const text = String(value);
+    const text = String(value).replace(/^[a-z]/, (letter) => letter.toUpperCase());
     const [lead] = /^(?:£[\d,.]*\d|\w{3} \d{1,2} \w{3,9}, \d{1,2}:\d{2})/.exec(text) || [""];
     if (lead) {
       const strong = document.createElement("strong");
