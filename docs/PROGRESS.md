@@ -92,6 +92,10 @@ embroidery, played faster.
   a change after such a message did too; "with a slit in black silk with gold embroidery" lost the slit and the
   silk; "now in black silk" on a piece designed here left its inside in the old colour (`js/understand.js`,
   `js/decor-words.js`).
+- **Found on the live site, fixed the same day:** "Find me the best matching pieces" sometimes ended in "HTTP 503".
+  The new matching read the whole catalogue for every turn (about 300 ms of computing a step), and the free hosting
+  stops a request that computes for long. A design's words are now read once (`itemTerms` in `js/collective.js`) and
+  the same search serves every turn: 10 to 45 ms, lighter than before D30. `no-key-talks.test.mjs` measures it.
 
 ### D29. The chat stands out from its box
 

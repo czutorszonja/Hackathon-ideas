@@ -316,10 +316,10 @@ const isLong = (p) => p.parts.some((x) => x.cut && x.cut.skirt && !["mini", "kne
 /** How long the skirt of a look is asked to be: "short", "long" or null. */
 const lengthOf = (text) => { const t = tidy(text).replace(/\b(?:long|short) sleeves\b/g, " "); return /\bnot (?:too |very )?long\b|\b(?:short|mini)\b(?<!(?:not|nothing) (?:too |very )?short)/.test(t) ? "short" : /\b(?:not|nothing) (?:too |very )?short\b|\blong\b/.test(t) ? "long" : null; };
 /** A top, a lower and sleeves from the marketplace for a theme, by their tags. `turn` varies ties; `next`, the ids on the figure now, gives another look for the same theme. */
-export function compose(theme, as, turn = 0, never = [], length = null, next = null, figure = []) {
+export function compose(theme, as, turn = 0, never = [], length = null, next = null, figure = [], find = (q) => matchBrief(q, pieces)) {
   if (forWork(theme)) theme = theme.replace(/\b(?:statement|bold|dramatic|party|sporty?)\b/g, " ").replace(/ +/g, " ").trim(); // "smart but not boring" is still for work
   const best = (type) => {
-    const found = matchBrief(`${theme} ${type}`, pieces), { near } = found;
+    const found = find(`${theme} ${type}`), { near } = found;
     if (forWork(theme) && type !== "top" && type !== "sleeves") {
       // whole skirts and trousers: a panel or legs alone would sit on the last look's base
       const covered = found.ranked.filter((r) => !bareKnee(r.item) && r.item.parts.length > 1);
@@ -1036,12 +1036,13 @@ function* front(steps, talk, text, buttons = false) {
       if (["lower", "bodice", "sleeve"].every((x) => taken.has(x))) return `This is a whole look already: a top, sleeves and a lower part. ${yield* DO.pair({ do: "pair", kind: null, ref: null })}`;
       const own = pieces.find((p) => mine.some((m) => String(m.uid).startsWith(`mk-${p.id}-`))), theme = own ? talkThemes(own.tags || "").slice(0, 2).join(" ") : goesWith(mine);
       // (what is found for them comes in a colour, unless what they wear is grey)
-      const at = (n) => compose(theme, null, n, never, null, null, traitsNow()) || compose("", null, n, never, null, null, traitsNow()), dull = (p) => !!p && /grey|graphite/.test(p.fabric || ""), grey = mine.some((m) => /grey|graphite/.test(keyOf(m) || ""));
+      const searched = new Map(), find = (q) => searched.get(q) || searched.set(q, matchBrief(q, pieces)).get(q); // the same search serves every turn
+      const at = (n) => compose(theme, null, n, never, null, null, traitsNow(), find) || compose("", null, n, never, null, null, traitsNow(), find), dull = (p) => !!p && /grey|graphite/.test(p.fabric || ""), grey = mine.some((m) => /grey|graphite/.test(keyOf(m) || ""));
       // (and in cloth of the same kind: silk with velvet, denim with drill)
       const dressy = (k) => /velvet|silk|crepe|sateen|challis/.test(k || ""), evening = dressy(keyOf(mine[0])), kin = (p) => dressy(p.fabric) === evening;
       const looks = [0, 1, 2, 3, 4, 5].map((n) => at(talk.turns + n)), clear = (part) => { const can = looks.filter((l) => l[part] && (grey || !dull(l[part]))); return (can.find((l) => kin(l[part])) || can[0] || looks[0])[part]; }, look = { lower: clear("lower"), top: clear("top"), sleeves: clear("sleeves") };
       // for a piece designed here: sleeves that pick up its colour, and a top by the same designer, where the style has them
-      const near = (a, b) => Boolean(a && b) && gap(lab(cloth(a).hex), lab(cloth(b).hex)) < 0.14, echoes = (p) => !own && near(p.fabric, keyOf(mine[0])), styled = (type) => (own || !theme ? [] : matchBrief(`${theme} ${type}`, pieces).ranked.filter((r) => r.score > 0).slice(0, 8).map((r) => r.item).filter((p) => kin(p) && (grey || !dull(p))));
+      const near = (a, b) => Boolean(a && b) && gap(lab(cloth(a).hex), lab(cloth(b).hex)) < 0.14, echoes = (p) => !own && near(p.fabric, keyOf(mine[0])), styled = (type) => (own || !theme ? [] : find(`${theme} ${type}`).ranked.filter((r) => r.score > 0).slice(0, 8).map((r) => r.item).filter((p) => kin(p) && (grey || !dull(p))));
       look.sleeves = styled("sleeves").find(echoes) || look.sleeves;
       look.top = styled("top").find((p) => look.sleeves && p.maker === look.sleeves.maker) || look.top;
       const bare = mine.some((m) => m.kind === "bodice" && !((worn().find((p) => p.uid === m.uid) || {}).joins || []).some((j) => j.id === "sleeve"));

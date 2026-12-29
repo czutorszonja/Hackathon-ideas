@@ -20,6 +20,7 @@ export class NoKeyChat {
     this.page = new StudioPage();
     if (!(bare ? this.page.startBare() : this.page.loadSample("capsule")).ok) throw new Error("no outfit to start from");
     this.history = [];
+    this.tools = FRONT.tools;
     this.turns = 0;
     this.yes = true; // what the visitor answers when the browser asks before a booking
   }
@@ -53,7 +54,8 @@ export class NoKeyChat {
       }
       throw new Error(`ran out of steps: ${content}`);
     };
-    out.reply = await run(FRONT.tools, [{ role: "system", content: FRONT.system }, ...this.history, { role: "user", content }], true);
+    out.messages = [{ role: "system", content: FRONT.system }, ...this.history, { role: "user", content }]; // filled by the talk
+    out.reply = await run(FRONT.tools, out.messages, true);
     this.history.push({ role: "user", content }, { role: "assistant", content: out.reply });
     return out;
   }

@@ -99,6 +99,10 @@ const normal = w => filed(w) || (w.length>4 && /[^siu]s$/.test(w) ? filed(w.slic
 const common = new Set(NOISE);
 const plain = s => PHRASES.reduce((t,[re,to])=>t.replace(re,to),String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘]/g,"'"));
 const terms = s => [...new Set(words(plain(s)).filter(w => w.length > 2 && !common.has(w)).map(normal))];
+// The words of a design never change, and every search reads all of them: each text is read once. Only text
+// from the catalogue comes here, never what a visitor wrote (this file also runs on the server, without a key).
+const READ = new Map();
+const itemTerms = s => { let t = READ.get(s); if (!t) { if (READ.size > 4000) READ.clear(); READ.set(s, t = terms(s)); } return [...t]; };
 const typeTokens = new Set(Object.values(families));
 // A garment word of its own kind: "flares" are trousers, a "corset" is a top.
 const implied = [[/\b(flares|bootcuts?|jeans|chinos|leggings|culottes|palazzos?|cargos|capris?)\b/,"trousers"],[/\b(corsets?|camisoles?|camis?|bustiers?|highneck|bodysuits?)\b/,"bodice"],[/\b(tutus?|ballgowns?|kilts?)\b/,"skirt"]];
@@ -180,7 +184,7 @@ export function matchBrief(text, items = catalogue()) {
   const without = [...brief.matchAll(/\bno (tops|skirts|sleeves|trousers|shorts)\b/g)].map(([,kind])=>({tops:"bodice",skirts:"skirt",sleeves:"sleeve",trousers:"trousers",shorts:"trousers"})[kind]);
   if (without.length) brief = brief.replace(/\bno (tops|skirts|sleeves|trousers|shorts)\b/g," ");
   // "not floral", "no lace": a style left out, where designs are tagged with it
-  const tagged = (i)=>terms([i.tags,i.style,shapeWords(i),MOODS[i.set?.id || i.id] || ""].join(" "));
+  const tagged = (i)=>itemTerms([i.tags,i.style,shapeWords(i),MOODS[i.set?.id || i.id] || ""].join(" "));
   const every = new Set(all.flatMap(tagged));
   const ruled = [];
   brief = brief.replace(/\b(?:no|not|without|less|isn t|aren t|anything but)(?: an?| any| too| so)? ([\w-]+)/g,(m,w)=>{const [x]=terms(w); if(!x || typeTokens.has(x) || tint(x) || !every.has(x)) return m; ruled.push(x); return " ";});
@@ -210,14 +214,14 @@ export function matchBrief(text, items = catalogue()) {
     // Prioritise a requested silhouette over a sample colour the buyer can change.
     const part = item.parts[0];
     const shape = zip && (part.cut?.skirt || part.cut?.leg);
-    const cut = shape ? terms(shape.length+" "+shape.silhouette) : [];
+    const cut = shape ? itemTerms(shape.length+" "+shape.silhouette) : [];
     // Both an A-line and a full flare spread below the same zip. Keep the
     // narrower option discoverable when a wearer asks for a flared panel.
     if (part.cut?.skirt?.silhouette==="a-line" && zip) cut.push("flared");
-    const title = terms([item.name,item.set?.name,...words(item.maker).filter(w=>!filed(w))].join(" "));
-    const strong = terms([...title, ...cut, item.tags, family, item.style, cloth(item.fabric)?.name, shapeWords(item)].join(" "));
-    const moods = terms(MOODS[item.set?.id || item.id] || "");
-    const related = terms(item.description);
+    const title = itemTerms([item.name,item.set?.name,...words(item.maker).filter(w=>!filed(w))].join(" "));
+    const strong = itemTerms([...title, ...cut, item.tags, family, item.style, cloth(item.fabric)?.name, shapeWords(item)].join(" "));
+    const moods = itemTerms(MOODS[item.set?.id || item.id] || "");
+    const related = itemTerms(item.description);
     const own = words([item.name,item.tags,item.style,shapeWords(item)].join(" "));
     const hits = query.filter(word => strong.includes(word) || moods.includes(word) || related.includes(word));
     hits.forEach(w=>seen.add(w));
@@ -227,7 +231,7 @@ export function matchBrief(text, items = catalogue()) {
     return {item, hits, score, exact, tinted:inTint.has(item.fabric) ? 1 : 0, words:[...strong,...moods]};
   });
   // A word no design carries still means something: look for its neighbours, and say so.
-  const known = eligible.length<all.length ? new Set(all.flatMap(i=>terms([i.tags,i.style,shapeWords(i)].join(" ")))) : new Set();
+  const known = eligible.length<all.length ? new Set(all.flatMap(i=>itemTerms([i.tags,i.style,shapeWords(i)].join(" ")))) : new Set();
   const near = details.filter(w=>!seen.has(w) && NEAR[w]);
   for (const w of near) {
     const close = terms(NEAR[w]);
@@ -238,7 +242,7 @@ export function matchBrief(text, items = catalogue()) {
   }
   // a word other designs carry is not missing, it only does not go with the price, maker or garment asked
   const left = details.filter(w=>!seen.has(w) && !near.includes(w));
-  const listed = left.length && eligible.length<all.length ? terms(all.map(i=>[i.tags,i.style,shapeWords(i),MOODS[i.set?.id || i.id] || ""].join(" ")).join(" ")) : [];
+  const listed = left.length && eligible.length<all.length ? [...new Set(all.flatMap(tagged))] : [];
   const elsewhere = near.filter(w=>known.has(w)); // tagged so, on another garment than the one asked for
   const apart = [...left.filter(w=>listed.includes(w)),...elsewhere], missed = left.filter(w=>!listed.includes(w));
   // Keep the requested cut available in another colour even if no sample uses that colour.

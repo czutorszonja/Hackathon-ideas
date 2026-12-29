@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { NoKeyChat } from "./helpers/no-key-chat.mjs";
 import { LIMITS, scriptedStep } from "../fallback/script-model.mjs";
 import { BODY_LIMITS } from "../js/garments/common.js";
+import { matchBrief } from "../js/collective.js";
 
 const PLAIN = /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink$/; // the outfit the chat opened with
 const TALKS = {
@@ -498,4 +499,18 @@ test("no key: a piece designed here in one fabric changes on both sides, a desig
   assert.deepEqual(await faces("Design me a column skirt in ivory silk", "Now in black silk"), ["black/black", "black/black"]);
   assert.deepEqual(await faces("Design me a column skirt in ivory silk", "Make the outside black silk"), ["black/ivory", "black/ivory"]);
   const [bodice] = await faces("the Vow bodice", "in sage"); assert.match(bodice, /^sage\/(?!sage)/);
+});
+
+test("no key: no step of the talk is heavy, the free hosting stops a step that computes for long", async () => {
+  // the last step works everything out again from the first: its processor time, the lightest of five
+  const chat = new NoKeyChat({ bare: true }), step = (messages) => { const t = process.cpuUsage(); scriptedStep({ messages, tools: chat.tools }); const { user, system } = process.cpuUsage(t); return (user + system) / 1000; };
+  for (const say of ["Design me a floor-length column skirt with a slit in black silk with gold art deco embroidery", "Find me the best matching pieces", "surprise me"]) {
+    const { messages } = await chat.say(say), ms = Math.min(...[1, 2, 3, 4, 5].map(() => step(messages)));
+    assert.ok(ms < 90, `${say}: ${Math.round(ms)} ms`); // 10 to 25 here; the matches took 280 before a search was kept
+  }
+});
+
+test("a search leaves the catalogue's words as they were: asked twice, answered the same", () => {
+  const ask = (q) => JSON.stringify(matchBrief(q).ranked.map((r) => [r.item.id, r.score, r.hits]));
+  for (const q of ["keep my mini, a flared panel", "sculptural modern sleeves", "a skirt, not floral"]) assert.equal(ask(q), ask(q), q);
 });
