@@ -75,6 +75,19 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D32. A listed piece waits for review
+
+Founder, 29 December: uploaded designs "should go through a quality check before they appear in the Marketplace, so it
+doesn't fill up with bad ones"; a simple "waiting for review" step, clearly labelled as a demo.
+
+- "List a piece" ends on "Waiting for review" (`#mk-sent`): the piece on a card, Sent / Quality check / In the
+  Marketplace, and what is checked. The three checks are our wording, for the founder to change.
+- Until the yes the piece is saved with `review: "waiting"`: `inReview()` has it, `catalogue()` does not, so neither the
+  Marketplace nor the chat finds it. It stands above the grid for its designer, who can take it back. A listing saved
+  before this has no `review` and stays where it was.
+- It is a demo and says so on the heading, in a sentence and on the button: nobody reviews, the visitor presses
+  "Approve it (demo)". Nothing is approved by itself after a while, which would look like a review.
+
 ### D31. The yes before a booking, and before a cut goes in the bag
 
 Founder, 29 December: the "Book this seamstress?" panel is "a bit too plain ... the info is blending into the panel".

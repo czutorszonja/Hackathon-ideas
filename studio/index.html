@@ -301,6 +301,7 @@
           <input type="text" id="mk-body-say" maxlength="200" placeholder="UK 14, pear shape, small bust" autocomplete="off">
           <button type="submit" id="mk-body-go">Show me</button>
         </form>
+        <section id="mk-waiting" aria-label="Your pieces waiting for review" hidden></section>
         <p id="mk-key"><span><i aria-hidden="true"></i>In colour is what you buy.</span> <span><i aria-hidden="true" class="mk-key-rest"></i>The part with a grid only shows how it is worn.</span></p>
         <p id="mk-note" hidden></p>
         <div id="mk-grid"></div>
@@ -917,10 +918,32 @@
         <label>Pattern price (£)<input name="price" type="number" min="1" max="250" step="1" value="24" required></label>
         <output id="mk-cut"></output>
       </div>
-      <p class="mk-caption">This demo saves your listing and picture in this browser. Buyers here can find it in Ask. Only the listing details needed for matches go to your chosen AI. Measurements, scans and reference photos stay out of the listing.</p>
+      <p class="mk-caption">Every piece waits for a quality check before it shows in the Marketplace and in Ask. This demo saves your listing and picture in this browser. Only the listing details needed for matches go to your chosen AI. Measurements, scans and reference photos stay out of the listing.</p>
       <p id="mk-form-msg" role="status"></p>
-      <button type="submit" class="mk-fill">Publish to demo marketplace</button>
+      <button type="submit" class="mk-fill">Send for review (demo)</button>
     </form>
+    <section id="mk-sent" aria-labelledby="mk-sent-title" hidden>
+      <h2 id="mk-sent-title" tabindex="-1">Waiting for review <b class="mk-demo-tag">Demo</b></h2>
+      <div id="mk-sent-piece"></div>
+      <ol class="mk-steps">
+        <li class="is-done">Sent</li>
+        <li aria-current="step">Quality check</li>
+        <li>In the Marketplace</li>
+      </ol>
+      <div class="mk-checks">
+        <p>The collective checks every new piece:</p>
+        <ul>
+          <li>the pattern can be sewn and zips onto the other pieces</li>
+          <li>the picture and description show the real design</li>
+          <li>it is well designed, and the designer’s own work</li>
+        </ul>
+      </div>
+      <p class="mk-demo">This is a demo: nobody reviews it here, and it stays in this browser. Press “Approve it” to see what happens after a yes.</p>
+      <div class="mk-ctas">
+        <button type="button" id="mk-approve" class="mk-fill">Approve it (demo)</button>
+        <button type="button" id="mk-leave">Leave it waiting</button>
+      </div>
+    </section>
   </dialog>
   <dialog class="mk-dialog" id="sm-profile" aria-labelledby="sm-name">
     <button type="button" class="mk-close" aria-label="Close profile">×</button>

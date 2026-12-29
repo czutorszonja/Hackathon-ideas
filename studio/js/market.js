@@ -1,7 +1,7 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
 import { basePart, catalogue, choices, compatibility, everyFabric as fabrics, familyOf, forgetMatches, inStyle, joinText, constructionOf,
   kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, replacedBy, royalty, styles,
-  suggestion, suggestedCloth, tryPiece, zipOn, zipsOn } from "./collective.js";
+  suggestion, suggestedCloth, tryPiece, inReview, zipOn, zipsOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";
 import { drawSamples } from "./colour-picker.js";
 import { asFace, wornCloth } from "./swatches.js";
@@ -331,6 +331,47 @@ function showSales() {
   box.replaceChildren(node("h2",null,"Demo licences"));
   for (const s of records) box.append(node("p",null,s.name+" · "+s.maker+" earns "+money(s.cents)+" · Studio "+money(s.fee)));
 }
+/** A piece that waits for its quality check: its picture, its name, and where it is. */
+function waitingFace(item) {
+  const face=node("div","mk-wait"), img=node("img"), words=node("div");
+  img.src=item.photo; img.alt="";
+  words.append(node("strong",null,item.name),node("span",null,"by "+item.maker+" · £"+item.price+" pattern"));
+  face.append(img,words);
+  return face;
+}
+function showWaiting() {
+  const rows=inReview(), box=$("mk-waiting");
+  box.hidden=!rows.length;
+  box.replaceChildren(...rows.map(item=>{
+    const row=waitingFace(item), yes=node("button",null,"Approve it (demo)"), back=node("button",null,"Take it back");
+    row.querySelector("div").append(node("em",null,"Waiting for review"),node("b","mk-demo-tag","Demo"));
+    yes.type=back.type="button";
+    yes.setAttribute("aria-label","Approve "+item.name+" (demo)");
+    back.setAttribute("aria-label","Take back "+item.name);
+    yes.addEventListener("click",()=>approve(item));
+    back.addEventListener("click",()=>{
+      if (back.textContent!=="Yes, take it back") { back.textContent="Yes, take it back"; back.removeAttribute("aria-label"); return; }
+      const gone=persist(listingKey,listings().filter(i=>i.id!==item.id));
+      showWaiting();
+      $("mk-total").textContent=gone ? item.name+" is taken back." : "Could not remove this listing.";
+      $("mk-publish").focus();
+    });
+    row.append(yes,back);
+    return row;
+  }));
+  if (rows.length) box.append(node("p",null,"Nobody reviews it in this demo. Only you see this, in this browser."));
+}
+/** The yes of the quality check. Nobody gives one in this demo: the visitor presses it, and the button says so. */
+function approve(item) {
+  if (!persist(listingKey,listings().map(i=>i.id===item.id ? {...i,review:undefined} : i))) {
+    $("mk-total").textContent="This browser could not save it. Remove a listing and try again."; return;
+  }
+  $("mk-create").close();
+  filterOptions(); propose("");
+  $("mk-total").textContent="Approved (demo). "+item.name+" is in the Marketplace.";
+  $("mk-grid").querySelector(".mk-open")?.focus({preventScroll:true});
+  $("mk-total").scrollIntoView({block:"center"});
+}
 // what a design comes to made to order, in the cloth it is shown in
 const madeOf = (item,f) => madeToOrder(item,f,fabrics.find(x=>x.key===item.fabric));
 // how much of the cloth outside, in words, and whether that is more than the shop lists
@@ -398,6 +439,7 @@ function refresh() {
     return card;
   });
   $("mk-grid").replaceChildren(...cards);
+  showWaiting();
   showSales();
 }
 function setSlot(s) {
@@ -673,8 +715,24 @@ $("mk-publish").addEventListener("click",async()=>{
   $("mk-form-msg").textContent=stage.modules.length?"":"Create a look first, then list a piece.";
   form.querySelector("[type=submit]").disabled=!stage.modules.length;
   payout();
+  sentIs(null);
   $("mk-create").showModal();
 });
+/** The dialog's two faces: the form, and (with the piece just sent) what happens to it now. */
+let sent=null;
+function sentIs(item) {
+  sent=item;
+  form.hidden=!!item;
+  $("mk-sent").hidden=!item;
+  $("mk-create").classList.toggle("is-sent",!!item);
+  $("mk-create").setAttribute("aria-labelledby",item ? "mk-sent-title" : "mk-create-title");
+  if (!item) return;
+  $("mk-sent-piece").replaceChildren(waitingFace(item));
+  $("mk-create").scrollTop=0;
+  $("mk-sent-title").focus();
+}
+$("mk-approve").addEventListener("click",()=>{ if (sent) approve(sent); });
+$("mk-leave").addEventListener("click",()=>{ $("mk-create").close(); $("mk-waiting").querySelector("button")?.focus(); });
 form.addEventListener("submit",async e=>{
   e.preventDefault();
   const submit=form.querySelector("[type=submit]");
@@ -696,13 +754,11 @@ form.addEventListener("submit",async e=>{
     const id="own-"+crypto.randomUUID().slice(0,20);
     const face=part.faces[part.faceOut || "side1"];
     const fabric=fabrics.find(f=>f.fabric===face?.fabric && f.colour===face?.colour)?.key || "";
-    const entry={id,name,maker,price,group:"Independent",description,tags,photo,parts:[part],fabric};
+    const entry={id,name,maker,price,group:"Independent",description,tags,photo,parts:[part],fabric,review:"waiting"};
     if (!persist(listingKey,[entry,...listings()])) throw Error("Browser storage is full or unavailable. Remove a listing or try a smaller photo.");
-    $("mk-create").close();
     form.reset();
-    filterOptions(); propose("");
-    $("mk-total").textContent="Published in this browser · "+name;
-    $("mk-grid").firstElementChild?.focus();
+    showWaiting();
+    sentIs(entry);
   } catch (err) { formMsg.textContent=err.name==="Error"?err.message:"The picture couldn’t be read. Try another file."; }
   finally { submit.disabled=false; }
 });

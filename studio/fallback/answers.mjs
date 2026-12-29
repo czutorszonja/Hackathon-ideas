@@ -59,7 +59,7 @@ export const ANSWERS = {
   grows: "Yes. Side lacing on the top and button tabs at the waist let each piece out or take it in over about 10 cm. Ask “what if I gain 5 cm?” to see it on the figure.",
   green: "The fabric is deadstock, left over from mills and other brands. One set of pieces makes many garments, pieces adjust as you change size, and offcuts can become small makes or go to charity groups. Ask “what can I make from the leftovers?”.",
   photos: "Add reference photos or a 3D scan on the Create page. They stay in this browser. Reading photos and turning them into a design needs your own AI key, and then they go to that provider.",
-  sellhere: "Yes. Open Marketplace and choose “List a piece” to add your own design with a photo, tags and a price. It is a demo: listings stay in your browser, sales are simulated, and designers keep 80%.",
+  sellhere: "Yes. Open Marketplace and choose “List a piece” to add your own design with a photo, tags and a price. Every piece waits for a quality check before it shows. It is a demo: nobody reviews it, listings stay in your browser, sales are simulated, and designers keep 80%.",
   payment: "No money is taken here. Marketplace sales are simulated and The Remnant Room is a demo shop. Never enter card details.",
   returns: "Nothing is sold or posted here, so there is nothing to send back: you get a sewing pattern and a list of the fabric to buy. The Remnant Room is a demo shop too.",
   share: "I can’t send or share anything from here. Say “make the pattern” for the PDF you can pass on, or “save this outfit” to keep it in this browser.",

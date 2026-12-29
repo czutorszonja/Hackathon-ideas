@@ -34,7 +34,10 @@ export function listings() {
       Number.isInteger(x.price) && x.price>0 && x.price<=250 && /^data:image\/(?:webp|jpeg|png);base64,/.test(x.photo));
   } catch { return []; }
 }
-export const catalogue = () => [...listings(), ...pieces];
+/** The visitor's own pieces still waiting for the quality check (founder, 29 December): not in the Marketplace, not in the chat. */
+export const inReview = () => listings().filter(i=>i.review==="waiting");
+// (a listing saved before there was a review has no "review", and stays where it was)
+export const catalogue = () => [...listings().filter(i=>i.review!=="waiting"), ...pieces];
 // A two-piece pattern has two ways to try it. Keep the same listing, price and
 // module IDs whether the extension is worn by itself or with its original base.
 export function zipOn(item) {

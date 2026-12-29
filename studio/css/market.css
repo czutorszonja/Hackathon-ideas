@@ -194,6 +194,58 @@
 .mk-ctas button { flex:auto; }
 #mk-confirm p { margin-bottom:.8rem; }
 #mk-create { width:min(94vw,610px); }
+/* a listed piece waits for its quality check: the piece on a white card, where it is, and that this is a demo */
+#mk-create.is-sent { background:#ecdabd; border-top:6px solid var(--wine); }
+#mk-upload[hidden], #mk-sent[hidden], #mk-waiting[hidden] { display:none; }
+#mk-sent { padding:2rem 2rem 1.75rem; display:grid; gap:1.1rem; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+#mk-sent h2 { color:var(--wine); font-size:clamp(2.1rem,3.6vw,2.9rem); padding-right:2rem; }
+#mk-sent h2:focus { outline:none; }
+.mk-wait { display:flex; align-items:center; gap:1rem; background:#fffefa; box-shadow:0 1px 4px #4f281e40; padding:.75rem 1rem .75rem .75rem; }
+.mk-wait img { flex:none; width:84px; height:104px; object-fit:cover; object-position:50% 20%; }
+.mk-wait div { display:grid; gap:.15rem; flex:1 1 9rem; min-width:0; justify-items:start; }
+.mk-wait strong { font-size:1.15rem; line-height:1.2; }
+.mk-wait em { font:600 1.4rem/1 hand,cursive; color:#932d24; margin-top:.25rem; }
+.mk-wait div .mk-demo-tag { margin-top:.35rem; }
+.mk-steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center; font-weight:600; color:#6a4c3b; }
+.mk-steps li { position:relative; padding-top:2.05rem; line-height:1.25; }
+.mk-steps li::before { content:""; position:absolute; z-index:1; top:0; left:50%; width:26px; height:26px; margin-left:-13px; box-sizing:border-box; border-radius:50%; background:#fffefa; border:2px solid #8a6b52; }
+.mk-steps li + li::after { content:""; position:absolute; top:12px; right:50%; width:100%; border-top:2px dashed #8a6b52; }
+.mk-steps .is-done::before { border-color:var(--wine); background:var(--wine) center/16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23fff9ec' stroke-width='2.2'/%3E%3C/svg%3E"); }
+.mk-steps [aria-current] { color:var(--wine); }
+.mk-steps [aria-current]::before { border:7px solid var(--wine); }
+.mk-checks { color:#3d2a1f; }
+.mk-checks p { font-weight:600; }
+.mk-checks ul { margin:.35rem 0 0; padding-left:1.15rem; line-height:1.5; }
+#mk-sent .mk-demo { max-width:none; }
+.mk-demo { padding-top:1rem; border-top:1px solid #c9ad88; color:#3d2a1f; }
+.mk-demo-tag { display:inline-block; vertical-align:middle; background:var(--ink); color:var(--on-ink); font:600 .9rem/1.3 var(--font); letter-spacing:0; padding:.12rem .55rem .18rem; }
+#mk-sent h2 .mk-demo-tag { font-size:1rem; margin-left:.35rem; }
+#mk-sent .mk-ctas button { margin:0; }
+#mk-sent #mk-leave { background:#fffefa; border-color:var(--ink); }
+#mk-waiting { display:grid; gap:.7rem; background:#ecdabd; padding:1rem; margin:0 0 1.5rem; }
+#mk-waiting button { background:#fffefa; }
+#mk-waiting button:hover { background:#fff3e0; }
+#mk-waiting > p { margin:0; font-size:.92rem; color:#4a3527; }
+@media (max-width:640px) {
+  #mk-sent { padding:1.2rem 1.1rem 1rem; gap:.8rem; }
+  #mk-sent h2 { font-size:1.75rem; }
+  #mk-sent .mk-wait img { width:72px; height:88px; }
+  .mk-steps { font-size:.92rem; }
+  #mk-waiting .mk-wait { flex-wrap:wrap; }
+  #mk-waiting .mk-wait button { flex:1 1 auto; padding-inline:.6rem; }
+}
+@media (max-height:500px) and (min-width:641px) {
+  #mk-create.is-sent { width:min(96vw,800px); max-height:calc(100dvh - 8px); }
+  #mk-sent { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem 1.4rem; padding:.7rem 1.2rem .8rem; }
+  #mk-sent :is(h2,.mk-demo,.mk-ctas) { grid-column:1 / -1; }
+  #mk-sent h2 { font-size:1.8rem; }
+  #mk-sent-piece { grid-area:2 / 1; }
+  #mk-sent .mk-steps { grid-area:3 / 1; font-size:.88rem; }
+  #mk-sent .mk-checks { grid-area:2 / 2 / 4 / 3; align-self:center; font-size:.95rem; }
+  #mk-sent .mk-wait { padding:.45rem; }
+  #mk-sent .mk-wait img { width:58px; height:70px; }
+  .mk-demo { padding-top:.5rem; font-size:.92rem; }
+}
 .mk-pair { display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:center; }
 .mk-pair label { min-width:0; }
 
