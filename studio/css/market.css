@@ -180,7 +180,7 @@
 .mk-dialog h2 { font-size:clamp(2.4rem,4vw,4rem); margin:0; }
 :is(#market,.mk-dialog) button.mk-close { position:absolute; top:.4rem; right:.4rem; border:0; background:none; font-size:2rem; font-weight:400; width:44px; padding:0; line-height:1; z-index:1; }
 .mk-dialog p { line-height:1.45; }
-#mk-join,#mk-by,#mk-msg,#mk-form-msg,#mk-cut { color:var(--wine); font-weight:600; }
+#mk-join,#mk-by,#mk-msg,#mk-form-msg { color:var(--wine); font-weight:600; }
 #mk-by { margin-right:2rem; }
 #mk-msg:empty,#mk-form-msg:empty { display:none; }
 #mk-stock,#mk-share,#mk-create .mk-caption { font-size:.87rem; color:var(--ink-2); }

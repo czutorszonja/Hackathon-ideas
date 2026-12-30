@@ -83,8 +83,8 @@ The diagrams and mannequin show the fitting. The catalogue photos keep the origi
    US Letter, then **Download PDF**. Print at actual size. Check the 5 cm square before taping
    with the 1 cm overlap. The vector export uses the same geometry as **Print at home**.
 5. To show the designer side, choose **Marketplace → List a piece**. Use a piece you designed,
-   add your own image, tags, price and description, then publish. A demo licence records 80%
-   for the designer and 20% for Studio. Fabric is separate. This is a local simulation with no
+   add your own image, tags, price and description, then publish. A demo licence records
+   the pattern price. Fabric is separate. This is a local simulation with no
    payment or access control. Listings and licence receipts are kept in the current browser
    and origin (`szugar.collective.v1` and `szugar.licences.v1`). A listing stores a cut and
    fabric, excluding the maker’s measurement profile, scans, reference photos and chat.

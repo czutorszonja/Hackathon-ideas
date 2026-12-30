@@ -174,7 +174,7 @@ const TALKS = {
   "patterns, makers, data and keys": [
     ["do you sell patterns?", { offers: /\w/ }, PLAIN],
     ["do you have dress patterns", { offers: /skirt|maxi/ }, PLAIN],
-    ["can I sell my patterns here?", /designers keep 80%/],
+    ["can I sell my patterns here?", /Designers get a percentage of every sale/],
     ["does the pattern include seam allowance?", /dashed lines are cutting lines/],
     ["what happens to my measurements?", /small script on this site/, PLAIN],
     ["what size am I?", /small script, which keeps nothing/],

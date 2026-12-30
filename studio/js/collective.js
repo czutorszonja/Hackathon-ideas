@@ -25,7 +25,6 @@ const families = {
 export const familyOf = item => families[item.parts[0].kind];
 export const kindNames = { bodice:"Top", sleeve:"Sleeves", "skirt-base":"Skirt", "skirt-length":"Skirt panel", "shorts-base":"Shorts", "trouser-leg":"Legs" };
 export const listingKey = "szugar.collective.v1";
-export const royalty = 0.8;
 export function listings() {
   try {
     const stored = JSON.parse(localStorage.getItem(listingKey) || "[]");
@@ -158,6 +157,8 @@ export function priceIn(text) {
     dearest:/\b(most expensive|dearest|priciest|highest price)\b/.test(t)};
 }
 // "Under £30" is about the pattern; a limit no licence reaches ("a top under £150") is about the garment made.
+// The words of the fabrics' own names ("cotton", "velvet"): they name no design.
+const clothWords = new Set(fabrics.flatMap(f=>itemTerms(f.name)));
 const DEAREST = Math.max(...pieces.map(p=>p.price));
 const costFor = limit => limit>DEAREST+5 ? item => madeToOrder(item,cloth(item.fabric))?.total ?? item.price : item => item.price;
 export function matchBrief(text, items = catalogue()) {
@@ -252,14 +253,18 @@ export function matchBrief(text, items = catalogue()) {
   // "a navy blouse": every top can be navy, so the ones shown in it come first and the rest follow
   if (hasDetail && !(types.length && details.length && !others.length) && ((!types.length && !shorts) || ranked.some(r=>r.score))) ranked = ranked.filter(r=>r.score>0);
   if (ranked.some(r=>r.hits.some(w=>!tint(w) && !typeTokens.has(w)))) ranked = ranked.filter(r=>r.hits.some(w=>!tint(w) && !typeTokens.has(w)));
-  // Equal matches take turns by garment, so an open brief shows a top, a skirt and sleeves.
+  // Equal matches take turns by garment, so an open brief shows a top, a skirt and sleeves. A fabric or a colour on its own
+  // names no design, and any design can be made in it: there the garments take turns whatever each sample is made of, or
+  // "midnight cotton velvet" opens with three long velvet pieces that look the same.
+  const onlyCloth = !types.length && !shorts && details.length>0 && details.every(w=>tint(w) || clothWords.has(w));
+  if (onlyCloth) ranked.sort((a,b)=>b.score-a.score || b.exact-a.exact || b.tinted-a.tinted);
   if (!types.length) {
     const turns = {};
-    for (const r of ranked) { const k=r.score+"/"+r.exact+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
+    for (const r of ranked) { const k=onlyCloth ? r.item.parts[0].kind.replace(/^(skirt|shorts|trouser).*/,"lower") : r.score+"/"+r.exact+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
   }
   // "trousers": a pair of shorts on its own comes after the pieces with legs, among equals
   const legless = r => types.length && !shorts && r.item.parts.length===1 && r.item.parts[0].kind==="shorts-base" ? 1 : 0;
-  ranked.sort((a,b)=>(price.cheapest ? cost(a.item)-cost(b.item) : price.dearest ? cost(b.item)-cost(a.item) : 0) || b.score-a.score || b.exact-a.exact || legless(a)-legless(b) || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
+  ranked.sort((a,b)=>(price.cheapest ? cost(a.item)-cost(b.item) : price.dearest ? cost(b.item)-cost(a.item) : 0) || (onlyCloth ? a.turn-b.turn : 0) || b.score-a.score || b.exact-a.exact || legless(a)-legless(b) || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
   const notes = [];
   // a note quotes the visitor's own word, never the one it is filed under: "dramatic", not "baroque"
   const typedAs = new Map();

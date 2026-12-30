@@ -75,6 +75,18 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D36. No number for the designer's share, and a varied Marketplace after a fabric search
+
+The founder on the practice video, 30 December, passed on by the laptop session.
+
+- **The share.** "I don't think that they deserve 80% ... it shouldn't be mentioned, maybe." No number is shown or computed
+  any more (form, design, request summary, demo licences, no-key answer). The page and the no-key answer use the pitch's
+  own words: a percentage of every sale. A demo licence saved before still reads right.
+- **The first row.** The chat had searched "midnight cotton velvet" while choosing fabric; the Marketplace opened later on
+  that search with three long velvet pieces. The menu now drops a search that the chat wrote (the chat's own way there keeps
+  it, and so does anything the visitor typed), and a brief that is only a fabric or a colour gives tops, sleeves and skirts
+  or trousers in turn, because any design can be made in it.
+
 ### D35. A link inside bold words in the chat is a link
 
 The laptop session, 29 December: `**[The Remnant Room](https://...)**` showed its brackets and its address. The kit's

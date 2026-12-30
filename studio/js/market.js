@@ -1,6 +1,6 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
 import { basePart, catalogue, choices, compatibility, everyFabric as fabrics, familyOf, forgetMatches, inStyle, joinText, constructionOf,
-  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, replacedBy, royalty, styles,
+  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, replacedBy, styles,
   suggestion, suggestedCloth, tryPiece, inReview, zipOn, zipsOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";
 import { drawSamples } from "./colour-picker.js";
@@ -26,7 +26,7 @@ const node = (tag, cls, text) => {
 const money = pennies => "£"+(pennies/100).toFixed(2);
 const saleKey = "szugar.licences.v1";
 const partOf = item => item.parts[0].kind;
-let slot = "all", selected, stage, featured = [], featuredBrief = "";
+let slot = "all", selected, stage, featured = [], featuredBrief = "", fromChat = ""; // (fromChat: the search the chat wrote)
 let model = null;
 async function studio() {
   if (!model) model = import("./app.js").then(async ({App}) => {
@@ -329,7 +329,7 @@ function showSales() {
   const records = sales(), box = $("mk-sales");
   box.hidden = records.length===0;
   box.replaceChildren(node("h2",null,"Demo licences"));
-  for (const s of records) box.append(node("p",null,s.name+" · "+s.maker+" earns "+money(s.cents)+" · Studio "+money(s.fee)));
+  for (const s of records) box.append(node("p",null,s.name+" by "+s.maker+" · "+"£"+(s.cents+(s.fee || 0))/100+" pattern"));
 }
 /** A piece that waits for its quality check: its picture, its name, and where it is. */
 function waitingFace(item) {
@@ -565,7 +565,7 @@ function requestSummary() {
   if (f) box.append(node("p",null,"Fabric: "+f.name+", £"+f.price+"/m, "+f.width+" cm wide, "+(f.stock>0 ? f.stock+" m listed at The Remnant Room"+short(f,cost) : "on request at The Remnant Room, none listed")+". "+(cost ? "It takes about "+metresSaid(f,cost)+": "+money(cost.cloth*100)+"." : "The fitted pattern says how many metres.")));
   if (styled && f && styled.key===f.key && styled.note) box.append(node("p",null,styled.note));
   if (f && !own) box.append(node("p",null,fabricWhy(selected,f.key)));
-  box.append(node("p",null,"Pattern licence: £"+selected.price+", of which "+selected.maker+" receives "+money(Math.round(selected.price*100*royalty))+". The designer’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
+  box.append(node("p",null,"Pattern licence: £"+selected.price+". The designer’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
   if (cost) box.append(node("p",null,"Making: about "+cost.hours+" hours at £"+HOURLY+" an hour, £"+cost.making+"."),node("p","mk-sum","Made to order: about £"+cost.total+"."));
   box.append(node("p","mk-demo","Demo: this is a summary to take to the studio, not an order. Nothing is bought and no payment is taken."));
   box.hidden=false;
@@ -577,9 +577,7 @@ function licensed(item) {
 }
 function price() {
   const sold=licensed(selected);
-  const pay=Math.round(selected.price*100*royalty);
-  $("mk-share").textContent=(sold?"Demo licence recorded. ":"Demo only. ")+selected.maker+" receives "+money(pay)+" of the £"+selected.price+" pattern fee. "+
-    (selected.parts.length>1 ? "The fee covers both pieces. " : "")+"Fabric and making are separate.";
+  $("mk-share").textContent=(sold?"Demo licence recorded. ":"Demo only. ")+"The pattern costs £"+selected.price+(selected.parts.length>1 ? " for both pieces" : "")+". Fabric and making are separate.";
   $("mk-buy").textContent=sold?"Licensed":"Demo licence · £"+selected.price;
   $("mk-buy").disabled=!!sold;
   $("mk-confirm").hidden=true;
@@ -685,8 +683,7 @@ $("mk-cancel").addEventListener("click",()=>{ $("mk-confirm").hidden=true; $("mk
 $("mk-pay").addEventListener("click",()=>{
   const previous=sales();
   if (licensed(selected)) return price();
-  const cents=Math.round(selected.price*100*royalty);
-  if (!persist(saleKey,[...previous,{id:selected.id,name:selected.name,maker:selected.maker,cents,fee:selected.price*100-cents}])) {
+  if (!persist(saleKey,[...previous,{id:selected.id,name:selected.name,maker:selected.maker,cents:selected.price*100}])) {
     $("mk-msg").textContent="This browser could not save the demo licence."; return;
   }
   price();
@@ -706,15 +703,12 @@ $("mk-remove").addEventListener("click",()=>{
 });
 
 const form=$("mk-upload"), fields=form.elements;
-function payout() { $("mk-cut").textContent="Your 80% share · "+money(Math.round((fields.price.valueAsNumber || 0)*100*royalty)); }
-fields.price.addEventListener("input",payout);
 $("mk-publish").addEventListener("click",async()=>{
   stage=await studio();
   form.reset();
   fields.part.replaceChildren(...stage.modules.map(m=>new Option(stage.nameOf(m),m.uid)));
   $("mk-form-msg").textContent=stage.modules.length?"":"Create a look first, then list a piece.";
   form.querySelector("[type=submit]").disabled=!stage.modules.length;
-  payout();
   sentIs(null);
   $("mk-create").showModal();
 });
@@ -846,10 +840,19 @@ window.addEventListener("szugar:matches",async e=>{
   featured=e.detail.matches;
   featuredBrief=e.detail.query;
   propose(e.detail.query.replace(/^browse the collective for /i,""));
+  fromChat=$("mk-query").value;
   renderMatches();
   markWorn(await studio());
 });
 document.addEventListener("click",e=>{if(e.target.closest("#ns-newchat")) clearMatches();});
+// The chat opens this page by its address, with its search. A visitor who opens it from the menu comes to look around: a
+// search the chat made for something else ("midnight cotton velvet", while choosing fabric) is not theirs, so it goes.
+document.addEventListener("click",e=>{
+  const link=e.target.closest?.('a[href="#market"]');
+  if (!link || link.closest("#agent-app") || !fromChat) return;
+  if ($("mk-query").value===fromChat) propose("");
+  fromChat="";
+});
 // When the answer lists the designs as cards, each card gets its picture and the row of pictures
 // under the chat would only repeat them, so it goes. It stays when the answer is plain text.
 new MutationObserver(()=>{
