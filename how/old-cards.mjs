@@ -1,0 +1,7 @@
+import { pw } from "./gown-lib.mjs"; import { spawn } from "node:child_process"; const list = process.argv[2].split(","); let port = +process.argv[3];
+const b = await pw.chromium.launch({ channel: "chrome", headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] });
+for (const c of list) { const u = `http://127.0.0.1:${++port}/`; const srv = spawn(process.execPath, ["serve.mjs", `old/${c}/studio`, String(port)], { stdio: "ignore" }); for (let i = 0; i < 40; i++) { if (await fetch(u).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 250)); }
+  try { const p = await b.newPage({ viewport: { width: 1440, height: 810 } }); await p.goto(u + "#market", { waitUntil: "load", timeout: 15000 }); await p.reload(); await p.waitForTimeout(4500);
+    const y = await p.evaluate(() => { const im = [...document.querySelectorAll("main img, #market img")].filter((i) => { const r = i.getBoundingClientRect(); return r.width > 200 && r.height > 200 && r.top > 250; }).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]; return im ? im.getBoundingClientRect().top + scrollY : 700; });
+    await p.evaluate((v) => scrollTo({ top: v - 96, behavior: "instant" }), y); await p.waitForTimeout(3500); await p.screenshot({ path: `oldshots/${c}-cards.jpg`, type: "jpeg", quality: 84 }); console.log(c, Math.round(y)); await p.close(); } catch (e) { console.log(c, "problem", e.message.slice(0, 120)); } srv.kill(); }
+await b.close();

@@ -1,0 +1,5 @@
+import { pw } from "./gown-lib.mjs"; import { spawn } from "node:child_process"; const list = process.argv[2].split(","), pages = process.argv[4].split(","); let port = +process.argv[3];
+const b = await pw.chromium.launch({ channel: "chrome", headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"] });
+for (const c of list) { const u = `http://127.0.0.1:${++port}/`; const srv = spawn(process.execPath, ["serve.mjs", `old/${c}/studio`, String(port)], { stdio: "ignore" }); for (let i = 0; i < 40; i++) { if (await fetch(u).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 250)); }
+  try { const p = await b.newPage({ viewport: { width: 1440, height: 810 } }); for (const k of pages) { await p.goto(u + (k === "home" ? "" : "#" + k), { waitUntil: "load", timeout: 15000 }); if (k !== "home") await p.reload(); await p.waitForTimeout(k === "home" ? 3000 : 5500); await p.screenshot({ path: `oldshots/${c}-${k}.jpg`, type: "jpeg", quality: 82 }); } console.log(c, "ok"); await p.close(); } catch (e) { console.log(c, "problem", e.message.slice(0, 120)); } srv.kill(); }
+await b.close();

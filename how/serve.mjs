@@ -1,0 +1,4 @@
+// plain file server for the separate copy: node serve.mjs folder port
+import http from "node:http"; import { readFile } from "node:fs/promises"; import path from "node:path";
+const root = path.resolve(process.argv[2]), T = { html:"text/html", js:"text/javascript", mjs:"text/javascript", css:"text/css", json:"application/json", webp:"image/webp", png:"image/png", svg:"image/svg+xml", woff2:"font/woff2", mp4:"video/mp4", wasm:"application/wasm", jpg:"image/jpeg" };
+http.createServer(async (q, r) => { try { let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html"; const f = path.join(root, p); if (!f.startsWith(root)) throw 0; const b = await readFile(f); r.writeHead(200, { "content-type": T[f.split(".").pop()] || "application/octet-stream", "cache-control": "no-store" }); r.end(b); } catch { r.writeHead(404); r.end("no"); } }).listen(+process.argv[3], "127.0.0.1", () => console.log("ready " + process.argv[3]));
