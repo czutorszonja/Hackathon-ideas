@@ -6,7 +6,8 @@ This is the story of the website in pictures: what was going on at each step, wh
 changed, and what was added or taken out. The feedback is the founder's (Szonja Czutor), and the lines in quotation marks are
 their own words from the build chats.
 
-**[Open the website](https://szugar-studio.pages.dev/)** · [About the project](../README.md) ·
+**[Open the website](https://szugar-studio.pages.dev/)** · [The short version, mostly pictures](timeline/README.md) ·
+[About the project](../README.md) ·
 [The detailed build log, 28 November to 18 December](archive/BUILD-LOG.md)
 
 | | When | What happened |
@@ -351,8 +352,8 @@ drawn on the flat pattern at its real size, so it can be sent to an embroiderer 
 
 **What was going on.** You could design a dress and download its pattern. But most people can't sew it.
 
-**The feedback.** Connect visitors with real, local seamstresses, not only with designers. The closest one first, "because with
-closest you can usually go and do real measurements". And each profile should feel like that person's own page.
+**The feedback.** Connect visitors with real, local seamstresses, not only with designers. The closest one first, "with closest
+you can usually go and, I don't know, do real time, like real measurements". And each profile should feel like that person's own page.
 
 **Why it mattered.** This is the step from a design to something you can wear. It also means that the people who sew are part of
 the idea, and not hidden behind it.

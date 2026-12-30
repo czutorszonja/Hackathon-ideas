@@ -2,7 +2,7 @@
 
 **An agentic website where you design clothes by talking, and every piece zips on and off.**
 
-[**Open the studio**](https://szugar-studio.pages.dev/) · [How it was made, in pictures](docs/TIMELINE.md) · [How it works inside](docs/TECHNICAL.md)
+[**Open the studio**](https://szugar-studio.pages.dev/) · [How it was made, in pictures](docs/timeline/README.md) · [How it works inside](docs/TECHNICAL.md)
 
 ![The SZUGAR home page: a paper doll with cut-out clothes on pattern paper, and the words "A few pieces. Endless outfits."](docs/images/home.jpg)
 
@@ -141,6 +141,7 @@ npm test    # every automatic check: studio, shop and hosting
 ## Who made it
 
 SZUGAR is the idea and brand of Szonja Czutor, who made every design decision. The code was written by AI coding assistants under
-Szonja's direction. [The timeline](docs/TIMELINE.md) shows how it went, step by step.
+Szonja's direction. [The timeline](docs/timeline/README.md) shows how it went, step by step, and
+[the longer story](docs/TIMELINE.md) tells why.
 
 The project uses open knowledge and tools by other people, listed in [Credits and licences](docs/TECHNICAL.md#credits-and-licences).

@@ -1,0 +1,34 @@
+// The development timeline (docs/timeline) is written from one file, scripts/timeline/story.mjs: the page and the
+// short version on GitHub say the same, every picture is there, and it keeps to the site's words.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { stages, intro } from "../timeline/story.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), DIR = path.join(ROOT, "docs/timeline");
+const read = (f) => fs.readFileSync(path.join(DIR, f), "utf8");
+
+test("the timeline's page and README are what the story says", (t) => {
+  try { execFileSync("git", ["cat-file", "-e", `${stages[0].commit}^{commit}`], { cwd: ROOT, stdio: "pipe" }); } catch { return t.skip("needs the whole git history, for the dates of the commits"); }
+  execFileSync("node", [path.join(ROOT, "scripts/timeline/build.mjs"), "--check"], { stdio: "pipe" });
+});
+
+test("every picture and file the timeline shows is there, with words for people who can't see it", () => {
+  for (const p of [intro.first, intro.last, ...stages.flatMap((s) => s.pics)]) {
+    assert.ok(fs.existsSync(path.join(DIR, p.src)), p.src);
+    assert.ok(p.alt.length > 20, `${p.src} says what it shows`);
+  }
+  for (const f of ["index.html", "README.md"]) for (const [, u] of read(f).matchAll(/(?:src|href)="(?!https?:|#|data:)([^"]+)"/g)) assert.ok(fs.existsSync(path.join(DIR, u)), `${f}: ${u}`);
+});
+
+test("the timeline keeps to the site's words and asks nothing of another website", () => {
+  for (const f of ["index.html", "README.md"]) {
+    const t = read(f);
+    assert.doesNotMatch(t.replace(/<style>[\s\S]*?<\/style>/g, ""), /\bcloth\b|\bmakers\b|\d ?% of/i, f);
+  }
+  assert.doesNotMatch(read("index.html"), /<(?:script|link|img)[^>]+(?:src|href)="https?:/, "no file from elsewhere");
+  assert.doesNotMatch(read("index.html"), /text-transform|letter-spacing/);
+});
