@@ -75,6 +75,38 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D39. The pieces apart, their patterns, and the mannequin on or off, in the studio
+
+Founder, 30 December: "implement that feature into the actual studio so I can see the patterns separately and the pieces
+separately, and on the mannequin or off the mannequin in the studio".
+
+- Two buttons under the mannequin, no menu to open: **Pieces apart** and **Hide mannequin** (then "Show mannequin"). Any of the
+  four combinations works, and a new colour or a new piece leaves the choice as it is.
+- On the mannequin what zips on comes off it: sleeves 15 cm down the arm, a length or legs 13 cm down; the top and the base stay
+  (`preview3d.js` `OFF_CM`, `apartVec`). A long hem goes to the floor and no further: the mannequin stands that much higher, and
+  the camera with it. Without the mannequin every piece moves a little, as before (`explodeLook(true)`, still the stage's default).
+- Each piece has a tag beside the clothes with a line to it. Pressed, it opens Sewing patterns on that piece, and the pieces stay
+  apart next to it (`view.js` `openPatternOf`). On a phone the two buttons are on the left and the tags take the place of the
+  other buttons while the pieces are apart.
+- Marketplace photographs and the Lookbook always have their mannequin, whatever the stage shows (`forPicture`).
+
+### D38. A sleeve is cut as a real sleeve
+
+Founder, 30 December: "I think the sleeve, you just cut it, like it's not actually the sleeve pattern. So please make that so it
+actually works with the pattern." Until now a sleeve was drafted as a tube that zipped to a cap sleeve 10 cm down the arm.
+
+- **One piece with its own head** (`garments/mini.js withHead`): crown, underarm edges, hem, zipped in at the armhole. A puff is a
+  sleeve head and the gathered sleeve under it. The mini sleeve was already a head.
+- **One armhole per wearer** (`standard.js ARMHOLE`, `garments/bodice.js`): the fitted block's, rounded up to half a centimetre, for
+  every bodycon, fitted and relaxed top with a set-in or flat shoulder, reached by moving the underarm and the back and chest
+  width. The crown is that armhole and 1.5 cm of ease. Checked on 4,104 bodies and cuts (216 refused, as before: an upper arm too
+  full for band F). Back and front of the crown differ from top to top by up to 1 cm at the largest size, so a notch can be 1 cm off.
+- An oversized top keeps its own, deeper armhole, and the page says that a sleeve cut for the others does not fit it.
+- A top designed with a cap, sharp, standing or pleated shoulder still takes its sleeves 10 cm down the arm.
+- The kit list, tech pack, join facts and flats say the same: one zip at each armhole, no lacing on the sleeve. A bell-sleeve look
+  takes 0.2 m more fabric than the old two-part sleeve.
+- Measured on the pattern, not sewn: a toile is the proof.
+
 ### D37. A sleeve slides on
 
 Founder, 30 December: "before it is a sleeveless dress, and then suddenly it changes into like one with a sleeve, and I want
@@ -793,8 +825,7 @@ attacked by a second reader. 27 findings stood (3 were refuted). All 27 are fixe
 
 - `suitability()` and the hand words reach the agents (state rows, marketplace rows, pageFacts) and
   the stylist's hang note; the page itself (the pieces panel, the market card) does not show them yet.
-- The sleeves and the marketplace closures use the hand factors, but the sleeve cap is still drafted from rules, not
-  solved against the armhole (Objective 1, first item for the next round).
+- A designed top with a cap, sharp, standing or pleated shoulder still joins its sleeves 10 cm down the arm (D38).
 - A straight length is drawn about 100 cm round where its pattern has 104 cm (it hangs from the hip's own line). The
   pattern is right; the drawing is 4% slim.
 - A generated design may still ask for a slit across a plain base's hem zip. The pair says so; nothing steers the

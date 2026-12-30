@@ -205,6 +205,37 @@ test("the pattern picker follows its piece when another is removed", { skip }, a
   await context.close();
 });
 
+test("(D39) the pieces come apart from a button under the mannequin, each tag opens its own sewing pattern, and the mannequin can be hidden", { skip, timeout: 120000 }, async () => {
+  const context = await newContext();
+  try {
+    const { page, errors } = await openStudio(context);
+    assert.equal(await page.locator("#pieces-apart").isVisible(), false, "nothing worn, nothing to take apart");
+    assert.ok(await usePreset(page, "cargo-set"));
+    await page.waitForFunction(() => !document.querySelector("#pieces-apart").hidden, null, { timeout: 30000 });
+    // no menu to open first
+    await page.click("#pieces-apart");
+    const n = await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.length);
+    await page.waitForFunction((n) => document.querySelectorAll("#stage-labels .apart-tag").length === n, n, { timeout: 20000 });
+    const want = await page.evaluate(async () => { const { App } = await import("./js/app.js"); const i = App.page.modules.findIndex((m) => m.kind === "sleeve"); return { i: String(i), uid: App.page.modules[i].uid }; });
+    await page.locator(`.apart-tag[data-uid="${want.uid}"]`).click();
+    await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "make");
+    assert.equal(await page.inputValue("#pattern-pick"), want.i, "the pattern is the one of the piece pressed");
+    assert.match(await page.locator("#pattern-view").innerHTML(), /SLEEVE/i);
+    assert.equal(await page.getAttribute("#pieces-apart", "aria-pressed"), "true", "the pieces stay apart beside it");
+    // without the mannequin, apart and together
+    const body = () => page.evaluate(async () => (await import("./js/app.js")).App.page.previewController.figureShown);
+    assert.equal((await page.textContent("#figure-toggle")).trim(), "Hide mannequin");
+    await page.click("#figure-toggle");
+    assert.equal(await body(), false); assert.equal((await page.textContent("#figure-toggle")).trim(), "Show mannequin");
+    await page.click("#pieces-apart");
+    await page.waitForFunction(() => !document.querySelector("#stage-labels .apart-tag"));
+    assert.equal(await body(), false, "worn together, still without it");
+    await page.click("#figure-toggle");
+    assert.equal(await body(), true);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("Start again clears the work and Undo brings it back, until something else changes", { skip }, async () => {
   const context = await newContext();
   const { page } = await openStudio(context);

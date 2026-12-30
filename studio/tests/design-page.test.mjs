@@ -415,7 +415,7 @@ test("a one-sided sleeve counts 1 zip in the kit; a pair counts 2", () => {
   for (let i = alone.modules.length - 1; i >= 0; i--) if (alone.modules[i].kind !== "sleeve") alone.removeModule(i);
   const one = zips(alone.getState().diyKit, /round the crown of the sleeve/);
   assert.equal(one.length, 1);
-  assert.match(one[0].item, /^reversible separating zip, \d+ cm \(one half of each used\)$/);
+  assert.match(one[0].item, /^reversible separating zip, [\d.]+ cm \(one half of each used\)$/);
   // a pair of sleeves alone: two zips
   const pair = page0();
   pair.usePreset("cargo-set");

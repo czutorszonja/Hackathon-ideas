@@ -73,7 +73,7 @@ use the same words, in sentence case:
 | Studio entry | Try the sample · See all 47 · How it works · View collection · Create a look · Try a sample brief |
 | Create | Chat · History · New chat · Add a picture · Speak · Keys and providers · Size · Sewing patterns · Change colour · Undo · Pause motion |
 | Faces and sides | Ink face · Pearl face · Camel face · Oxblood face (named by what is seen) · wearer's left · wearer's right (never "your left") |
-| The stage | Front · Side · Back · Clay · Colour · Show joins · Pieces apart · Grows with you |
+| The stage | Front · Side · Back · Pieces apart · Hide mannequin / Show mannequin · View |
 | After a move | Same piece, second face. · Same mini, new length. · Same shorts, new legs. · Same top, new sleeves. |
 | Context panels | Size · Sewing patterns · Back to the look · Use these measurements |
 | Fabric | Change fabric · For (one piece or all) · Side 1 · Side 2 · Other fabrics · on request |
@@ -304,10 +304,9 @@ them, so the fabric carries the colour.
   `.linklike`).
 - **Links**: `--ink`, underlined at a 4 px offset; a thicker underline on hover. Visited is not
   styled. Destination links in the creator's context row are `.ctx-link` in `.ctx-row`.
-- **The stage toolbar** (`.stage-tools`): Front · Side · Back and View (`.view-menu`), Clay ·
-  Colour (the material toggle; its `data-material` values stay `matte` / `finished`), Show joins,
-  Pieces apart (`#pieces-apart`, beside Show joins; hidden if the stage cannot do it) and Grows with
-  you (`#grows`, the adjusters close up). Buttons are `.tool-btn`; the pressed one is ink. Hotspots on the figure
+- **The stage toolbar** (`.stage-tools`): Front · Side · Back, then the two buttons for the pieces (`#pieces-tools`: Pieces apart,
+  `#pieces-apart`; Hide mannequin / Show mannequin, `#figure-toggle`; hidden if the stage cannot do it), then View (`.view-menu`).
+  On a phone those two stand down the left of the mannequin. Buttons are `.tool-btn`; the pressed one is ink. Hotspots on the figure
   (`.hotspot`) are white pills with an Ink ring dot.
 - **Look name and status** (`.look-card`): the look name at heading size, then one status line in
   small text (`.lc-status`, e.g. "Sample look · no AI key needed").
@@ -426,7 +425,8 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
    self-covered pull at the underarm, the left side seam and the inside leg. It reads as a fine
    seam, never a stripe and never a light line round the body. The waist lap where a top meets a
    lower shows as a faint stitch line (snaps, not a zip). "Show joins" lights the joins.
-2. **Pieces apart.** The exploded view (`#pieces-apart` beside Show joins on the stage; one hero
+2. **Pieces apart.** On the Create page the pieces come off the mannequin (sleeves 15 cm, lengths and legs 13 cm; the top and the
+   base stay), or lie apart without it; a tag beside each opens its pattern. The exploded view without the figure (one hero
    still; one still on every look page): sleeves move 6 cm out along the arm, lengths and legs
    8 cm down, the top 4 cm up off the waistband, in 0.6 s, with the zip tapes lit and a label per
    piece ("Wide legs · Ink"). Tap again to close; it restores exactly.

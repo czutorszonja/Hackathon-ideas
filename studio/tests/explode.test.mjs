@@ -379,3 +379,48 @@ test("(D37) a sleeve that is added slides up the arm to its place, goes on after
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("(D39) Pieces apart on the mannequin: what zips on slides off it, the top and the base stay, and it can be taken away", { skip, timeout: 180000 }, async () => {
+  const { context, page, errors } = await openHarness({ reducedMotion: 'reduce' });
+  try {
+    const r = await page.evaluate(async () => {
+      const c = window.ctl;
+      const { draftOutfit } = await import('/js/garments/index.js');
+      const face = { side1: { fabric: 'wool-crepe', colour: 'ink' }, side2: { fabric: 'wool-crepe', colour: 'ink' } };
+      const m = (kind, cut) => ({ kind, cut, drape: 'medium', fit: { mode: 'measure' }, detachable: kind === 'bodice' || kind === 'sleeve' });
+      const uids = ['pc-top', 'pc-sleeve', 'pc-base', 'pc-length'];
+      const o = draftOutfit([m('bodice', { shoulder: { style: 'set' } }), m('sleeve', { sleeve: { length: 'wrist', profile: 'bell' } }), m('skirt-base', {}), m('skirt-length', { skirt: { length: 'floor', silhouette: 'a-line' } })], { measurements: { height: 168, bust: 88, waist: 68, hip: 96, hipDepth: 20, upperArm: 28 }, fabric: false });
+      if (!o.ok) throw new Error(o.reason);
+      const drafts = o.drafts.map((d, i) => ({ ...d, uid: uids[i], faces: face }));
+      c.setOutfit(drafts); await c.whenReady();
+      const cloth = (uid) => window.cloth().find((x) => x.userData.uid === uid);
+      const pos = () => Object.fromEntries(uids.map((u) => [u, cloth(u).position.toArray()]));
+      const body = c._three.mannequin; const figure = () => body.parent; // (the clothes stand in the same group)
+      const seen = () => ({ pos: pos(), body: body.visible, y: figure().position.y, shown: c.figureShown, apart: c.apart });
+      const at = {};
+      at.worn = seen();
+      at.tags = (await c.explodeLook(true, { figure: true })).map((x) => x.uid).sort();
+      at.on = seen();
+      c.setOutfit(drafts.map((d) => ({ ...d, faces: { side1: { ...face.side1, colour: 'camel' }, side2: face.side2 } }))); at.recoloured = seen();
+      c.showFigure(false); await c.explodeLook(true, { figure: true }); at.off = seen();
+      await c.explodeLook(false); at.together = seen();
+      c.showFigure(true); at.back = seen();
+      await c.explodeLook(true, { figure: true }); await c.explodeLook(false); at.end = seen();
+      return at;
+    });
+    const went = (s, uid) => Math.hypot(...s.pos[uid].map((v, i) => v - r.worn.pos[uid][i]));
+    assert.deepEqual(r.tags, ['pc-base', 'pc-length', 'pc-sleeve', 'pc-top']);
+    assert.ok(r.on.body && r.on.apart, 'the mannequin stays while the pieces come off it');
+    assert.equal(went(r.on, 'pc-top'), 0, 'the top stays on'); assert.equal(went(r.on, 'pc-base'), 0, 'so does the base');
+    assert.ok(went(r.on, 'pc-sleeve') > 14 && went(r.on, 'pc-length') > 12, `the sleeves and the length are off (${went(r.on, 'pc-sleeve')}, ${went(r.on, 'pc-length')} cm)`);
+    assert.ok(r.on.y > r.worn.y + 3, 'a long hem stops at the floor: the mannequin stands higher');
+    assert.deepEqual([r.recoloured.pos, r.recoloured.y, r.recoloured.body], [r.on.pos, r.on.y, true], 'a new colour leaves them apart as they were');
+    assert.ok(!r.off.body && r.off.apart && r.off.y === r.worn.y, 'without the mannequin, back on the floor');
+    assert.ok(went(r.off, 'pc-top') > 3 && went(r.off, 'pc-sleeve') < 8, 'and every piece moves a little');
+    assert.ok(!r.together.body && !r.together.apart && !r.together.shown, 'together, still without it');
+    assert.deepEqual(r.together.pos, r.worn.pos);
+    assert.ok(r.back.body && r.back.shown);
+    assert.deepEqual(r.end, r.worn, 'and everything back exactly');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
