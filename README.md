@@ -24,13 +24,14 @@ size, drafts the sewing pattern, looks for fabric on another website and finds a
 Say what you want, or show a photo. The assistant designs it on the page, in your own size and shape, and changes it as you go:
 another colour, a longer skirt, gold embroidery on the hem.
 
-![The studio: a midnight blue velvet dress with gold embroidery on the mannequin, and the chat beside it](docs/images/studio.jpg)
+![The studio: a midnight blue velvet gown with gold embroidery on the mannequin, and the chat beside it](docs/images/studio.jpg)
 
 ### Take it apart
 
-Every piece is a garment of its own, with its own sewing pattern, ready to print at home or to send to somebody who sews.
+Every piece is a garment of its own. See the pieces apart, on the mannequin or without it, and open the sewing pattern of each one,
+ready to print at home or to send to somebody who sews.
 
-![The pieces of an outfit, apart from each other](docs/images/pieces-apart.jpg)
+![The pieces of a gown apart from each other, with the sewing pattern of the sleeve beside them](docs/images/pieces-apart.jpg)
 
 ### Watch the agents work, and stay in charge
 

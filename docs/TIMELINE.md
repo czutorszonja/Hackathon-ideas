@@ -26,7 +26,7 @@ their own words from the build chats.
 | [13](#13-a-calmer-chat) | 25 Dec | A calmer chat that does everything |
 | [14](#14-embroidery-and-a-real-undo) | 27 – 28 Dec | Embroidery that can be made |
 | [15](#15-people-who-can-sew-it) | 28 – 30 Dec | Seamstresses near you |
-<!-- row 16 -->
+| [16](#16-a-real-sleeve-and-the-pieces-apart) | 30 Dec | A real sleeve, and the pieces apart |
 
 ---
 
@@ -66,7 +66,7 @@ designer fits a top by another.
 **What changed.** The SZUGAR Fit Standard was written, with six fit bands and fixed joins. Tops, sleeves, skirts and trousers were
 drafted. There were now four websites: the studio, two made-up partner designers and the fabric shop.
 
-> **Added:** the brand, the fit standard, zip-on pieces, reversible fabrics, two partner designers.
+> **Added:** the brand, the fit standard, zip-on pieces, reversible fabrics, two partner designers.<br>
 > **Taken out:** Bias & Block.
 
 <p>
@@ -111,7 +111,7 @@ The founder also asked for a video of a sleeve coming off and a new one going on
 
 **What changed.** The phone pages were cut down to one clear start. Two moving banners were made and compared, and the 3D film won.
 
-> **Added:** the film of the pieces zipping on, one main button.
+> **Added:** the film of the pieces zipping on, one main button.<br>
 > **Taken out:** the labelled drawing, most of the text on the first screen.
 
 <p>
@@ -133,7 +133,7 @@ futuristic line, since it is a tech hackathon anyway"
 
 **What changed.** Three directions were built side by side and compared. The silver one was chosen, and the whole brand was restyled around it.
 
-> **Added:** the silver Chrome line, a new look on every page.
+> **Added:** the silver Chrome line, a new look on every page.<br>
 > **Taken out:** the folk prints and the warm paper style.
 
 <p>
@@ -154,7 +154,7 @@ futuristic line, since it is a tech hackathon anyway"
 **What changed.** The assistant became a design agent. You describe what you want or show it photos, you say what to take from
 each photo, and it makes a new cut. Asked for options, it has to make different shapes.
 
-> **Added:** the design agent, new necklines, hems, sleeves and skirts, the first six complete looks.
+> **Added:** the design agent, new necklines, hems, sleeves and skirts, the first six complete looks.<br>
 > **Taken out:** the baggy basic shapes.
 
 <p>
@@ -176,7 +176,7 @@ founder also closed the two partner shops, because everything they sold was alre
 
 **What changed.** The website started again from twelve reversible pieces, drawn from their own sewing patterns in your browser.
 
-> **Added:** the twelve basics, the count of 47 garments, any piece in any fabric the shop has.
+> **Added:** the twelve basics, the count of 47 garments, any piece in any fabric the shop has.<br>
 > **Taken out:** the Chrome line, Lode, the two partner websites.
 
 <p>
@@ -199,7 +199,7 @@ paper. Beside the chat, small robots in a workshop show which agent is working a
 work. The fabric shop's agent can turn leftover fabric into small things, such as a scarf or a bow. The chat and the studio became
 one page, with the mannequin on one side and the talk on the other.
 
-> **Added:** the paper doll, the robots' workshop, the chat without a key, things from leftovers, the AI setup page.
+> **Added:** the paper doll, the robots' workshop, the chat without a key, things from leftovers, the AI setup page.<br>
 > **Taken out:** the grey shop look, the separate chat page.
 
 <p>
@@ -222,7 +222,7 @@ taken out completely, with the founder's yes.
 **What changed.** Every photo in the marketplace now shows the garment itself, drawn from its own pattern. The designs had to get
 better to look good without help, so all of them got real details: pleats, lace, collars and pockets.
 
-> **Added:** photos of the real garments, much more detail in every design.
+> **Added:** photos of the real garments, much more detail in every design.<br>
 > **Taken out:** every AI picture of clothes.
 
 <p>
@@ -245,7 +245,7 @@ mannequin, and no grey backgrounds.
 **What changed.** The figure got the proportions of a real human body. You can say "I'm a UK 14, pear shape" and the mannequin
 takes that size, and the clothes and the pattern follow. Then it became a linen dress form, with seams and bare feet.
 
-> **Added:** your own size and shape in your own words, size systems from many countries, the linen dress form.
+> **Added:** your own size and shape in your own words, size systems from many countries, the linen dress form.<br>
 > **Taken out:** the smooth plastic figure, the high heels, the grey background.
 
 <p>
@@ -269,7 +269,7 @@ looked unfinished without the long part. Marking the line with a band didn't hel
 pocket crosses it. Tops lost their sleeves, so that any sleeve can go on any top. Each piece got a photo on its own hanger, a
 number and its own price.
 
-> **Added:** a hem over every zip, hanger photos, pieces sold one by one or together.
+> **Added:** a hem over every zip, hanger photos, pieces sold one by one or together.<br>
 > **Taken out:** sleeves drawn onto tops, the bands on the joins, the big wall of pictures.
 
 <p>
@@ -315,7 +315,7 @@ The last version has the squares of pattern cutting paper.
 made in each. You can change to another AI model in the middle of a talk. The assistant also learned its limits: it helps with
 clothes and with this website, and says so when you ask for something else.
 
-> **Added:** History, changing the AI model in the chat, voice and pictures in the message box, clear limits.
+> **Added:** History, changing the AI model in the chat, voice and pictures in the message box, clear limits.<br>
 > **Taken out:** the "By hand" page, three rows of buttons around the message box.
 
 <p>
@@ -337,7 +337,7 @@ agent had no tool for it, and said no.
 **What changed.** The agent can now add embroidery, beads, lace, pearls and more, and you choose where they go. The artwork is
 drawn on the flat pattern at its real size, so it can be sent to an embroiderer or a fabric printer. Undo goes back to the very first step.
 
-> **Added:** embroidery and trims, files for embroidery and printing, fabrics that come already embroidered, undo and redo for every step.
+> **Added:** embroidery and trims, files for embroidery and printing, fabrics that come already embroidered, undo and redo for every step.<br>
 > **Taken out:** the one skirt shape that nearly every surprise dress ended in.
 
 <p>
@@ -362,7 +362,7 @@ fitting only after your yes. New seamstresses and new designs wait for a quality
 
 The 35 seamstresses are made up for this demo, and the website says so. The towns and the distances are real.
 
-> **Added:** the seamstress network, the map, profiles, booking with your permission, applications, the quality check.
+> **Added:** the seamstress network, the map, profiles, booking with your permission, applications, the quality check.<br>
 > **Taken out:** the word "makers". They are designers and seamstresses.
 
 <p>
@@ -370,7 +370,32 @@ The 35 seamstresses are made up for this demo, and the website says so. The town
 <img src="timeline/15-her-own-page.jpg" width="49%" alt="A seamstress profile in green, with photos of the dresses">
 </p>
 
-<!-- chapter 16 -->
+## 16. A real sleeve, and the pieces apart
+
+**30 December**
+
+**What was going on.** While filming the demo, new sleeves simply appeared on the dress. And with the pieces apart, you could see
+that the top kept a short cap, with the sleeve starting below it.
+
+**The feedback.** "I want the sleeve to sort of like slide on onto the mannequin". Then: "I think the sleeve, you just cut it, like
+it's not actually the sleeve pattern. So please make that so it actually works with the pattern". And the founder wanted to see the
+pieces and their patterns in the studio, on the mannequin or off it.
+
+**Why it mattered.** Anyone who sews would notice a sleeve like that. The picture, the pattern and the idea have to say the same thing.
+
+**What changed.** A sleeve is now one whole pattern piece with its own rounded top, and it zips on at the shoulder. It slides over
+the hand and up the arm. Two new buttons under the mannequin take the pieces apart and hide the mannequin. Every piece has a tag
+that opens its own sewing pattern.
+
+> **Added:** sleeves that slide on, **Pieces apart**, **Hide mannequin**, a tag to each piece's pattern.<br>
+> **Taken out:** the short cap that stayed on the top.
+
+<p>
+<img src="timeline/16-old-sleeve.jpg" width="32%" alt="Before: the pieces apart, with a short cap on the top and the sleeve cut off below it">
+<img src="timeline/16-sleeve-slides-on.jpg" width="32%" alt="After: the whole sleeve slides up the arm">
+<img src="timeline/16-pieces-apart.jpg" width="32%" alt="After: the pieces apart on the mannequin, with a tag to each pattern">
+</p>
+<p><img src="timeline/16-with-its-pattern.jpg" width="98%" alt="The pieces apart without the mannequin, and the sewing pattern of the sleeve beside them"></p>
 
 ---
 
@@ -388,6 +413,6 @@ A lot was thrown away in these five weeks: three looks, two websites, a lot of p
 - **Who did what.** SZUGAR, its concept and every design decision are the founder's. The code was written by AI coding assistants under the founder's direction.
 - **The pictures.** Chapters 1 to 6 use screenshots taken at the time. For chapters 7 to 13, the saved version of that day was
   opened again on 30 December and photographed, because the first screenshots weren't kept. Chapter 11's hanger picture and
-  chapters 14 and 15 are from the live website on 29 and 30 December.
+  chapters 14 to 16 are from 29 and 30 December.
 - **The details.** Every change is in the [commit history](https://github.com/czutorszonja/szugar-agentic-website/commits/main). The
   [build log](archive/BUILD-LOG.md) has the first three weeks hour by hour, and [PROGRESS.md](PROGRESS.md) has the decisions after that.
