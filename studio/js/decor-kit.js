@@ -88,10 +88,15 @@ function openLoops(P, I) {
   for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a !== b) { const k = a < b ? a * m + b : b * m + a; count.set(k, (count.get(k) || 0) + 1); } }
   const next = new Map(); const link = (a, b) => { if (!next.has(a)) next.set(a, new Set()); next.get(a).add(b); };
   for (const [k, n] of count) if (n === 1) { const a = floor(k / m), b = k % m; link(a, b); link(b, a); }
+  // where two open edges touch (at the top of a slit), the way on is found through the triangles between them: the edge
+  // of the same fabric, not of the layer beside it
+  const meets = new Map([...next].filter(([, to]) => to.size > 2).map(([v]) => [v, []])), key = (a, b) => (a < b ? a * m + b : b * m + a);
+  if (meets.size) for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const T = meets.get(w[I[t + e]]); if (T) T.push([w[I[t]], w[I[t + 1]], w[I[t + 2]]]); }
+  const onward = (from, v) => { const T = [...(meets.get(v) || [])]; for (let u = from; ; ) { const k = T.findIndex((t) => t.includes(u)); if (k < 0) return undefined; const x = T.splice(k, 1)[0].find((i) => i !== u && i !== v); if (x === undefined) return undefined; if (count.get(key(v, x)) === 1 && next.get(v).has(x)) return x; u = x; } };
   const loops = [];
-  for (const s of next.keys()) while (next.get(s).size) {
-    const loop = [s]; let v = s;
-    for (;;) { const n = [...next.get(v)][0]; if (n === undefined) break; next.get(v).delete(n); next.get(n).delete(v); v = n; if (v === s) break; loop.push(v); }
+  for (const s of meets.size ? [...next.keys()].sort((a, b) => meets.has(a) - meets.has(b)) : next.keys()) while (next.get(s).size) {
+    const loop = [s]; let v = s, last = null;
+    for (;;) { const n = (last !== null && next.get(v).size > 1 && onward(last, v)) || [...next.get(v)][0]; if (n === undefined) break; next.get(v).delete(n); next.get(n).delete(v); last = v; v = n; if (v === s) break; loop.push(v); }
     if (loop.length > 7) loops.push(loop);
   }
   return loops;

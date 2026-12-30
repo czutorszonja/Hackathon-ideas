@@ -761,7 +761,7 @@ export function draftTrouserLeg(input) {
         const pt = pointUpEdge(outline, segEdge, tag, hemTag, h);
         notches.push(pt.at);
         marks.push({ type, at: add(pt.at, mul(pt.inward, 1.2)), angle: 90 });
-        guides.push({ kind: 'line', label: words, from: pt.bottom, to: pt.at, points: pt.path });
+        guides.push({ kind: 'line', label: words, from: pt.bottom, to: pt.at, points: pt.path, ...(type === 'slit' ? { slit: true } : {}) }); // (open there: artwork.js)
       };
       if (ankleZip) seamMark('side', G.ankleZipCm, 'zip', `ankle zip ${fmt(G.ankleZipCm)} cm`);
       if (splitAt === 'side' || splitAt === 'inseam') seamMark(splitAt, splitCm, 'slit', `hem split ${fmt(splitCm)} cm`);

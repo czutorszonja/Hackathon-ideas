@@ -839,6 +839,8 @@ attacked by a second reader. 27 findings stood (3 were refuted). All 27 are fixe
 
 - `suitability()` and the hand words reach the agents (state rows, marketplace rows, pageFacts) and
   the stylist's hang note; the page itself (the pieces panel, the market card) does not show them yet.
+- Work along a hem runs up beside a slit and round its top, on the mannequin and in the artwork alike (the drafter marks the
+  open edge: `slit: true` on its guide). A bishop leg's gathered ankle opening is the exception: its artwork stays along the edge.
 - A designed top with a cap, sharp, standing or pleated shoulder still joins its sleeves 10 cm down the arm (D38).
 - A straight length is drawn about 100 cm round where its pattern has 104 cm (it hangs from the hip's own line). The
   pattern is right; the drawing is 4% slim.

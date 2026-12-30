@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { StudioPage, fabricDecor } from "../js/app.js";
 import { fabrics, everyFabric, patterned, cloth } from "../js/swatches.js";
-import { artworkPlan, waysOf, factsOf, costOf, cutOf, printLayout, PdfFile, RATES } from "../js/artwork.js";
+import { flatPanel, artworkPlan, waysOf, factsOf, costOf, cutOf, printLayout, PdfFile, RATES } from "../js/artwork.js";
 import { stitchWords, printWords } from "../js/artwork-panel.js";
 import { checkDecor } from "../js/decoration.js";
 
@@ -73,4 +73,27 @@ test("fabrics that come embroidered or printed: worn when chosen, drawn on the m
   assert.deepEqual(artworkPlan(drafts), []); assert.deepEqual(fabricDecor({ fabric: "wool-crepe", colour: "ink" }), []);
   const more = dressed([VINE], { fabric: "embroidered-silk", colour: "midnight" }).previewDrafts();
   assert.ok(more.every((d) => d.decor.length === 2)); assert.ok(artworkPlan(more).every((p) => p.items.length === 1), "their own work is still theirs to have stitched");
+});
+
+test("a slit is an edge too: the work along a hem runs up beside it and round its top, as on the mannequin, and never over it", () => {
+  const face = { side1: { fabric: "cotton-velvet", colour: "midnight" }, side2: { colour: "black" }, decor: [{ ...VINE, place: "hem" }] }, brief = { concept: "Evening", silhouette: "Fitted", front: "", back: "", construction: "", fabric: "", not: "", borrowed: [] };
+  const draftOf = (kind, pieces) => { const page = new StudioPage(), r = page.makeDesign({ mode: "create", scope: "new", design: JSON.stringify({ name: "Slit", note: "x.", brief, keep: [], pieces }) }); assert.notEqual(r.ok, false, r.reason); return page.previewDrafts().find((d) => d.kind === kind); };
+  const skirt = (at) => draftOf("skirt-length", [{ kind: "skirt-base", cut: {}, faces: face }, { kind: "skirt-length", cut: { skirt: { length: "floor", silhouette: "pencil" }, slits: at ? [{ at, heightCm: 45 }] : [{ at: "cb", heightCm: 20 }] }, faces: face }]);
+  const lines = (draft, part, inset, stop = 0.7) => { const piece = draft.pieces.find((p) => p.id.endsWith(part)), panel = flatPanel(draft.kind, piece); return { piece, panel, pts: panel.run("hem", inset, stop).map((q) => panel.flat(...q.q)) }; };
+  const tall = ({ pts }) => Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1]));
+  for (const [at, part, other] of [["cf", "front", "back"], ["cb", "back", "front"]]) {
+    const draft = skirt(at);
+    for (const inset of [1.3, 6, 11]) {
+      const run = lines(draft, part, inset); assert.ok(tall(run) > 40, `${at}: the line ${inset} cm in goes up the slit (${tall(run)})`); assert.ok(tall(lines(draft, other, inset)) < 6, `${at}: the ${other} has none, and its line stays along the hem`);
+      const slit = run.piece.guides.find((g) => g.slit), [top, foot] = [slit.from, slit.to].sort((a, b) => a[1] - b[1]);
+      for (const [x, y] of run.pts) if (y > top[1] && y < foot[1] - inset) assert.ok(Math.abs(x - top[0]) > inset * 0.9 || y > foot[1] - inset - 3, `${at}: ${x}, ${y} keeps its distance from the slit`);
+      // (one line without a break or a jump)
+      for (let i = 1; i < run.pts.length; i++) assert.ok(Math.hypot(run.pts[i][0] - run.pts[i - 1][0], run.pts[i][1] - run.pts[i - 1][1]) < inset * 0.35 + 0.8, `${at} ${inset}: a gap at ${run.pts[i]}`);
+    }
+  }
+  const side = skirt("left"); for (const part of ["front", "back"]) assert.ok(tall(lines(side, part, 1.3)) > 40, `a slit at the side is an edge of the ${part}`);
+  // a leg split at one side: the two halves of each piece are different
+  const leg = draftOf("trouser-leg", [{ kind: "shorts-base", cut: {}, faces: face }, { kind: "trouser-leg", cut: { leg: { hemSplit: 12 } }, faces: face }]), { panel } = lines(leg, "front", 1.3), rise = (p) => { const y = p.run("hem", 1.3, 0.7).map((q) => p.flat(...q.q)[1]); return Math.max(...y) - Math.min(...y); };
+  assert.ok(panel.twin); assert.deepEqual([rise(panel), rise(panel.twin)].map((h) => h > 8).sort(), [false, true]);
+  const plain = draftOf("trouser-leg", [{ kind: "shorts-base", cut: {}, faces: face }, { kind: "trouser-leg", cut: {}, faces: face }]); assert.equal(lines(plain, "front", 1.3).panel.twin, null);
 });

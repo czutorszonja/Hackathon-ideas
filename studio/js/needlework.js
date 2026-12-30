@@ -10,7 +10,7 @@
 import { draw, dice, tone, lighter, darker, lerp, clamp, vec, resample, smooth } from "./decor-kit.js";
 import { threadOf, shapesOf, SURFACE_WORKS } from "./decoration.js";
 
-const { sin, cos, abs, min, max, hypot, floor, ceil, round, sqrt, atan2, PI } = Math, TAU = PI * 2;
+const { sin, cos, abs, min, max, hypot, floor, ceil, round, sqrt, atan2, sign, PI } = Math, TAU = PI * 2;
 const SCALE = { small: 0.72, medium: 1, large: 1.45 };
 
 // ---------------------------------------------------------------- the piece laid flat
@@ -299,9 +299,17 @@ function specks(s, much, within = null) { if (!much) return; const { p, k } = s,
 function edgeRun(kit, p, place, inset) {
   const name = place === "neckline" ? "neck" : place === "waist" ? "top" : place === "cuff" ? "cuff" : p.leg ? "hemRight" : "hem"; let pts = kit.edge(name, { smoothing: 4 }); if (pts.length < 8 && p.leg) pts = kit.edge("hem"); if (pts.length < 8) return [];
   const c = [0, 1, 2].map((o) => pts.reduce((v, q) => v + q.p[o], 0) / pts.length), n = pts.length, sum = p.arm ? 1 : 0;
-  let run = pts.map((q, i) => { const T = vec.unit(vec.sub(pts[(i + 1) % n].p, pts[(i + n - 1) % n].p)); let v = vec.unit(vec.cross(q.n, T)); const away = place === "neckline" ? vec.sub(q.p, c) : place === "waist" ? [0, -1, 0] : p.arm ? kit.frames[0].down.map((x) => -x) : [0, 1, 0]; if (vec.dot(v, away) < 0) v = v.map((x) => -x); return { p: vec.add(q.p, v, inset), at: q.p }; });
+  let run = pts.map((q, i) => { const T = vec.unit(vec.sub(pts[(i + 1) % n].p, pts[(i + n - 1) % n].p)); let v = vec.unit(vec.cross(q.n, T)); const away = place === "neckline" ? vec.sub(q.p, c) : place === "waist" ? [0, -1, 0] : p.arm ? kit.frames[0].down.map((x) => -x) : [0, 1, 0]; if (vec.dot(v, away) < 0) v = v.map((x) => -x); return { p: vec.add(q.p, v, inset), at: q.p, v, T }; });
+  // the edge of a slit goes up one side of it and down the other: the line keeps its distance there too, in a clean corner at the hem and a bow over the top
+  const bent = name.startsWith("hem") && !p.arm && run.reduce((s, q) => s + (abs(q.T[1]) > 0.8 ? 1 : 0), 0) > n * 0.06; if (bent) {
+    const turn = pts.reduce((s, q, i) => s + sign(vec.cross(q.n, run[i].T)[1]), 0) < 0 ? -1 : 1, all = [];
+    run = run.map((q, i) => { let v = q.v; if (abs(q.T[1]) > 0.8) v = vec.unit(vec.cross(pts[i].n, q.T)).map((x) => x * turn); return { ...q, v, p: vec.add(q.at, v, inset) }; });
+    run.forEach((q, i) => { all.push(q); const z = run[(i + 1) % n], a = Math.acos(clamp(vec.dot(q.v, z.v), -1, 1)); for (let k = 1, m = floor(a / 0.18); k <= m && a < 2.8; k++) { const u = k / (m + 1), v = vec.unit(q.v.map((x, j) => lerp(x, z.v[j], u))), at = q.at.map((x, j) => lerp(x, z.at[j], u)); all.push({ at, v, p: vec.add(at, v, inset) }); } });
+    run = all.filter((q) => !pts.some((z) => hypot(q.p[0] - z.p[0], q.p[1] - z.p[1], q.p[2] - z.p[2]) < inset * 0.9));
+  }
   // one half of it: the longest unbroken run on the viewer's right (on a sleeve or a leg, the front half)
-  const half = p.arm || p.leg ? (q) => q.at[2] - c[2] >= -0.05 : (q) => q.at[0] >= -0.05; const from = run.findIndex((q, i) => half(q) && !half(run[(i + n - 1) % n])); if (from > 0) run = [...run.slice(from), ...run.slice(0, from)]; run = run.filter(half);
+  const half = p.arm || p.leg ? (q) => q.at[2] - c[2] >= -0.05 : (q) => q.at[0] >= -0.05; const from = run.findIndex((q, i) => half(q) && !half(run[(i + run.length - 1) % run.length])); if (from > 0) run = [...run.slice(from), ...run.slice(0, from)]; run = run.filter(half);
+  if (bent && inset > 4 && inset < 9) for (let k = 0; k < 14; k++) run = run.map((q, i) => (i && i < run.length - 1 ? { ...q, p: q.p.map((x, j) => (run[i - 1].p[j] + 2 * x + run[i + 1].p[j]) / 4) } : q)); // (a vine swings round the corner between slit and hem)
   let L = run.map((q) => ({ q: p.at(q.p), p: q.p })); if (L.length > 2 && L[0].q[0] > L[L.length - 1].q[0]) L.reverse(); let d = 0; L = L.map((q, i) => { if (i) d += hypot(...vec.sub(q.p, L[i - 1].p)); return { q: q.q, d }; }); return sum >= 0 ? L : [];
 }
 function along(s, kit) {
@@ -363,8 +371,9 @@ export function flatwork(panel, items, { base = "#888888", px = 12 } = {}) {
       FLAT = false; g.setTransform(1, 0, 0, 1, 0, 0); avoid.push({ side: 0, t, r }); out.push({ canvas: s.c, item: given, middle: true }); continue;
     }
     s.avoid = avoid; if (!drawn(s, null)) continue;
+    const other = panel.twin && border(item) ? new FlatSheet(panel.twin, item, { base, seed: 40 + i * 13 + panel.kind.length, px }) : null; if (other) { other.avoid = avoid; drawn(other, null); }
     if (panel.mirror) { // the right half, and its mirror image on the left
-      const c = canvas(s.c.width, s.c.height), h = c.getContext("2d"), m = X(panel.cx); h.save(); h.beginPath(); h.rect(m, 0, c.width - m, c.height); h.clip(); h.drawImage(s.c, 0, 0); h.restore(); h.save(); h.translate(2 * m, 0); h.scale(-1, 1); h.beginPath(); h.rect(m, 0, c.width, c.height); h.clip(); h.drawImage(s.c, 0, 0); h.restore(); s.c = c;
+      const c = canvas(s.c.width, s.c.height), h = c.getContext("2d"), m = X(panel.cx); h.save(); h.beginPath(); h.rect(m, 0, c.width - m, c.height); h.clip(); h.drawImage(s.c, 0, 0); h.restore(); h.save(); h.translate(2 * m, 0); h.scale(-1, 1); h.beginPath(); h.rect(m, 0, c.width, c.height); h.clip(); h.drawImage(other ? other.c : s.c, other ? m - (panel.cx - panel.twin.box[0]) * px : 0, 0); h.restore(); s.c = c;
     }
     // nothing runs into a seam or a dart
     const h = s.c.getContext("2d"), way = (pts, close = true) => { h.beginPath(); pts.forEach(([x, y], n) => (n ? h.lineTo(X(x), Y(y)) : h.moveTo(X(x), Y(y)))); if (close) h.closePath(); };

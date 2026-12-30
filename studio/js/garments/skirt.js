@@ -301,7 +301,7 @@ export function draftSkirtBase(input) {
         const pt = pointUpEdge(outline, segEdge, 'side', 'join', sl.heightCm);
         notches.push(pt.at);
         marks.push({ type: 'slit', at: add(pt.at, mul(pt.inward, 1.2)) });
-        guides.push({ kind: 'line', label, from: pt.at, to: pt.bottom, points: pt.path });
+        guides.push({ kind: 'line', label, from: pt.at, to: pt.bottom, points: pt.path, slit: true });
         return;
       }
       if (sl.at === 'cb' && isFront) return;
@@ -316,7 +316,7 @@ export function draftSkirtBase(input) {
       const yJ = edgeYAt(outline, segEdge, 'join', x);
       const top = [x, yJ - sl.heightCm];
       if (sl.at === 'cb') notches.push([0, top[1]]); else marks.push({ type: 'slit', at: top });
-      guides.push({ kind: 'line', label, from: [x, yJ], to: top });
+      guides.push({ kind: 'line', label, from: [x, yJ], to: top, slit: true });
     };
     const mkHalf = (h, kind, flare) => {
       const isFront = kind === 'front';
@@ -876,7 +876,7 @@ function draftDesignedLength(P, input) {
       const edgeTag = Math.abs(th - pl.ta) < 1e-6 ? leftTag : rightTag;
       if (onEdge && !(pl.fold && Math.abs(th - pl.ta) < 1e-6)) notches.push(top);
       else marks.push({ type: 'slit', at: top });
-      guides.push({ kind: 'line', label, from: a.hem, to: top });
+      guides.push({ kind: 'line', label, from: a.hem, to: top, slit: true }); // (the piece is open there: artwork.js)
       pieceSlits.push({ at: sl.at, heightCm: sl.heightCm, theta: th, onEdge: onEdge ? edgeTag : null });
     }
     // godets: slit lines from the hem (or the seam opened) where each godet is set in

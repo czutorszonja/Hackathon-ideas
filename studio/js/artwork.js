@@ -53,6 +53,8 @@ function edgeFrom(P, from, dir, { to = null } = {}) {
   }
   return out;
 }
+/** The same piece seen from its other side: a leg that is split at one side has two different halves, and each is drawn as a right half. */
+const mirrored = (piece, cx) => { const M = ([x, y]) => [2 * cx - x, y], over = (P) => P.map(M).reverse(); return { ...piece, outline: over(piece.outline), cutLine: over(piece.cutLine), darts: (piece.darts || []).map((d) => ({ ...d, legs: d.legs.map(M).reverse(), apex: M(d.apex) })), guides: (piece.guides || []).map((g) => ({ ...g, from: M(g.from), to: M(g.to) })) }; };
 /**
  * One flat pattern piece in the terms of needlework.js panelOf: a place is (a, t), a from 0 on the middle line to 1 at the
  * side, t cm down the piece as it hangs. On a flared skirt the level lines are arcs, so the motifs stand upright all round it.
@@ -63,7 +65,7 @@ function edgeFrom(P, from, dir, { to = null } = {}) {
  * :param bleed: for a print: over the seams and darts and out to the cutting line, as printed fabric has it
  * :return: {kind, shape, seams, darts, cx, mirror, box, flat(a, t): [x, y, cos, sin], ...} or null
  */
-export function flatPanel(kind, piece, { clear = 0.7, opened = false, bleed = false } = {}) {
+export function flatPanel(kind, piece, { clear = 0.7, opened = false, bleed = false, twin = false } = {}) {
   const O = fine(piece.outline), C = bleed ? fine(piece.cutLine) : O, xs = O.map((p) => p[0]), ys = O.map((p) => p[1]), left = min(...xs), right = max(...xs), n = O.length; if (n < 4) return null;
   const leg = /^(trouser|shorts)/.test(kind), arm = kind === "sleeve", centred = !leg && !arm && !/^(cap-sleeve|godet)$/.test(partOf(piece.id));
   // a front or a back has its middle line on its left edge; a sleeve or a leg is drawn from the line down its middle
@@ -74,18 +76,23 @@ export function flatPanel(kind, piece, { clear = 0.7, opened = false, bleed = fa
   const line = O.map((p, i) => i).filter((i) => (centred ? onLine(O[i]) : true)), pick = (better) => line.reduce((m, i) => (better(O[i], O[m]) ? i : m), line[0]);
   const upper = centred ? pick((p, q) => p[1] < q[1]) : highest, lower = centred ? pick((p, q) => p[1] > q[1]) : O.reduce((m, p, i) => (abs(p[0] - cx) - 0.02 * p[1] * 10 < abs(O[m][0] - cx) - 0.02 * O[m][1] * 10 && p[1] > lerp(min(...ys), max(...ys), 0.6) ? i : m), O.findIndex((p) => p[1] === max(...ys)));
   const outward = (i) => { const go = (d) => { let r = 0, k = i; while (r < 2) { const z = (k + d + n) % n; r += hypot(O[z][0] - O[k][0], O[z][1] - O[k][1]); k = z; if (k === i) break; } return O[k][0]; }; return go(1) >= go(-1) ? 1 : -1; };
-  const topEdge = edgeFrom(O, upper, outward(upper), kind === "bodice" && centred ? { to: highest } : {}), lowEdge = edgeFrom(O, lower, outward(lower));
+  const topEdge = edgeFrom(O, upper, outward(upper), kind === "bodice" && centred ? { to: highest } : {}), hemEdge = edgeFrom(O, lower, outward(lower));
+  // a slit is an edge too: the hem's own line goes up one side of it and round its top, as it does on the sewn piece
+  const slits = centred || leg ? (piece.guides || []).filter((g) => g.slit).map(({ from: p, to: q }) => (p[1] > q[1] ? { from: p, to: q } : { from: q, to: p })) : [], climb = (from, dir, top) => { const out = []; for (let k = 1; k < n; k++) { const q = O[(from + dir * k + n * k) % n]; if (q[1] < top) break; out.push(q); } return out; }, dir = outward(lower);
+  const middleSlit = centred && slits.find((s) => abs(s.from[0] - cx) < 0.3 && abs(s.to[0] - cx) < 0.3), sideSlit = slits.find((s) => hypot(s.from[0] - hemEdge.at(-1)[0], s.from[1] - hemEdge.at(-1)[1]) < 1.5);
+  const lowEdge = [...(middleSlit ? climb(lower, -dir, middleSlit.to[1]).reverse() : []), ...hemEdge, ...(sideSlit ? climb(O.indexOf(hemEdge.at(-1)), dir, sideSlit.to[1]) : [])];
   // the lines the piece hangs by: straight down, or fanned out from the point where its middle and its side would meet
-  let apex = null, fan = 0; if (/^skirt/.test(kind) && centred) { const p = topEdge.at(-1), q = lowEdge.at(-1), dx = q[0] - p[0], dy = q[1] - p[1]; fan = atan2(dx, max(dy, 1e-6)); if (fan > 0.06 && p[0] > cx + 1) apex = p[1] - (p[0] - cx) / Math.tan(min(fan, PI / 2 - 1e-3)); else fan = 0; }
+  let apex = null, fan = 0; if (/^skirt/.test(kind) && centred) { const p = topEdge.at(-1), q = hemEdge.at(-1), dx = q[0] - p[0], dy = q[1] - p[1]; fan = atan2(dx, max(dy, 1e-6)); if (fan > 0.06 && p[0] > cx + 1) apex = p[1] - (p[0] - cx) / Math.tan(min(fan, PI / 2 - 1e-3)); else fan = 0; }
   const flat = (a, t) => { if (!fan) return [cx + a * reach, t, 1, 0]; const th = a * fan; return [cx + sin(th) * t, apex + cos(th) * t, cos(th), -sin(th)]; };
   const back = (x, y) => (fan ? [atan2(x - cx, y - apex) / fan, hypot(x - cx, y - apex)] : [(x - cx) / reach, y]);
   const T = C.filter((p) => p[0] >= cx - 0.01).map((p) => back(...p)[1]), t0 = min(...T), t1 = max(...T), H = max(1, t1 - t0);
   const start = centred ? max(0, O.findIndex((p, i) => onLine(p) && !onLine(O[(i + 1) % n]))) : 0, ring = [...O.slice(start), ...O.slice(0, start)];
   const seams = []; for (let i = 0, cur = null; i <= n; i++) { const a = ring[i % n], b = ring[(i + 1) % n]; if (i === n || (mirror && onLine(a) && onLine(b))) { cur = null; continue; } if (!cur) seams.push((cur = [a])); cur.push(b); }
+  if (mirror && middleSlit && !bleed) seams.push([middleSlit.from, middleSlit.to]);
   const both = centred && (piece.onFold || opened); if (both) for (const e of [...seams]) seams.push(e.map(([x, y]) => [2 * cx - x, y]));
   const shape = both ? doubled(bleed ? C : ring, cx) : bleed ? C : ring;
   const darts = (piece.darts || []).map((d) => [d.legs[0], d.apex, d.legs[1]]); if (both) for (const d of [...darts]) darts.push(d.map(([x, y]) => [2 * cx - x, y]));
-  const NA = 72, NT = max(6, ceil(H * 2)), has = new Uint8Array(NA * NT), segs = (bleed ? [] : seams).flatMap((e) => e.slice(1).map((q, i) => [e[i], q])).filter(([p, q]) => max(p[0], q[0]) > cx - 2);
+  const NA = 72, NT = max(6, ceil(H * 2)), has = new Uint8Array(NA * NT), cuts = bleed ? [] : slits.map((s) => [s.from, s.to]), segs = [...(bleed ? [] : seams).flatMap((e) => e.slice(1).map((q, i) => [e[i], q])), ...cuts].filter(([p, q]) => max(p[0], q[0]) > cx - 2);
   for (let i = 0; i < NA; i++) for (let j = 0; j < NT; j++) { const [x, y] = flat((i + 0.5) / NA, t0 + ((j + 0.5) / NT) * H), p = [x, y]; if (!whole(p) || segs.some(([a, b]) => min(a[1], b[1]) - clear < y && max(a[1], b[1]) + clear > y && near(p, a, b) < clear) || (!bleed && darts.some((d) => inside(d, p) || near(p, d[0], d[1]) < 0.4 || near(p, d[1], d[2]) < 0.4))) continue; has[i * NT + j] = 1; }
   if (!has.some(Boolean)) return null;
   const there = (a, t) => { const j = floor(((t - t0) / H) * NT); return a >= 0 && a <= 1 && j >= 0 && j < NT && has[min(NA - 1, floor(a * NA)) * NT + j] === 1; };
@@ -95,11 +102,18 @@ export function flatPanel(kind, piece, { clear = 0.7, opened = false, bleed = fa
   const run = (place, inset, stop) => {
     const src = place === "neckline" || place === "waist" ? topEdge : lowEdge, L = [src[0]]; for (let i = 1; i < src.length; i++) { const a = src[i - 1], b = src[i], l = hypot(b[0] - a[0], b[1] - a[1]), m = max(1, ceil(l / 0.4)); for (let k = 1; k <= m; k++) L.push([lerp(a[0], b[0], k / m), lerp(a[1], b[1], k / m)]); }
     const mids = centred ? (p) => [p[0], p[1]] : (p) => [half(p[0]), p[1]], other = segs.filter(([a, b]) => !src.includes(a) || !src.includes(b)); let out = [], d = 0;
-    for (let i = 0; i < L.length; i++) { const a = L[max(0, i - 3)], b = L[min(L.length - 1, i + 3)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, N = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], s = whole([L[i][0] + N[0] * 0.8, L[i][1] + N[1] * 0.8]) || !whole([L[i][0] - N[0] * 0.8, L[i][1] - N[1] * 0.8]) ? 1 : -1, p = mids([max(cx, L[i][0] + s * N[0] * inset), L[i][1] + s * N[1] * inset]); if (!inside(O, p) || other.some(([u, v]) => near(p, u, v) < stop && !(mirror && onLine(u) && onLine(v))) || L.some((z) => hypot(z[0] - p[0], z[1] - p[1]) < inset * 0.93)) continue; out.push(p); }
+    const keep = (p) => { if (inside(O, p) && !other.some(([u, v]) => near(p, u, v) < stop && !(mirror && onLine(u) && onLine(v))) && !L.some((z) => hypot(z[0] - p[0], z[1] - p[1]) < inset * 0.93)) out.push(p); };
+    // round the top of a slit: from beside it to straight above it
+    const round90 = (at, to) => { const l = hypot(at[0] - to[0], at[1] - to[1]) || 1, up = [(at[0] - to[0]) / l, (at[1] - to[1]) / l], N = [-up[1], up[0]].map((x) => x * (inside(O, [at[0] - up[1] * 0.8 - up[0], at[1] + up[0] * 0.8 - up[1]]) ? 1 : -1)); return Array.from({ length: 9 }, (_, i) => { const a = ((i + 1) / 9) * (PI / 2); return [at[0] + inset * (N[0] * cos(a) + up[0] * sin(a)), at[1] + inset * (N[1] * cos(a) + up[1] * sin(a))]; }); };
+    if (src === lowEdge && middleSlit) round90(L[0], L[min(3, L.length - 1)]).reverse().forEach((p) => keep([max(cx, p[0]), p[1]]));
+    for (let i = 0; i < L.length; i++) { const a = L[max(0, i - 3)], b = L[min(L.length - 1, i + 3)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, N = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], s = whole([L[i][0] + N[0] * 0.8, L[i][1] + N[1] * 0.8]) || !whole([L[i][0] - N[0] * 0.8, L[i][1] - N[1] * 0.8]) ? 1 : -1, p = mids([max(cx, L[i][0] + s * N[0] * inset), L[i][1] + s * N[1] * inset]); keep(p); }
+    if (src === lowEdge && sideSlit) round90(L.at(-1), L[max(0, L.length - 4)]).forEach(keep);
+    // (a vine swings round the corner between slit and hem; the plain lines beside the edge turn it sharply)
+    if (src === lowEdge && src !== hemEdge && slits.length && inset > 4 && inset < 9) for (let k = 0; k < 30; k++) out = out.map((p, i) => (i && i < out.length - 1 ? [0, 1].map((x) => (out[i - 1][x] + 2 * p[x] + out[i + 1][x]) / 4) : p));
     out = out.map((p, i) => { if (i) d += hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]); return { q: back(...p), d }; }); return out;
   };
   const K = piece.cutLine, kx = K.map((p) => p[0]), ky = K.map((p) => p[1]), pad = 0.4, bx1 = max(...kx, right), bx0 = both ? 2 * cx - bx1 : min(...kx, left);
-  return { kind, id: piece.id, shape, seams, darts, clear, bleed, both, cx, mirror, middles: mirror ? [0] : [], box: [bx0 - pad, min(...ky, ...ys) - pad, bx1 + pad, max(...ky, ...ys) + pad], flat, back, t0, t1, H, sx, sy: () => 1, there, top: rim(0, 1), low: rim(NT - 1, -1), wide: sx(0, t1), area, arm, leg, run, edges: { top: topEdge, low: lowEdge } };
+  return { kind, id: piece.id, shape, seams, darts, clear, bleed, both, cx, mirror, middles: mirror ? [0] : [], box: [bx0 - pad, min(...ky, ...ys) - pad, bx1 + pad, max(...ky, ...ys) + pad], flat, back, t0, t1, H, sx, sy: () => 1, there, top: rim(0, 1), low: rim(NT - 1, -1), wide: sx(0, t1), area, arm, leg, run, twin: leg && slits.length && !twin ? flatPanel(kind, mirrored(piece, cx), { clear, opened, bleed, twin: true }) : null, edges: { top: topEdge, low: lowEdge } };
 }
 
 // ---------------------------------------------------------------- the design's own artwork, piece by piece
