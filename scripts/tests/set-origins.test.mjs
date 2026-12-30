@@ -18,7 +18,7 @@ const PROD = {
   remnant_room: "https://szugar-remnant-room.example.org",
 };
 const LOCAL = loadTarget("local").origins;
-// Where each site's address must appear once hosted (the places PLAN.md lists).
+// Where each site's address must appear once hosted (the places docs/archive/PLAN.md lists).
 const EXPECTED = {
   "studio/js/config.js": ["remnant_room"],
   "studio/szugar_studio.hocon": ["remnant_room"],

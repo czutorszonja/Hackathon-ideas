@@ -12,7 +12,7 @@
 //   reverse   a colour-only reverse: the mini turned from Ink to Camel; the stage's mesh hash and the
 //             outline silhouette before and after prove the cut did not change
 //
-//   node scripts/evidence/capsule-evidence.cjs [--only screens,grid,...] [--out docs/hero] [--tree <checkout>] [--live]
+//   node scripts/evidence/capsule-evidence.cjs [--only screens,grid,...] [--out docs/archive/hero] [--tree <checkout>] [--live]
 //
 // Every image is JPEG q75 at deviceScaleFactor 1 (renderShot stills are drawn at their own pixel
 // size). Numbers go to <out>/evidence/evidence.json. Exit code 1 on a page error.
@@ -22,7 +22,7 @@ const path = require('path');
 const L = require('./lib.cjs');
 
 const opt = L.args();
-const OUT = path.resolve(opt.out || path.join(L.ROOT, 'docs/hero'));
+const OUT = path.resolve(opt.out || path.join(L.ROOT, 'docs/archive/hero'));
 const ONLY = opt.only ? String(opt.only).split(',') : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const STUDIO = L.SITES.studio.origin;
@@ -341,7 +341,7 @@ async function reverse(browser) {
   await context.close();
 }
 
-// ---------- BRIEF-UX §7 tasks (docs/hero/UX-TASKS.md) ----------
+// ---------- BRIEF-UX §7 tasks (docs/archive/hero/UX-TASKS.md) ----------
 /** Task 3: attach a piece, reverse only that piece, remove it, the garment in view throughout. */
 async function task3(browser) {
   const out = [];

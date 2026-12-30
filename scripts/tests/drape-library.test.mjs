@@ -86,7 +86,7 @@ test('the README says the library is offline and never loaded by a site', () => 
 });
 
 test('the retired drape outputs and tooling are gone', () => {
-  for (const p of ['scripts/drape', 'studio/media/hero/drapes', 'studio/media/hero/drapes.json', 'docs/hero/drape', 'docs/hero/refs/branch-object.png', 'docs/hero/refs/hip-drape-study.png', 'studio/samples/hero-walkthrough.json']) {
+  for (const p of ['scripts/drape', 'studio/media/hero/drapes', 'studio/media/hero/drapes.json', 'docs/hero/drape', 'docs/hero/refs/branch-object.png', 'docs/hero/refs/hip-drape-study.png', 'docs/archive/hero/drape', 'docs/archive/hero/refs/branch-object.png', 'docs/archive/hero/refs/hip-drape-study.png', 'studio/samples/hero-walkthrough.json']) {
     assert.ok(!fs.existsSync(path.join(ROOT, p)), `${p} still exists`);
   }
   const media = path.join(ROOT, 'studio/media/hero');

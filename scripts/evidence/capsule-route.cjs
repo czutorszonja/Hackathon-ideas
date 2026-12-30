@@ -22,7 +22,7 @@
 //                    check_stock runs through the shop's bridge) -> a reply with the metres and the
 //                    shop link.
 //
-//   node scripts/evidence/capsule-route.cjs --mode nokey|scripted [--sizes 1440,390] [--out docs/hero/demo]
+//   node scripts/evidence/capsule-route.cjs --mode nokey|scripted [--sizes 1440,390] [--out docs/archive/hero/demo]
 //        [--tree <checkout>] [--live] [--video <dir>] [--no-pace] [--no-frames]
 //
 // The run follows the §1.8 clock (--no-pace: as fast as the page answers). --no-frames is a timing run:
@@ -41,7 +41,7 @@ const opt = L.args();
 const MODE = opt.mode || 'nokey';
 if (!['nokey', 'scripted'].includes(MODE)) throw new Error('--mode nokey|scripted');
 const SIZES = String(opt.sizes || '1440,390').split(',');
-const OUT = path.resolve(opt.out || path.join(L.ROOT, 'docs/hero/demo'), MODE);
+const OUT = path.resolve(opt.out || path.join(L.ROOT, 'docs/archive/hero/demo'), MODE);
 const PACE = !opt['no-pace'];
 const FRAMES = !opt['no-frames']; // --no-frames: a timing run (no screenshots, nothing written but route-<size>-timing.json)
 const STUDIO = L.SITES.studio.origin;

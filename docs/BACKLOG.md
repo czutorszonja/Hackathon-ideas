@@ -45,7 +45,7 @@ seen the results.
 - Every picture the site shows was retaken on 24 December. After a change to the engine that alters a garment:
   `scripts/collective-photos/` (marketplace), `scripts/render-hero-stills.cjs` (film, paper doll, How it works, grid, flat
   lays), `scripts/render-stills.cjs` then `scripts/build-collection.mjs` (collection pages), then
-  `scripts/evidence/images-index.mjs`. `docs/hero/` keeps its older evidence pictures on purpose.
+  `scripts/evidence/images-index.mjs`. `docs/archive/hero/` keeps its older evidence pictures on purpose.
 - Demo sheets A–C from the brief (Atelier in three styling directions; the manual customisation
   flow; the summer-wedding request end to end). Scripts to start from: the scratch review and
   market-check drivers described in the session, or `scripts/collective-photos/shoot.cjs`.
@@ -86,7 +86,6 @@ seen the results.
   might prefer blush. Consider a hue-weighted distance in `stylist.nearest`.
 - Exhaustive no-key chat probes for the new rules (palette phrasing, "keep the skirt pink but
   change the top", "put the top back"); the stylist test covers the representative flows.
-- `docs/DEVELOPMENT_TIMELINE.md` entry for the atelier round; README polish.
 - Clean up old worktrees and servers in the scratchpad.
 - Marketplace cards: a "Styled" tag colour and spacing pass (CSS only).
 - Show the cloth facts on the page: the hand words and `suits.why` on the pieces panel and the market

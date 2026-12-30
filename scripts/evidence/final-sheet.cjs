@@ -8,7 +8,7 @@
 //
 // Writes <out>/CE/<NN>-<name>.jpg (the captures, JPEG q80) and <out>/FINAL-contact-sheet.jpg. The output
 // folder is git-ignored scratch by default: these are for looking at, not committed evidence (that is
-// docs/hero/, deviceScaleFactor 1, written by capsule-route.cjs and capsule-evidence.cjs).
+// docs/archive/hero/, deviceScaleFactor 1, written by capsule-route.cjs and capsule-evidence.cjs).
 'use strict';
 const fs = require('fs');
 const path = require('path');

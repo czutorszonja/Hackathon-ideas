@@ -2,20 +2,20 @@
 // Contact sheets from evidence images already on disk (no site is opened): the page is an HTML grid in
 // DM Sans (the Studio's own font files), screenshotted as JPEG q75 at deviceScaleFactor 1.
 //
-//   strips  docs/hero/demo/<mode>-strip-<size>.jpg: every frame of a capsule-route.cjs run with its step,
+//   strips  docs/archive/hero/demo/<mode>-strip-<size>.jpg: every frame of a capsule-route.cjs run with its step,
 //           the time it was reached and the garment label (from route-<size>.json)
-//   pairs   docs/hero/ux/pairs/<screen>-<size>.jpg: the wave-0 "before" screenshot (docs/hero/before, 3 Dec
+//   pairs   docs/archive/hero/ux/pairs/<screen>-<size>.jpg: the wave-0 "before" screenshot (docs/archive/hero/before, 3 Dec
 //           2026) beside the capsule "after" at the same size (BRIEF-UX §7: Studio home, creator and the
 //           one shop, The Remnant Room; the partner shops were retired on 13 Dec 2026)
 //
-//   node scripts/evidence/sheets.cjs [--only strips,pairs] [--out docs/hero]
+//   node scripts/evidence/sheets.cjs [--only strips,pairs] [--out docs/archive/hero]
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib.cjs');
 
 const opt = L.args();
-const OUT = path.resolve(opt.out || path.join(L.ROOT, 'docs/hero'));
+const OUT = path.resolve(opt.out || path.join(L.ROOT, 'docs/archive/hero'));
 const ONLY = opt.only ? String(opt.only).split(',') : null;
 const want = (k) => !ONLY || ONLY.includes(k);
 const FONT = (w) => `data:font/woff2;base64,${fs.readFileSync(path.join(L.ROOT, `studio/fonts/dm-sans-latin-${w}-normal.woff2`)).toString('base64')}`;
@@ -82,8 +82,8 @@ async function pairs(browser) {
       const b = path.join(OUT, `${before}-${size}.jpg`); const a = path.join(OUT, `${after}-${size}.jpg`);
       if (!fs.existsSync(b) || !fs.existsSync(a)) { console.log(`skip ${name} ${size}: missing ${fs.existsSync(b) ? a : b}`); continue; }
       const html = `<h1>${esc(name.replace(/-/g, ' '))} at ${size} px: before (wave 0, 3 Dec 2026) and after (the capsule)</h1>
-<div class="grid" style="grid-template-columns:1fr 1fr"><figure><img src="${img(b)}"><figcaption><b>Before</b> <span>docs/hero/${esc(before)}-${size}.jpg</span></figcaption></figure>
-<figure><img src="${img(a)}"><figcaption><b>After</b> <span>docs/hero/${esc(after)}-${size}.jpg</span></figcaption></figure></div>`;
+<div class="grid" style="grid-template-columns:1fr 1fr"><figure><img src="${img(b)}"><figcaption><b>Before</b> <span>docs/archive/hero/${esc(before)}-${size}.jpg</span></figcaption></figure>
+<figure><img src="${img(a)}"><figcaption><b>After</b> <span>docs/archive/hero/${esc(after)}-${size}.jpg</span></figcaption></figure></div>`;
       await sheet(browser, html, path.join(OUT, 'ux', 'pairs', `${name}-${size}.jpg`), size === '390' ? 840 : 1600);
     }
   }

@@ -27,9 +27,9 @@
   "output": { "type": "image/jpeg", "quality": 0.78 },
   "baseline": {
     "commit": "31b6157",
-    "outDir": "docs/hero/baseline",
+    "outDir": "docs/archive/hero/baseline",
     "look": "Lilac Undertow",
-    "why": "Main's nearest look to the hero: the 'loose, draped' design (1b) of the design agent's check 1, docs/timeline/2026-12-03_0116_check-1-fitted-vs-draped.jpg. A one-shoulder relaxed top with one bell sleeve over a circle-cut wrap maxi, 15 cm longer on one side: the closest main could come to an asymmetric draped wrap before the earlier hero look. The pieces are the exact make_design pieces of that run, with their own faces.",
+    "why": "Main's nearest look to the hero: the 'loose, draped' design (1b) of the design agent's check 1, docs/archive/build-log/2026-12-03_0116_check-1-fitted-vs-draped.jpg. A one-shoulder relaxed top with one bell sleeve over a circle-cut wrap maxi, 15 cm longer on one side: the closest main could come to an asymmetric draped wrap before the earlier hero look. The pieces are the exact make_design pieces of that run, with their own faces.",
     "pieces": [
       { "kind": "bodice", "cut": { "body": { "length": "waist", "fit": "relaxed", "flare": 1.2, "closure": "back-zip" }, "asym": { "side": "left", "strapless": true } },
         "faces": { "side1": { "print": "holo", "colour": "pearl" }, "side2": { "colour": "lilac" } }, "drape": "medium" },

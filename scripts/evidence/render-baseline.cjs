@@ -2,7 +2,7 @@
 // The "before" garment renders for the hero comparison (BUILD.md §7 0A). Not part of npm test and
 // not deployed. Our own 3D only: no reference photo is ever loaded.
 //
-//   node scripts/evidence/render-baseline.cjs [--commit 31b6157] [--out docs/hero/baseline]
+//   node scripts/evidence/render-baseline.cjs [--commit 31b6157] [--out docs/archive/hero/baseline]
 //                                             [--faces design|grey] [--port 9188] [--keep]
 //
 // It exports studio/ exactly as it was at --commit (git archive, so the working tree and any later
