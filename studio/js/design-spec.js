@@ -384,7 +384,7 @@ export const DESIGN_SCHEMA = sObj({
   option: { type: 'integer', minimum: 1, maximum: 3 },
   asymmetric: { type: 'boolean' }, // a one-sided cut the visitor asked for by name is kept (symmetric by default)
   pieces: sArr(PIECE_SCHEMA, 8),
-  patches: sArr(sObj({ index: { type: 'integer', minimum: 0, maximum: 7 }, cut: CUT_SCHEMA, faces: FACES_SCHEMA, drape: sEnum(DRAPES), unset: sArr(sStr(40), 12) }, ['index']), 8),
+  patches: sArr(sObj({ index: { type: 'integer', minimum: 0, maximum: 7 }, kind: sEnum(DESIGN_KINDS), cut: CUT_SCHEMA, faces: FACES_SCHEMA, drape: sEnum(DRAPES), unset: sArr(sStr(40), 12) }, ['index']), 8),
   looks: sArr(sObj({ name: sStr(24), direction: sStr(120), brief: BRIEF_SCHEMA, note: sStr(420), asymmetric: { type: 'boolean' }, pieces: sArr(PIECE_SCHEMA, 8) }, ['name', 'pieces']), 3, 2),
   lookbook: LOOKBOOK_SCHEMA,
 }, ['name', 'brief', 'note']);
@@ -1031,7 +1031,7 @@ export function mergeEdit(look, patches, { path = 'design.patches' } = {}) {
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
     if (!isObj(p) || !Number.isInteger(p.index) || p.index < 0 || p.index >= base.pieces.length) {
-      return { ok: false, field: `${path}[${i}].index`, reason: `There is no piece ${isObj(p) ? p.index : '?'} in this look; the pieces are numbered 0 to ${base.pieces.length - 1}.` };
+      return { ok: false, field: `${path}[${i}].index`, reason: `There is no piece ${isObj(p) ? p.index : '?'} in this look; the pieces are numbered 0 to ${base.pieces.length - 1}. To add a piece, give its kind too.` };
     }
     const piece = base.pieces[p.index];
     if (!isObj(piece.cut)) piece.cut = clone(pieceCut(piece));
@@ -1047,6 +1047,62 @@ export function mergeEdit(look, patches, { path = 'design.patches' } = {}) {
     if (typeof p.drape === 'string') piece.drape = p.drape;
   }
   return { ok: true, look: base, warnings };
+}
+
+const BASE_OF = { sleeve: 'bodice', 'skirt-length': 'skirt-base', 'trouser-leg': 'shorts-base' };
+const ONLY_IN = { sleeve: 'sleeve', skirt: 'skirt-length', leg: 'trouser-leg' }; // a cut setting that belongs to one kind alone
+
+/**
+ * An edit that adds to the look, or names only some of its pieces, as the whole look: {raw, scope, kept: [kind], added: [kind]},
+ * or null when the edit is an ordinary one. before = the look's pieces.
+ * - A patch adds a piece when its number is new, or its kind is one the look lacks. A patch that names another piece's kind, or
+ *   sleeve settings on the top, is for that piece.
+ * - design.pieces with sleeves and no top (a length without its mini, legs without their shorts) keeps what they zip onto,
+ *   and an edit of the lower pieces alone keeps the top: naming the sleeves never takes the gown away.
+ * - A new piece that names no cloth is cut in the cloth of the piece it zips onto.
+ */
+export function addToLook(raw, before, scope) {
+  if (!isObj(raw) || !Array.isArray(before) || !before.length) return null;
+  const at = (kind) => before.findIndex((p) => p.kind === kind);
+  const bare = (p) => Object.fromEntries(['kind', 'cut', 'faces', 'drape', 'reversible'].filter((k) => p[k] !== undefined).map((k) => [k, clone(p[k])]));
+  const dressed = (p) => {
+    const base = before[at(BASE_OF[p.kind])], f = isObj(p.faces) ? p.faces : {};
+    if (!base || !isObj(base.faces)) return p;
+    const own = Object.fromEntries(['side1', 'side2', 'edges'].filter((k) => base.faces[k] !== undefined && f[k] === undefined).map((k) => [k, clone(base.faces[k])]));
+    return Object.keys(own).length ? { ...p, faces: { ...own, ...f } } : p;
+  };
+  if (Array.isArray(raw.pieces) && raw.pieces.length) {
+    if (!raw.pieces.every((p) => isObj(p) && DESIGN_KINDS.includes(p.kind))) return null;
+    const has = (kind) => raw.pieces.some((p) => p.kind === kind);
+    const kept = before.filter((p) => !has(p.kind) && (Object.entries(BASE_OF).some(([ext, base]) => base === p.kind && has(ext))
+      || (['bodice', 'sleeve'].includes(p.kind) && at('bodice') >= 0 && !has('bodice') && !(p.kind === 'sleeve' && has('sleeve')))));
+    const pieces = raw.pieces.map((p) => (at(p.kind) < 0 ? dressed(p) : p));
+    if (!kept.length && pieces.every((p, i) => p === raw.pieces[i])) return null;
+    return { raw: { ...raw, pieces: [...kept.map(bare), ...pieces] }, scope, kept: kept.map((p) => p.kind), added: [] };
+  }
+  const patches = []; const added = []; let moved = false;
+  for (const p of Array.isArray(raw.patches) ? raw.patches : []) {
+    if (!isObj(p)) { patches.push(p); continue; }
+    const cut = isObj(p.cut) ? p.cut : {}, target = Number.isInteger(p.index) && before[p.index] ? before[p.index].kind : null;
+    const parts = [];
+    if (target === 'bodice' && isObj(cut.sleeve) && (!p.kind || p.kind === 'bodice')) {
+      const { sleeve, ...rest } = cut, only = !Object.keys(rest).length;
+      parts.push([{ cut: { sleeve }, ...(only && p.faces ? { faces: p.faces } : {}), ...(only && p.drape ? { drape: p.drape } : {}) }, 'sleeve']);
+      if (!only) parts.push([{ ...p, cut: rest }, 'bodice']);
+    } else parts.push([p, DESIGN_KINDS.includes(p.kind) ? p.kind : target || ONLY_IN[Object.keys(cut).find((k) => ONLY_IN[k])] || null]);
+    for (const [q, kind] of parts) {
+      if (!kind || kind === target) { patches.push(q); continue; }
+      moved = true;
+      if (at(kind) >= 0) patches.push({ ...q, index: at(kind) });
+      else added.push(dressed({ kind, cut: {}, ...bare({ ...q, kind }) }));
+    }
+  }
+  if (!moved) return null;
+  if (!added.length) return { raw: { ...raw, patches }, scope, kept: [], added: [] };
+  const m = mergeEdit({ pieces: before.map(bare) }, patches);
+  if (!m.ok) return null;
+  const { patches: _, ...rest } = raw;
+  return { raw: { ...rest, pieces: [...m.look.pieces, ...added] }, scope: 'silhouette', kept: [], added: added.map((p) => p.kind) };
 }
 
 // ---------------------------------------------------------------------------
@@ -1748,6 +1804,14 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
   try { raw = JSON.parse(designString); } catch (err) { return refuse('design', `design is not valid JSON: ${err && err.message ? err.message : 'parse error'}`); }
   if (!isObj(raw)) return refuse('design', 'design must be a JSON object.');
   if (mode === 'options') raw = fillOptionsSummary(raw);
+  if (mode === 'edit') {
+    const from = Number.isInteger(raw.option) && isObj(c.options) && Array.isArray(c.options.looks) ? c.options.looks[raw.option - 1] : c.current;
+    const more = addToLook(raw, piecesOfLook(from), sc);
+    if (more) {
+      ({ raw, scope: sc } = more);
+      if (more.kept.length) warnings.push(`The look's ${joinWords(more.kept.map((k) => KIND_LABEL[k]))} ${more.kept.length > 1 ? 'were' : 'was'} kept: the design named only what changes.`);
+    }
+  }
   const schema = mode === 'edit' ? EDIT_DESIGN_SCHEMA : DESIGN_SCHEMA;
   const stripped = stripUnknown(schema, raw, 'design', warnings).value;
   const missing = missingRequired(schema, stripped, 'design');

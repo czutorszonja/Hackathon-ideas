@@ -2667,8 +2667,8 @@ export function createPreview(container, opts = {}) {
     const now = performance.now();
     for (const a of anims.slice()) {
       if (a.t0 == null) a.t0 = now + a.delay;
-      // (a sleeve on its way waits through a long frame, such as a fabric being drawn, and does not jump: 1.5 s at most in all)
-      if (a.pull && a.last && now - a.last > 100) { const late = Math.min(now - a.last - 60, 1500 - (a.waited || 0)); a.waited = (a.waited || 0) + late; a.t0 += late; }
+      // (a sleeve on its way waits through the long frames, such as a gown's embroidery being drawn, however long each takes, and does not jump: ten of them at most)
+      if (a.pull && a.last && now - a.last > 100 && (a.waited = (a.waited || 0) + 1) <= 10) a.t0 += now - a.last - 60;
       a.last = now;
       const t = (now - a.t0) / a.dur;
       if (t < 0) continue;

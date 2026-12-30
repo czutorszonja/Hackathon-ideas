@@ -113,6 +113,56 @@ test("(D37) sleeves designed for a top that is on tell the stage to slide them o
   assert.equal(page.assemblyMotion, null, "a sleeve that only changes shape is not taken off and put on again");
 });
 
+test("sleeves added to a gown join it, in its fabric, however the design says it; the gown stays", () => {
+  const V = { side1: { fabric: "cotton-velvet", colour: "midnight" }, side2: { colour: "black" } }, vine = (place) => [{ work: "embroidery", motif: "vine", colour: "gold", size: "medium", place }];
+  const gown = [{ kind: "bodice", cut: { neck: { style: "v", depthCm: 20 }, shoulder: { style: "none", armlets: false } }, faces: { ...V, decor: vine("neckline") } }, { kind: "skirt-base", cut: {}, faces: V },
+    { kind: "skirt-length", cut: { skirt: { length: "floor", silhouette: "pencil" } }, faces: { ...V, decor: vine("hem") } }];
+  const cut = { sleeve: { length: "wrist", profile: "bell" } }, faces = { ...V, decor: vine("cuff") };
+  const ways = {
+    "a patch with the next number": ["edit", "detail", { patches: [{ index: 3, cut, faces }] }],
+    "a patch with its kind": ["edit", "silhouette", { patches: [{ kind: "sleeve", cut, faces }] }],
+    "a patch with only its embroidery": ["edit", "silhouette", { patches: [{ kind: "sleeve", cut, faces: { decor: faces.decor } }] }],
+    "sleeve settings on the top": ["edit", "silhouette", { patches: [{ index: 0, cut, faces }] }],
+    "the sleeve alone as pieces": ["edit", "silhouette", { pieces: [{ kind: "sleeve", cut, faces }] }],
+    "the top and the sleeve": ["edit", "silhouette", { pieces: [gown[0], { kind: "sleeve", cut, faces }] }],
+    "a new design that keeps the gown": ["create", "new", { keep: [0, 1, 2], pieces: [{ kind: "sleeve", cut, faces: { decor: faces.decor } }] }],
+  };
+  for (const [way, [mode, scope, design]] of Object.entries(ways)) {
+    const page = page0(); page.startBare();
+    assert.equal(page.makeDesign({ mode: "create", scope: "new", design: D({ pieces: gown }) }).ok, true);
+    const uids = page.modules.map((m) => m.uid), r = page.makeDesign({ mode, scope, design: D(design) });
+    assert.equal(r.ok, true, `${way}: ${r.reason}`);
+    assert.deepEqual(page.modules.map((m) => m.kind).sort(), ["bodice", "skirt-base", "skirt-length", "sleeve"], way);
+    for (const u of uids) assert.ok(page.modules.some((m) => m.uid === u), `${way}: the gown's pieces are the same ones`);
+    const sleeve = page.modules.find((m) => m.kind === "sleeve"), top = page.modules.find((m) => m.kind === "bodice");
+    assert.deepEqual([sleeve.faces.side1.fabric, sleeve.faces.side1.colour, sleeve.faces.decor.map((d) => d.place)], ["cotton-velvet", "midnight", ["cuff"]], way);
+    assert.deepEqual([top.faces.side1.fabric, top.faces.decor.map((d) => d.place)], ["cotton-velvet", ["neckline"]], `${way}: the top keeps its own`);
+    assert.deepEqual(page.assemblyMotion && page.assemblyMotion.attach, [sleeve.uid], `${way}: it slides on`);
+  }
+  // an edit of the skirt alone keeps the top, and a number with no kind says what to do
+  const page = page0(); page.startBare(); page.makeDesign({ mode: "create", scope: "new", design: D({ pieces: gown }) });
+  assert.match(page.makeDesign({ mode: "edit", scope: "detail", design: D({ patches: [{ index: 7, drape: "fluid" }] }) }).reason, /There is no piece 7 .* To add a piece, give its kind too\./);
+  assert.equal(page.makeDesign({ mode: "edit", scope: "silhouette", design: D({ pieces: [{ kind: "skirt-length", cut: { skirt: { length: "midi", silhouette: "a-line" } } }] }) }).ok, true);
+  assert.deepEqual(page.modules.map((m) => m.kind), ["bodice", "skirt-base", "skirt-length"]);
+  // leaving the sleeves out of a whole look still takes them off
+  page.makeDesign({ mode: "edit", scope: "silhouette", design: D({ patches: [{ kind: "sleeve", cut }] }) });
+  assert.equal(page.makeDesign({ mode: "edit", scope: "silhouette", design: D({ pieces: gown }) }).ok, true);
+  assert.ok(!page.modules.some((m) => m.kind === "sleeve"));
+});
+
+test("the studio's own sleeves come in the fabric of the visitor's design they zip onto; on the capsule, and in a colour somebody chose, they stay as they are", () => {
+  const page = page0(); page.startBare();
+  const V = { side1: { fabric: "cotton-velvet", colour: "midnight" }, side2: { colour: "black" }, decor: [{ work: "embroidery", motif: "vine", colour: "gold", size: "medium", place: "neckline" }] };
+  assert.equal(page.makeDesign({ mode: "create", scope: "new", design: D({ pieces: [{ kind: "bodice", cut: {}, faces: V }, { kind: "skirt-base", cut: {}, faces: V }] }) }).ok, true);
+  const r = page.assemble({ do: "attach", piece: "n-bell" }), on = page.modules.find((m) => m.uid === "n-bell");
+  assert.match(r.message, /^Bell sleeves zipped on\. Cut in the midnight cotton velvet of your top, to match\./);
+  assert.deepEqual([on.faces.side1.fabric, on.faces.side1.colour, on.faces.decor], ["cotton-velvet", "midnight", undefined]);
+  page.assemble({ do: "undo" });
+  assert.equal(page.available.find((m) => m.uid === "n-bell").faces.side1.colour, "pearl", "undo puts them back as they came");
+  const plain = page0(); plain.startBare(); plain.assemble({ do: "attach", piece: "n-tee" }); plain.assemble({ do: "attach", piece: "n-bell" });
+  assert.equal(plain.modules.find((m) => m.uid === "n-bell").faces.side1.colour, "pearl");
+});
+
 test("a design that repeats an example look's outline is still made, with the sameOutline warning", () => {
   const page = page0();
   const orbit = LOOKS[0].modules.map((m) => ({ kind: m.kind, ...(m.cut ? { cut: m.cut } : {}), faces: F("black", "black"), ...(m.drape ? { drape: m.drape } : {}) }));

@@ -119,6 +119,7 @@ export const ASSEMBLY = Object.freeze({
   // sleeves went on over the visitor's own sleeveless top, so it was cut again
   topReady: (armlets) => (armlets ? "Your top now has a band round each arm that they zip to." : "Your top was sleeveless, so I gave it a shoulder they zip in to. Take them off and it is sleeveless again."),
   attach: (name, opts = {}) => { void opts; return `${name} zipped on.`; },
+  matched: (kind, cloth) => `Cut in the ${cloth.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} of your ${{ bodice: "top", "skirt-base": "skirt", "shorts-base": "shorts" }[kind]}, to match.`,
   /** Sleeves, a length or legs on an empty mannequin: the base they zip to goes on first. */
   attachWithBase: (name, base, kind) => `${base} on first, so the ${{ sleeve: "sleeves have", "skirt-length": "length has", "trouser-leg": "legs have" }[kind] || "piece has"} something to zip to. ${name} zipped on.`,
   remove: (name, kind, withNames = []) => {
