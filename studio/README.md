@@ -131,8 +131,8 @@ The views (one document, hash views):
    open one to carry on, get its sewing patterns again, or delete it. Every change goes through one
    rule path (`page.assemble`, `js/assembly.js`): one sleeve pair, length or leg pair at a time,
    removing a base takes its pieces with it, and the waistcoat takes no sleeves. On the stage: Front
-   · Side · Back, Clay · Colour, **Show joins**, **Pieces apart** and **Grows with you** (the waist
-   tabs and side lacing close up). Panels open beside the figure:
+   · Side · Back, **Pieces apart** (what zips on slides off the mannequin; each piece's tag opens its
+   own pattern), **Hide mannequin** and a View menu. Panels open beside the figure:
    **Size** (five tape measurements or a 3D scan from a phone, GLB/OBJ/PLY/STL measured in
    the browser; the fit band A–F per garment group, or made to measure, with the take-in and
    room to grow), **Sewing patterns** (full-size SVG and tiled PDF patterns, print at home on A4/Letter tiles, a
