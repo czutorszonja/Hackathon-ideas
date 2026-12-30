@@ -28,6 +28,7 @@ import {
 import {
   bareShoulders, readyForSleeves, validateDesign, validatePreset, vocabText, validateCut, deriveOptions, cutFromOptions, describeCut, signature as lookSignature, cutLevel,
   NEUTRAL_FACES, VOCAB_TEXT, JOIN_RULES_TEXT, DRAPES,
+  addToLook,
 } from "./design-spec.js";
 import { loadTopics, methodFor, pickTopics } from "./design-notes.js";
 import { planShots } from "./lookbook-plan.js";
@@ -2552,9 +2553,10 @@ export class StudioPage {
   makeDesign(input = {}) {
     if (!isPlainObject(input)) return refuse("design", C.PAGE_REFUSE.designInput);
     for (const k of Object.keys(input)) if (!["mode", "scope", "design"].includes(k)) return refuse(k, C.PAGE_REFUSE.designField(k));
-    const { mode, scope } = input;
+    const { mode } = input;
     const cur = this.currentLook();
-    const shop = designFabrics(input.design, cur ? cur.look.pieces : []);
+    const { design: asked, scope } = this.withNewPieces(input, cur);
+    const shop = designFabrics(asked, cur ? cur.look.pieces : []);
     if (!shop.ok) return refuse(shop.field, shop.reason);
     const design = shop.design;
     const ctx = {
@@ -2710,6 +2712,34 @@ export class StudioPage {
       const faces = withShopCloth(m.faces, cloth);
       return faces === m.faces ? m : { ...m, faces };
     });
+  }
+
+  /**
+   * make_design's input with a piece the design adds to the outfit on the mannequin (design-spec addToLook): {design, scope}. A new
+   * piece that names no cloth is cut in the cloth of the piece it zips onto, its Remnant Room fabric included; so is one designed
+   * beside kept pieces.
+   */
+  withNewPieces(input, cur) {
+    const same = { design: input.design, scope: input.scope };
+    let d; try { d = JSON.parse(input.design); } catch { return same; }
+    if (!isPlainObject(d) || !cur) return same;
+    const real = (m, faces) => ({ ...(faces || {}), ...Object.fromEntries(FACE_SIDES.map((side) => [side, (m.faces || this.faces)[side]]).filter(([, f]) => f && f.fabric).map(([side, f]) => [side, { fabric: f.fabric, colour: f.colour }])) });
+    if (input.mode === "edit" && d.option === undefined) {
+      const more = addToLook(d, cur.look.pieces.map((p, i) => ({ ...p, faces: real(this.modules[cur.outfitIndex[i]], p.faces) })), input.scope);
+      return more ? { design: JSON.stringify(more.raw), scope: more.scope } : same;
+    }
+    if (input.mode === "create" && Array.isArray(d.keep) && Array.isArray(d.pieces)) {
+      let dressed = false;
+      const pieces = d.pieces.map((p) => {
+        const on = isPlainObject(p) && !(isPlainObject(p.faces) && p.faces.side1) && this.modules.find((m, i) => d.keep.includes(i) && m.kind === baseOf(p.kind));
+        if (!on) return p;
+        dressed = true;
+        const { decor, ...cloth } = real(on, designFaces(on.faces || this.faces));
+        return { ...p, faces: { ...cloth, ...(isPlainObject(p.faces) ? p.faces : {}) } };
+      });
+      if (dressed) return { design: JSON.stringify({ ...d, pieces }), scope: input.scope };
+    }
+    return same;
   }
 
   /** The New look / Edit this look / Options control. */
@@ -2925,15 +2955,29 @@ export class StudioPage {
     }
     // a piece zipped onto a piece of the look on the stage becomes part of that look
     const base = this.modules.findLast((m) => m.kind === baseOf(p.kind));
-    const joined = base && base.look && base.look === this.lookId ? { ...p, look: base.look } : p;
+    const match = this.clothToMatch(p, base);
+    const joined = { ...p, ...(match ? { faces: match.faces } : {}), ...(base && base.look && base.look === this.lookId ? { look: base.look } : {}) };
     // an extension zipped on where one of its kind just came off (the assistant's remove + attach)
     const last = this.assemblyUndo[this.assemblyUndo.length - 1];
     const gone = last && last.op === "remove" ? last.before.modules.find((m) => m.uid === last.uid) : null;
     const newShape = !!(gone && baseOf(p.kind) && gone.kind === p.kind && gone.uid !== p.uid && base && last.before.modules.some((m) => m.uid === base.uid));
     const r = this.commitAssembly("attach", { modules: [...this.modules, joined], available: this.available.filter((x) => x.uid !== p.uid) }, { uid: p.uid });
     if (!r.ok) return r;
-    const message = (newShape ? C.ASSEMBLY.attachNew(this.nameOf(p), p.kind) : C.ASSEMBLY.attach(this.nameOf(p), { kind: p.kind })) + (r.said ? ` ${r.said}` : "");
+    const message = (newShape ? C.ASSEMBLY.attachNew(this.nameOf(p), p.kind) : C.ASSEMBLY.attach(this.nameOf(p), { kind: p.kind })) + (match ? ` ${C.ASSEMBLY.matched(base.kind, match.name)}` : "") + (r.said ? ` ${r.said}` : "");
     return { ok: true, changed: [p.uid], message, kind: "styling" };
+  }
+
+  /**
+   * One of the studio's own sleeves, lengths or legs, still in the colours it comes in, zipped onto a piece the visitor designed:
+   * {faces, name} in that piece's cloth (its embroidery stays its own), so white sleeves never land on a velvet gown. null
+   * otherwise: a colour somebody chose stays, and so does the capsule on the capsule.
+   */
+  clothToMatch(p, base) {
+    const own = p.origin === "capsule" ? pieceByUid(p.pieceId || p.uid) : null, cloth = base && (base.faces || this.faces);
+    if (!own || !baseOf(p.kind) || !/^pc-/.test(base.uid || "") || !cloth || !cloth.side1) return null;
+    if (FACE_SIDES.some((side) => { const f = (p.faces || {})[side] || {}; return f.fabric || f.colour !== own.faces[side].colour; }) || (p.faces || {}).decor) return null;
+    const { decor, ...faces } = clone(cloth);
+    return { faces, name: faceSpec(faces.side1, "side1").name };
   }
 
   /** The small things this look's offcuts give (offcut-makes.js): {made, canMake}, each with its cut list and its cloth. */
@@ -2950,8 +2994,9 @@ export class StudioPage {
 
   /** The same for the agents, in a few words: the ids that fit, and what is made. */
   makesInWords() {
-    const { made, canMake, best } = this.offcutMakes(), others = canMake.filter((m) => !best.some((b) => b.id === m.id));
-    return { canMake: best.map((m) => m.id), ...(others.length ? { orInstead: others.map((m) => m.id) } : {}), toMake: C.MAKES.toMake, ...(made.length ? { made: made.map((m) => ({ id: m.id, name: m.name, cloth: m.cloth, ...(m.fits ? {} : { note: C.MAKES.short }) })) } : {}) };
+    const { made, canMake, best } = this.offcutMakes(), others = canMake.filter((m) => !best.some((b) => b.id === m.id)), left = (this.derived && this.derived.fabric && this.derived.fabric.left) || [];
+    return { byFabric: left.map((c) => ({ fabric: c.name, offcutsCm: [...c.offcutsCm].sort((x, y) => y[0] * y[1] - x[0] * x[1]).slice(0, 4), makes: best.filter((m) => m.key === c.key).map((m) => m.id) })),
+      canMake: best.map((m) => m.id), ...(others.length ? { orInstead: others.map((m) => m.id) } : {}), toMake: C.MAKES.toMake, ...(made.length ? { made: made.map((m) => ({ id: m.id, name: m.name, cloth: m.cloth, ...(m.fits ? {} : { note: C.MAKES.short }) })) } : {}) };
   }
 
   /** The made things that are worn, for the stage: [{id, faces, design}] (preview3d setAccessories). */

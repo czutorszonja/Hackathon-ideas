@@ -839,6 +839,11 @@ attacked by a second reader. 27 findings stood (3 were refuted). All 27 are fixe
 
 - `suitability()` and the hand words reach the agents (state rows, marketplace rows, pageFacts) and
   the stylist's hang note; the page itself (the pieces panel, the market card) does not show them yet.
+- Seen while filming (30 Dec), changed after it: an edit that adds a piece (a patch with a new number or kind, the sleeve alone
+  under `pieces`) joins the look in its fabric (`design-spec.js addToLook`); the studio's own sleeves, lengths and legs take the
+  fabric of the visitor's design they zip onto (`app.js clothToMatch`); the slide of a sleeve waits for long frames; the state
+  names each fabric's offcuts (`fabric.leftovers.byFabric`), and the leftovers question no longer goes through the cutting room.
+  Not timed with a real AI yet: the 90 seconds a message gets are the runtime's own.
 - A designed top with a cap, sharp, standing or pleated shoulder still joins its sleeves 10 cm down the arm (D38).
 - A straight length is drawn about 100 cm round where its pattern has 104 cm (it hangs from the hip's own line). The
   pattern is right; the drawing is 4% slim.

@@ -517,7 +517,7 @@ class AgentifiedSiteTest {
     assert.ok(!/pipacs|kavics|collective|designer/i.test(instructions), "The retired partners are gone from the instructions.");
     // a bag is filled in the partner's own window, with the visitor's consent, and the assistant
     // never collects the visitor's details for it ("bag" on every site, BRIEF-UX §4; 4B)
-    assert.ok(instructions.includes("The Remnant Room's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
+    assert.ok(instructions.includes("The Remnant Room's bag fills in its own window: ask for it only once the visitor agrees, never for details."));
     assert.ok(!/website_(set_preview|change_outfit)/.test(instructions), "How to work names no website_* tools: another site's agent may not have them.");
     // the request carries the cloth the visitor chose: metres, fabric and colour ids, as the shop's add_to_basket takes them (§11)
     assert.ok(instructions.includes("Ask remnant_room for deadstock with the state's metres and ids (perFace)"));
@@ -1474,7 +1474,7 @@ class AgentifiedSiteTest {
     assert.ok(room.instructions.includes("You cannot see the chat or ask the visitor."));
     assert.ok(room.instructions.includes("Never invent prices, availability, times, IDs, order numbers or statuses."));
     const front = loaded.network.getAgentSpec(loaded.network.findFrontMan());
-    assert.ok(front.instructions.includes("- Patterns, fabric, width: ask szugar_cutting_room."));
+    assert.ok(front.instructions.includes("- Patterns, fabric, width, not leftovers: ask szugar_cutting_room."));
     assert.ok(front.instructions.includes("Neither sees this chat."));
     const registry = await AgentifiedSiteTest.registry();
     const model = new ScriptedModel([

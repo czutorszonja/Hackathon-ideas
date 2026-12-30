@@ -363,6 +363,7 @@ test("(D37) a sleeve that is added slides up the arm to its place, goes on after
         c.setOutfit(all, { animate: { attach: ['pc-sleeve'], remove: [], fade: true } });
         await frame(); await frame(); out.start = off();
         const home = await c.snapshot('front'); out.still = !!home; out.afterStill = off();
+        fake += 4000; await frame(); await frame(); out.heavy = off(); // one frame of four seconds: a gown's embroidery being drawn
         await pass(800); out.half = off(); out.top = top().position.toArray();
         c.setOutfit(look('cherry')); await frame(); await frame(); out.recoloured = off();
         await pass(2400); out.end = off(); out.glows = window.state().glows;
@@ -370,6 +371,7 @@ test("(D37) a sleeve that is added slides up the arm to its place, goes on after
       return { ...out, bodice };
     });
     assert.ok(r.start > 40, `it starts off the hand (${r.start} cm away)`);
+    assert.ok(r.heavy > 40, `a long frame does not swallow the slide (${r.heavy} cm away after it)`);
     assert.ok(r.still && Math.abs(r.afterStill - r.start) < 1, 'a still on the way leaves the slide where it was');
     assert.ok(r.half > 2 && r.half < r.start - 10, `half-way it is on the arm (${r.half} cm away)`);
     assert.ok(r.recoloured > 1 && r.recoloured <= r.half + 0.5, `a new colour does not cut it short (${r.recoloured} cm away)`);

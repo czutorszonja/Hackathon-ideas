@@ -36,6 +36,10 @@ test("a make is offered only when its pieces fit the offcuts of the look's own c
   // the state the agents read names the same ones, and the shop's own answer agrees for that cloth
   const say = p.getState().fabric.leftovers;
   assert.deepEqual(say.canMake, p.offcutMakes().best.map((m) => m.id));
+  // each fabric's offcuts are named with their sizes, so an agent can say which are the velvet's
+  assert.deepEqual(say.byFabric.map((c) => c.fabric), left.map((c) => c.name));
+  for (const [i, c] of say.byFabric.entries()) for (const o of c.offcutsCm) assert.ok(left[i].offcutsCm.some((q) => q[0] === o[0] && q[1] === o[1]));
+  assert.deepEqual(say.byFabric.flatMap((c) => c.makes).sort(), [...say.canMake].sort());
   assert.deepEqual([...say.canMake, ...(say.orInstead || [])].sort(), canMake.map((m) => m.id).sort());
   const shop = suggestOffcutMakes({ offcuts: left.find((c) => c.key === canMake.find((m) => m.id === "scarf").key).offcutsCm.map(([widthCm, lengthCm]) => ({ widthCm, lengthCm })), limit: 6 });
   assert.ok(shop.makes.some((m) => m.id === "scarf"));
