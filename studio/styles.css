@@ -538,8 +538,8 @@ select { max-width: 100%; }
   padding: 10px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink); box-shadow: none; }
 #agent-app .ns-settings-body button.ghost:hover, #agent-app .ns-consent-actions button.ghost:hover, #agent-app .ns-w-btn.ghost:hover, #agent-app .ns-chat button:not([class]):hover, #agent-app .ns-devtoggle:not(.on):hover { background: var(--ice-soft); color: var(--ink); border-color: var(--ice-ink); }
 /* One filled action in the settings ("Save and start"); the two Connect buttons are outlined. */
-#agent-app .ns-settings-body #ns-connect-otari, #agent-app .ns-settings-body #ns-connect-openrouter { padding: 10px 18px; border-color: var(--line-strong); background: var(--surface-2); color: var(--ink); box-shadow: none; }
-#agent-app .ns-settings-body #ns-connect-otari:hover, #agent-app .ns-settings-body #ns-connect-openrouter:hover { background: var(--ice-soft); color: var(--ink); border-color: var(--ice-ink); }
+#agent-app .ns-settings-body #ns-connect-otari, #agent-app .ns-settings-body #ns-connect-otari-eu, #agent-app .ns-settings-body #ns-connect-openrouter { padding: 10px 18px; border-color: var(--line-strong); background: var(--surface-2); color: var(--ink); box-shadow: none; }
+#agent-app .ns-settings-body #ns-connect-otari:hover, #agent-app .ns-settings-body #ns-connect-otari-eu:hover, #agent-app .ns-settings-body #ns-connect-openrouter:hover { background: var(--ice-soft); color: var(--ink); border-color: var(--ice-ink); }
 /* "New chat" carries inline colours from the runtime. */
 #agent-app #ns-newchat { padding: 10px 18px; border-radius: 999px; background: var(--surface-2) !important; color: var(--ink) !important; border: 1px solid var(--line-strong) !important; }
 #agent-app #ns-newchat:hover { border-color: var(--ice-ink) !important; background: var(--ice-soft) !important; }
