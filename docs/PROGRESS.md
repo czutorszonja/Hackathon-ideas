@@ -103,8 +103,15 @@ actually works with the pattern." Until now a sleeve was drafted as a tube that 
   full for band F). Back and front of the crown differ from top to top by up to 1 cm at the largest size, so a notch can be 1 cm off.
 - An oversized top keeps its own, deeper armhole, and the page says that a sleeve cut for the others does not fit it.
 - A top designed with a cap, sharp, standing or pleated shoulder still takes its sleeves 10 cm down the arm.
-- The kit list, tech pack, join facts and flats say the same: one zip at each armhole, no lacing on the sleeve. A bell-sleeve look
-  takes 0.2 m more fabric than the old two-part sleeve.
+- **The underarm opens with the lacing.** The top's sides are laced up to the armpit, so the first few centimetres of the sleeve's
+  underarm stay open, with two eyelets on each edge, and are laced on with them (`mini.js openCm`). Below that it is a seam.
+- **Every designed top takes sleeves.** A shoulder the design does not name is the usual set-in one (`fitting-set.js`). "A sleeveless
+  gown", then "zip on long bell sleeves": the visitor's own top is cut again with a shoulder, and without the sleeves it is
+  sleeveless as before (`design-spec.js readyForSleeves`, `app.js recutForSleeves`). Halter and strapless tops get armlets; another
+  designer's sleeveless top stays as it is.
+- The armhole no longer follows the top's own waist or flare: 12 cuts on each of 216 bodies agree to the half centimetre.
+- The kit list, tech pack, join facts and flats say the same: one zip at each armhole. A listed sleeve gives the zip it will really
+  be cut with, on the top that is worn. A bell-sleeve look takes 0.2 m more fabric than the old two-part sleeve.
 - Measured on the pattern, not sewn: a toile is the proof.
 
 ### D37. A sleeve slides on
