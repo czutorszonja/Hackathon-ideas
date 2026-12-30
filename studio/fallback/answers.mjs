@@ -52,7 +52,7 @@ export const ANSWERS = {
   crisis: "I’m only a small script on a clothes site, so I can’t help with that, but someone can. Please talk to a person you trust now, or call your local emergency number or a crisis line.",
   measuring: "Use a soft tape, level all the way round and not tight: the fullest part of your bust, your natural waist, and the fullest part of your hips and seat. Then say “bust 96, waist 78, hips 104”.",
   ownclothes: "Yes. Each piece is a garment of its own, so you can wear it with what you have. The top ends at the waist, and it only zips and snaps to pieces made with the same zips.",
-  apart: "The Pieces apart button by the figure lays them out one by one. Here I can take one off, such as “take off the sleeves”.",
+  apart: "Press Pieces apart, under the mannequin. Hide mannequin leaves only the clothes, and each piece’s tag opens its own sewing pattern. Here I can take one off: “take off the sleeves”.",
   phone: "Yes. The site runs in the browser of a phone or tablet, and there is no app to install.",
   saving: "Say “save this look as Party”. It stays in this browser, and “open Party” brings it back.",
   joins: "Sleeves zip on at the armhole. A skirt panel zips onto the mini about 36 cm below the waist. Trouser legs zip onto the shorts just below the crotch. The zips are reversible, so a piece can be turned inside out and zipped back on. They are fine and close to the fabric’s colour; nothing here lists what they are made of.",
