@@ -1342,6 +1342,8 @@ function childIn(text) {
 const BIGGER = /^(?:please |can you |could you |now )*(?:make|get|turn) (?:the |my |this |that )?(?:mannequin|figure|model|body|dummy|doll|her|him)(?:'s body)? (?:look )?(a (?:bit|little|lot) |much |slightly |even )?(fat(?:ter)?|bigger|larger|wider|heavier|plumper|curvier|chubbier|rounder|fuller|thinner|thin|slim(?:mer)?|smaller|skinn(?:y|ier)|narrower|leaner)(?: please)?[.!?]*$/i;
 /** "Back to the sample figure", "forget my size": the page's own figure again. */
 const SAMPLE_BACK = /^(?:please |can you |could you )?(?:(?:go |change |switch |put it )?back to|use|show me|show it on|reset to|return to|on) (?:the |your )?(?:sample|default|standard|original|starter) (?:figure|size|body|mannequin|shape)[.!]?$|^(?:please |can you )?(?:forget|clear|reset|remove) (?:my |the )(?:size|shape|body|figure|mannequin)(?: and (?:size|shape))?(?: please)?[.!?]?$/i;
+/** "Hide the mannequin", "can I see it without the mannequin": a button under it does that. Nothing is taken off and no size is forgotten. */
+const NO_STAND = /^(?:please |can (?:you|i) |could (?:you|i) |i want to |i'd like to |how (?:do|can) i |is there a way to |just |now |ok(?:ay)?,? )*(?:hide|remove|lose|delete|take(?: away| off| out)?|get rid of|turn off|switch off) (?:the |this )?(?:mannequin|dummy|doll|model|dress ?form)(?: away| off| out| please| for a (?:moment|second|bit))*[.!?]*$|^(?:(?:please|can|could|show|see|view|look|just|only|i|how|is|what|the|and|let)\b.*)?\b(?:without|with no|no|minus) (?:the |a |any |this )?(?:mannequin|dummy|doll|model|dress ?form)(?: please)?[.!?]*$|^(?:please |can you )?(?:show|bring back) the (?:mannequin|dummy|doll)(?: again| back)?[.!?]*$/i;
 /** Whether a message gives a size or a figure: with that, what it asks for is made at once. */
 const tellsSize = (text) => Boolean(bodyIn(text, { chat: true }) || sizeIn(calm(tidy(text))) || measuresIn(calm(tidy(text))));
 /** "I'm a UK 8. Design me a black skirt", or the two the other way round: the size, then the design. Or null. */
@@ -1377,6 +1379,7 @@ function wished(text, talk) {
  * ("bottom" is a skirt to the shop): the mannequin is made first, then the rest is asked of it.
  */
 export function understand(text, talk = talkSoFar(), again = false) {
+  if (NO_STAND.test(String(text).replace(/[\u2018\u2019]/g, "'").trim())) return [{ do: "answer", about: "apart" }];
   if (SAMPLE_BACK.test(String(text).trim())) return [{ do: "sample" }];
   if (/\btech(?:nical)?[ -]?packs?\b/i.test(text) && !mentionsMaker(text)) return [{ do: "answer", about: "techpack" }];
   if (artworkAsk(text) && !mentionsMaker(text)) return [{ do: "answer", about: "artwork" }];

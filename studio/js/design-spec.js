@@ -1136,6 +1136,22 @@ function photoWarnings(brief, c, at, warnings) {
   if (!borrowed.some((b) => /^photo\d$/.test(b.from))) warnings.push(`${at}: the photos were read but nothing is borrowed from them (brief.borrowed names no photo); say why in the note.`);
 }
 
+/** A top a sleeve has nothing to zip to on: sleeveless, halter or strapless, and no armlets. */
+export function bareShoulders(cut) {
+  const r = resolveCut('bodice', cut);
+  return !r.shoulder.armlets && (r.shoulder.style === 'none' || ['halter', 'strapless'].includes(r.neck.style));
+}
+/**
+ * The same top, ready for sleeves: a sleeveless one gets a set-in shoulder, so each sleeve goes on at the armhole with
+ * its own head; a halter or strapless one keeps its bare shoulders, and armlets carry the sleeves. armlets: which it was.
+ */
+export function readyForSleeves(cut) {
+  const c = clone(isObj(cut) ? cut : {}), r = resolveCut('bodice', c);
+  const armlets = ['halter', 'strapless'].includes(r.neck.style) || (r.asym.side !== 'none' && r.asym.strapless);
+  setPath(c, armlets ? 'shoulder.armlets' : 'shoulder.style', armlets ? true : DEFAULT_SHOULDER);
+  return { cut: c, armlets };
+}
+
 // The brief or note says one bare shoulder, but the bodice covers both shoulders.
 const ONE_SHOULDER_RE = /\b(one|single)[- ]shoulder(ed)?\b|\bbare (left |right )?shoulder\b|\bone bare shoulder\b/i;
 function shoulderWarning(d, pieces, warnings, at = 'design') {
@@ -1289,7 +1305,7 @@ export function validateLook(pieces, ctx = {}) {
   const pathOf = (k) => `${path}[${idx(k)}]`;
   const bodice = list[idx('bodice')], sleeve = list[idx('sleeve')];
   if (bodice) {
-    const c = bodice.cut, r = resolveCut('bodice', c);
+    let c = bodice.cut; const r = resolveCut('bodice', c);
     const oneShoulder = r.asym.side !== 'none' && r.asym.strapless;
     const allBare = r.shoulder.style === 'none' || ['halter', 'strapless'].includes(r.neck.style);
     if (sleeve) {
@@ -1305,9 +1321,11 @@ export function validateLook(pieces, ctx = {}) {
           clamps.push(`${pathOf('bodice')}.cut.shoulder.armlets set to true, so the ${bare} sleeve can zip on at the bare shoulder.`);
         }
       } else if (allBare && !r.shoulder.armlets) {
-        // rule 1: bare shoulders plus sleeves need armlets to carry the sleeve join
-        setPath(c, 'shoulder.armlets', true);
-        clamps.push(`${pathOf('bodice')}.cut.shoulder.armlets set to true: the shoulders are bare, so armlets carry the sleeve join.`);
+        // rule 1: a sleeveless top with sleeves gets a shoulder they zip to; a halter or strapless one gets armlets
+        const ready = readyForSleeves(c);
+        c = bodice.cut = ready.cut;
+        clamps.push(ready.armlets ? `${pathOf('bodice')}.cut.shoulder.armlets set to true: the shoulders are bare, so armlets carry the sleeve join.`
+          : `${pathOf('bodice')}.cut.shoulder.style set to ${DEFAULT_SHOULDER}: a sleeve zips in at the armhole, so the top needs a shoulder; without the sleeves it is sleeveless. For bare shoulders with sleeves, say shoulder.armlets true.`);
       }
     }
     // rule 4: the front hem stays below underbust - 2; the side lacing keeps 6 cm

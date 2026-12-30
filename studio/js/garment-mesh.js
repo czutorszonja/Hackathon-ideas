@@ -1403,7 +1403,9 @@ export function moduleFit(draft, girths, ctx = {}) {
       : `${label}: too tight at ${placeName(worst.d)}: ${r1(worst.circ)} cm of fabric round about ${r1(worst.body)} cm of body, so it can't close there. ${tipLarger}`;
   } else {
     const where = kind === 'sleeve' ? 'your upper arm' : kind === 'trouser-leg' ? 'your thigh' : 'your hips and thighs';
-    const spare = atJoin > 0 ? `, about ${Math.max(0, Math.round(J - atJoin))} cm more than ${where} there` : '';
+    const room = Math.max(0, Math.round(J - atJoin));
+    // (the armhole zip goes round the shoulder, so it is never compared with the arm: the sleeve itself is)
+    const spare = !(atJoin > 0) ? '' : armholeZip ? `, and has about ${room} cm of room round ${where}` : `, about ${room} cm more than ${where} there`;
     message = `${label}: ${onto} with its ${r1(armholeZip || J)} cm zip${spare}.${addBase} Nothing to adjust.`;
   }
   return {

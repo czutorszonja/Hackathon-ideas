@@ -4,12 +4,26 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { draftOutfit } from "../js/garments/index.js";
-import { crownCm, headOf } from "../js/join-facts.js";
+import { StudioPage } from "../js/app.js";
+import { constructionOf, pieces as catalogue, tryPiece } from "../js/collective.js";
+import { crownCm, edgeCm, headOf } from "../js/join-facts.js";
 import { ARMHOLE } from "../js/standard.js";
 
 const top = (fit = "fitted", style = "set") => ({ kind: "bodice", cut: { body: { fit }, shoulder: { style } }, drape: "medium", detachable: true, fit: { mode: "measure" } });
 const sleeve = (profile = "bell", length = "wrist") => ({ kind: "sleeve", cut: { sleeve: { length, profile } }, drape: "medium", detachable: true, fit: { mode: "measure" } });
 const wearer = (bust) => ({ height: 168, bust, waist: bust - 20, hip: bust + 8, hipDepth: 20, upperArm: Math.round(bust * 3.2) / 10 });
+const gown = (shoulder, neck = "v") => [{ kind: "bodice", cut: { neck: { style: neck }, ...(shoulder ? { shoulder: { style: shoulder } } : {}) } }, { kind: "skirt-base", cut: {} }, { kind: "skirt-length", cut: { skirt: { length: "floor", silhouette: "pencil" } } }];
+const bell = { kind: "sleeve", cut: { sleeve: { length: "wrist", profile: "bell" } } };
+const faces = { side1: { print: "plain", colour: "oxblood" }, side2: { colour: "black" } };
+const studio = () => { const p = new StudioPage(); p.startBare(); return p; };
+const make = (page, pieces, keep) => page.makeDesign({ mode: "create", scope: "new", design: JSON.stringify({ name: "Gown", brief: { concept: "evening", silhouette: "column", mood: "calm" }, note: "A long gown.", lookbook: { detail: "auto", movement: "auto" }, pieces: pieces.map((p) => ({ ...p, faces })), ...(keep ? { keep } : {}) }) });
+/** The top and the sleeve on the page meet at the armhole: both cut for it, the sleeve with its own head. */
+function meet(page, what) {
+  const top = page.derived.drafts.find((d) => d.kind === "bodice"), arm = page.derived.drafts.find((d) => d.kind === "sleeve");
+  assert.ok(top && arm, `${what}: a top and sleeves`);
+  assert.ok(top.shape3d.detachable && headOf(arm), `${what}: the sleeve has its own head`);
+  assert.equal(top.joins[0]?.zipLengthCm, arm.joins[0].zipLengthCm, `${what}: one zip`);
+}
 const draft = (pieces, bust = 88) => { const r = draftOutfit(pieces, { measurements: wearer(bust), fabric: false }); assert.ok(r.ok, r.reason); return r.drafts; };
 
 test("a long sleeve is one piece: a crown, two underarm edges and a hem, and no seam round the upper arm", () => {
@@ -54,6 +68,68 @@ test("a gathered puff is a sleeve head and the gathered sleeve under it", () => 
   const ids = s.pieces.map((p) => p.id);
   if (ids.some((id) => /^sleeve-head/.test(id))) assert.ok(ids.includes("sleeve"), ids.join()); else assert.equal(ids.filter((id) => id === "sleeve").length, 1, ids.join());
   assert.ok(Math.abs(crownCm(headOf(s)) - draft([top()])[0].summary.armholeSewnCm - ARMHOLE.crownEaseCm) < 0.15);
+});
+
+test("a sleeve zips in to any designed gown: a shoulder named, not named, or asked for as sleeveless", () => {
+  for (const shoulder of ["set", undefined, "none"]) {
+    const once = studio(), r = make(once, [...gown(shoulder), bell]);
+    assert.ok(r.ok, r.reason);
+    meet(once, `${shoulder} in one go`);
+    // "Design me a sleeveless gown", then "now zip on long bell sleeves": the gown is kept
+    const later = studio();
+    assert.ok(make(later, gown(shoulder)).ok);
+    const skirt = JSON.stringify(later.modules[2].cut), s = make(later, [bell], [0, 1, 2]);
+    assert.ok(s.ok, s.reason);
+    meet(later, `${shoulder} then sleeves`);
+    assert.equal(JSON.stringify(later.modules[2].cut), skirt, "the skirt is as it was");
+    // and a pair from the marketplace
+    const market = studio();
+    assert.ok(make(market, gown(shoulder)).ok);
+    const t = tryPiece(market, "vesper");
+    assert.ok(t.ok, t.reason);
+    meet(market, `${shoulder} then Vesper`);
+    assert.equal(/gave it a shoulder/.test(t.message), shoulder === "none", t.message);
+  }
+});
+
+test("a halter gown keeps its bare shoulders and carries sleeves on armlets; another designer's sleeveless top is not recut", () => {
+  const halter = studio();
+  assert.ok(make(halter, gown(undefined, "halter")).ok);
+  const r = make(halter, [bell], [0, 1, 2]);
+  assert.ok(r.ok, r.reason);
+  assert.equal(halter.modules[0].cut.shoulder.armlets, true);
+  assert.ok(!halter.derived.drafts[0].shape3d.detachable);
+  const waistcoat = studio();
+  waistcoat.assemble({ do: "attach", piece: "n-waistcoat" });
+  const no = make(waistcoat, [bell], [0]);
+  assert.equal(no.ok, false);
+  assert.match(no.reason, /no sleeve zip/);
+});
+
+test("the sleeve's underarm opens with the laced sides of the top, and the tech pack says so", () => {
+  for (const [profile, length] of [["bell", "wrist"], ["puff", "elbow"], ["straight", "mini"]]) for (const bust of [84, 100, 116]) {
+    const [, s] = draft([top(), sleeve(profile, length)], bust), h = headOf(s), open = s.summary.underarmOpenCm;
+    assert.ok(open > 1, `${profile} at ${bust}: ${open} cm open`);
+    assert.equal(h.eyelets.length, 4);
+    assert.ok(open < edgeCm(h, "underarm-front"), "and sewn below that");
+    assert.ok(s.notes.some((n) => /stays open/.test(n) && /laced with the side/.test(n)), s.notes.join(" | "));
+  }
+});
+
+test("an oversized top with a flat shoulder has a crown for its whole armhole", () => {
+  const [b, s] = draft([top("oversized", "flat"), sleeve("straight")]);
+  assert.ok(Math.abs(crownCm(headOf(s)) - b.summary.armholeSewnCm - ARMHOLE.crownEaseCm) < 0.3, `crown ${crownCm(headOf(s))} for ${b.summary.armholeSewnCm}`);
+});
+
+test("a listed sleeve says the zip it will really be cut with, on the top that is worn", () => {
+  const vesper = "vesper";
+  for (const [what, dress] of [["nothing", () => {}], ["UK 14 and a top", (p) => { p.describeBody("UK 14"); tryPiece(p, "axis"); }], ["a cap shoulder", (p) => make(p, [{ kind: "bodice", cut: { shoulder: { style: "cap" } } }])]]) {
+    const p = studio(); dress(p);
+    const said = constructionOf(catalogue.find((x) => x.id === vesper), p);
+    assert.ok(tryPiece(p, vesper).ok);
+    const cut = p.derived.drafts.find((d) => d.kind === "sleeve").joins[0].zipLengthCm;
+    assert.ok(said.endsWith(`, ${cut} cm`), `${what}: "${said}", cut to ${cut} cm`);
+  }
 });
 
 test("the two copies of the standard are the same", async () => {

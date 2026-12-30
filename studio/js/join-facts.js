@@ -354,16 +354,16 @@ function lacedEdges(pieces) {
 }
 const sum = (xs) => xs.reduce((t, x) => t + x, 0);
 const isCap = (p) => partOf(p.id) === "cap-sleeve";
-/** All the eyelets marked on a draft, and those of a cap sleeve's underarm edges, laced with the sides. */
+/** All the eyelets marked on a draft, and those of a sleeve head's underarm edges (on the top, or on the sleeve that has it), laced with the sides. */
 export const eyeletsOf = (d) => sum(lacedEdges(d.pieces || []));
-export const capEyelets = (d) => sum(lacedEdges((d.pieces || []).filter(isCap)));
+export const capEyelets = (d) => sum(lacedEdges((d.pieces || []).filter((p) => isCap(p) || p.head)));
 
 /** The side lacing of a top: its eyelets, how many on each edge (null where the two sides differ) and the two laces. */
-function lacingOf(d) {
+function lacingOf(d, drafts) {
   const a = adjuster(d, "side-lacing");
   if (!a) return null;
   const edges = lacedEdges(d.pieces.filter((p) => !isCap(p))), most = Math.max(...edges);
-  const underarm = capEyelets(d);
+  const underarm = capEyelets(d) || sum(drafts.filter((q) => q.kind === "sleeve").map(capEyelets));
   // zigzag through the eyelets of the longer side at the widest gap, and enough to tie (the drafter's own rule, rounded up to 10 cm)
   const laceCm = Math.ceil((2 * most * Math.hypot(a.spacingCm, a.maxGapPerSideCm + 2.4) + 60) / 10) * 10;
   return { sides: sum(edges), perEdge: edges.every((n) => n === most) ? most : null, underarm, spacingCm: a.spacingCm, laces: 2, laceCm };
@@ -386,7 +386,7 @@ export function fasteningsIn(drafts) {
   const headed = drafts.find((q) => q.kind === "sleeve" && headOf(q)) || null;
   for (const d of drafts) {
     if (!(d.pieces || []).length) continue;
-    const s = d.summary || {}, open = openingOf(d), lace = lacingOf(d), band = piece(d, "band");
+    const s = d.summary || {}, open = openingOf(d), lace = lacingOf(d, drafts), band = piece(d, "band");
     const add = (what, at, count, more = {}) => { if (count > 0) out.push({ what, at, count, draft: d, ...more }); };
     if (open) add("zip", "opening", 1, { side: open.at, cm: open.cm });
     for (const j of joinsOf(d)) {

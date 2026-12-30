@@ -78,8 +78,8 @@ test("the tops that were listed with the wrong zip", () => {
   for (const [id, item, at] of [["aisle", "45.4", "back"], ["fold", "45.4", "back"], ["vow", "44.4", "back"], ["locket", "17.7", "front"]]) assert.deepEqual(line(wear([id]), new RegExp(`centre ${at} opening`)), [`reversible separating zip, ${item} cm`], id);
 });
 
-test("a top with sleeves: one zip at each armhole, and no zip or eyelets on the sleeves, which have their own heads", () => {
-  for (const ids of [["vow", "vesper"], ["noir", "rose"], ["quill", "halo"]]) { const page = wear(ids); agree(page, ids.join(" + ")); assert.match(line(page, /armhole/)[0], /^2 × reversible separating zip, [\d.]+ cm, custom cut$/); assert.equal(line(page, /joins its head/).length, 0); assert.equal(line(page, /armhole/).length, 1); assert.match(line(page, /eyelets/)[0], /^(36|40) eyelets and 2 laces/); }
+test("a top with sleeves: one zip at each armhole, no second zip on the sleeves, and the eyelets under the arms", () => {
+  for (const ids of [["vow", "vesper"], ["noir", "rose"], ["quill", "halo"]]) { const page = wear(ids); agree(page, ids.join(" + ")); assert.match(line(page, /armhole/)[0], /^2 × reversible separating zip, [\d.]+ cm, custom cut$/); assert.equal(line(page, /joins its head/).length, 0); assert.equal(line(page, /armhole/).length, 1); assert.match(line(page, /eyelets/)[0], /^(44|48) eyelets and 2 laces/); }
   assert.deepEqual(line(wear(["vow", "vesper"]), /armhole/), ["2 × reversible separating zip, 41.5 cm, custom cut"]);
 });
 

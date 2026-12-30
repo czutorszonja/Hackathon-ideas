@@ -26,7 +26,7 @@ import {
   FABRIC_WIDTHS, MOTIONS, BODY_CHANGE_CM,
 } from "./config.js";
 import {
-  validateDesign, validatePreset, vocabText, validateCut, deriveOptions, cutFromOptions, describeCut, signature as lookSignature, cutLevel,
+  bareShoulders, readyForSleeves, validateDesign, validatePreset, vocabText, validateCut, deriveOptions, cutFromOptions, describeCut, signature as lookSignature, cutLevel,
   NEUTRAL_FACES, VOCAB_TEXT, JOIN_RULES_TEXT, DRAPES,
 } from "./design-spec.js";
 import { loadTopics, methodFor, pickTopics } from "./design-notes.js";
@@ -830,6 +830,18 @@ function named(look, modules) {
 function plainModules(look, baseFaces) {
   const cloth = Array.isArray(look.cloth) && look.cloth.length === look.pieces.length ? look.cloth : [];
   return look.pieces.map((p, i) => moduleFromPiece(p, i, look.id, baseFaces, cloth[i] || null));
+}
+
+/** The visitor's own sleeveless top, cut again so sleeves zip on: {module, armlets}; null for anyone else's piece. */
+function recutForSleeves(m) {
+  if (!m || m.kind !== "bodice" || !/^pc-/.test(m.uid || "") || !m.cut || !bareShoulders(m.cut)) return null;
+  const { cut, armlets } = readyForSleeves(m.cut);
+  return { module: { ...m, cut, options: { ...MODULES.bodice.defaults, ...deriveOptions("bodice", cut) } }, armlets };
+}
+/** The index of a top that has sleeves over it and nothing for them to zip to, or -1. */
+function bareUnderSleeves(modules, derived) {
+  if (!modules.some((m) => m.kind === "sleeve")) return -1;
+  return modules.findIndex((m, i) => { const d = m.kind === "bodice" ? derived.drafts[i] : null; return !!d && !(d.joins || []).some((j) => j.side === "provides" && j.join === "sleeve" && joinCount(d, j) > 0); });
 }
 
 /** A legacy module (Standard options only). */
@@ -2621,7 +2633,16 @@ export class StudioPage {
       const c = own ? checkFaceChoice(own, m.faces || this.faces, { design: true }) : null;
       return c && c.ok ? { ...m, faces: c.faces } : m;
     });
-    const r = this.compute({ modules });
+    let r = this.compute({ modules });
+    // sleeves on a top with nothing to zip them to (a kept one, most often): the visitor's own top gets a shoulder, another designer's stays as it is
+    const bare = r.ok ? bareUnderSleeves(modules, r.derived) : -1;
+    if (bare >= 0) {
+      const ready = recutForSleeves(modules[bare]);
+      if (!ready) return refuse(v.mode === "create" ? "design.keep" : "design.pieces", this.noZipReason(modules[bare]));
+      modules = modules.map((m, i) => (i === bare ? ready.module : m));
+      clamps.push(C.PAGE.topReady(bare, ready.armlets));
+      r = this.compute({ modules });
+    }
     if (!r.ok) return refuse(r.field && r.field !== "modules" ? r.field : "design", r.reason);
     // the history keeps the look's fabrics beside its palette faces, so it comes back in them (selectLook)
     const cloth = lookClothOf(modules.filter((m) => m.look === look.id), this.faces);
@@ -2815,22 +2836,32 @@ export class StudioPage {
       if (d && Array.isArray(d.joins)) {
         const id = joinOf(q.kind);
         const has = d.joins.some((j) => j.side === "provides" && j.join === id && joinCount(d, j) > 0);
-        if (!has) return { ok: false, code: "missing-join", reason: (base.pieceId || base.uid) === "n-waistcoat" ? C.REFUSE["missing-join"] : C.REFUSE.noSleeveZip(this.nameOf(base)) };
+        if (!has && !(id === "sleeve" && recutForSleeves(base))) return { ok: false, code: "missing-join", reason: this.noZipReason(base) };
       }
     }
     return canAttach(q, this.modules, { ...ctx, bandOf: (x) => this.bandOfModule(x), nameOf: (x) => this.nameOf(x) });
   }
 
+  noZipReason(m) {
+    return (m.pieceId || m.uid) === "n-waistcoat" ? C.REFUSE["missing-join"] : C.REFUSE.noSleeveZip(this.nameOf(m));
+  }
+
   /** Commit an assembly change: {modules, available} plus the undo entry; nothing else moves. */
   commitAssembly(op, next, { uid = null } = {}) {
     if (next.modules.length > MAX_MODULES) return { ok: false, reason: C.ASSEMBLE_INPUT.tooMany(MAX_MODULES), field: "piece", changed: [], kind: "styling" };
-    const r = this.compute({ modules: next.modules });
+    let r = this.compute({ modules: next.modules });
+    // sleeves going onto a sleeveless top of the visitor's own: the top is cut again with a shoulder (canAttachHere let them)
+    const bare = r.ok ? bareUnderSleeves(next.modules, r.derived) : -1, ready = bare >= 0 ? recutForSleeves(next.modules[bare]) : null;
+    if (ready) {
+      next = { ...next, modules: next.modules.map((m, i) => (i === bare ? ready.module : m)) };
+      r = this.compute({ modules: next.modules });
+    }
     if (!r.ok) return { ok: false, reason: r.reason, field: "piece", changed: [], kind: "styling" };
     const change = { modules: next.modules, available: next.available, ...(next.makes ? { makes: next.makes } : {}), ...("lookId" in next ? { lookId: next.lookId } : {}) };
     change.assemblyUndo = this.undoWith(op, this.moment(), uid);
     this.slide(op, next.modules);
     this.commit(change, r.derived);
-    return { ok: true };
+    return { ok: true, ...(ready ? { said: C.ASSEMBLY.topReady(ready.armlets) } : {}) };
   }
 
   /** What slides on and off with the next commit, for the stage (K8: attach / remove / swap pass animate to setOutfit). */
@@ -2880,7 +2911,7 @@ export class StudioPage {
     const newShape = !!(gone && baseOf(p.kind) && gone.kind === p.kind && gone.uid !== p.uid && base && last.before.modules.some((m) => m.uid === base.uid));
     const r = this.commitAssembly("attach", { modules: [...this.modules, joined], available: this.available.filter((x) => x.uid !== p.uid) }, { uid: p.uid });
     if (!r.ok) return r;
-    const message = newShape ? C.ASSEMBLY.attachNew(this.nameOf(p), p.kind) : C.ASSEMBLY.attach(this.nameOf(p), { kind: p.kind });
+    const message = (newShape ? C.ASSEMBLY.attachNew(this.nameOf(p), p.kind) : C.ASSEMBLY.attach(this.nameOf(p), { kind: p.kind })) + (r.said ? ` ${r.said}` : "");
     return { ok: true, changed: [p.uid], message, kind: "styling" };
   }
 

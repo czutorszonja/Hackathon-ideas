@@ -1168,7 +1168,8 @@ function draftDesignedBodice(input) {
       return { upper, lowerBlock, lowerCut, notch: N0, blockLen: total, upperLen: polyLen(upper), lowerLen: polyLen(lowerBlock), lowerCutLen: polyLen(lowerCut) };
     };
     // both armholes with the underarm at y; `wide` cuts the back and the chest that much wider above it (a looser top)
-    const armholesAt = (y, wide, g = { bBust, fBust, si }) => {
+    const armholesAt = (y, wide, g = { bBust, fBust, si, SWb, SWf }) => {
+      const { SWb, SWf } = g; // (the side's waist points, which the laced edge runs to)
       const sideX = (base, at) => base - g.si * (at - yB) / (yW - yB);
       const UBblock = [sideX(g.bBust, y), y], UB = [UBblock[0] - cutBack, y];
       const Wb = [Math.min(bwLine + wide, SPb[0] - C.widthPointInsetCm.back), SPb[1] + C.widthLineLevel * (y - SPb[1])];
@@ -1186,7 +1187,9 @@ function draftDesignedBodice(input) {
     if (standardArmhole) {
       // the fitted block for the same measurements: its armhole, to the half centimetre above
       const E = X.fit[ARMHOLE.fit], bust = dg.bust + E.bustCm, waist = dg.waist + E.waistCm, share = (bust / 2 - bwLine - chestLineO) / 2, take = (bust - waist) / 4;
-      const block = armholesAt(yChest, 0, { bBust: bwLine + share, fBust: chestLineO + share, si: take > 0 ? C.sideShapingShare * take : take });
+      const b = { bBust: bwLine + share, fBust: chestLineO + share, si: take > 0 ? C.sideShapingShare * take : take }, atWaist = (base) => [base - b.si - cutBack, yW];
+      // (its own side line too, not this top's: the number is the wearer's, whatever the cut asking for it)
+      const block = armholesAt(yChest, 0, { ...b, SWb: atWaist(b.bBust), SWf: rot(atWaist(b.fBust)) });
       const A = Math.ceil(block.sewnCm / ARMHOLE.stepCm - 0.01) * ARMHOLE.stepCm; armholeStandardCm = A;
       const len = (y, w) => armholesAt(y, w).sewnCm;
       const solve = (f, lo, hi) => { for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (f(m)) hi = m; else lo = m; } return (lo + hi) / 2; };
@@ -1612,7 +1615,8 @@ function draftDesignedBodice(input) {
     let capInfo = null;
     if (capSides.length) {
       // the sleeve of such a top has a full head of its own, set in all round, whatever line its shoulder draws
-      const mode = standardArmhole ? 'set' : shoulderStyle;
+      // (an oversized flat shoulder too: its own bigger armhole, but closed all round like the rest)
+      const mode = inp.detachable === true && shoulderStyle === 'flat' ? 'set' : shoulderStyle;
       const single = capSides.length === 1;
       const lowerB = mode === 'set' ? armB.lowerCutLen : armB.lowerLen, lowerF = mode === 'set' ? armF.lowerCutLen : armF.lowerLen;
       const cap = draftCap({ J, jl, backLower: lowerB, backUpper: armB.upperLen, frontUpper: armF.upperLen, frontLower: lowerF, C, SA, r, mode, ease: X.set.crownEaseCm, cutSingle: single, sideWord: single ? capSides[0] : '' });

@@ -1,4 +1,5 @@
 import { CAPSULE_PIECES } from "./capsule.js";
+import { DEFAULT_SHOULDER } from "./design-spec.js";
 
 // A top whose sleeves come off at the armhole: the fitted sample, the marketplace's tops and the visitor's own designs
 // (30 Dec 2026: every sleeve is a real one, cut in one piece with its head). The photographed capsule stays as it was.
@@ -8,8 +9,9 @@ export const miniSleeves = {
   cut:{sleeve:{length:"mini",profile:"straight"}}
 };
 export const isMini = m=>m?.kind==="sleeve" && m.cut?.sleeve?.length==="mini";
-export const isFittingTop = m=>m?.kind==="bodice" && ["set","flat"].includes(m.cut?.shoulder?.style) &&
-  !m.cut.shoulder.armlets && !["halter","strapless"].includes(m.cut.neck?.style) &&
+// (a design that leaves its shoulder out has the usual one, as the drafter reads it)
+export const isFittingTop = m=>m?.kind==="bodice" && !!m.cut && ["set","flat"].includes(m.cut.shoulder?.style ?? DEFAULT_SHOULDER) &&
+  !m.cut.shoulder?.armlets && !["halter","strapless"].includes(m.cut.neck?.style) &&
   (m.uid==="n-tee" || /^(mk|pc)-/.test(m.uid || ""));
 
 // The first three palettes, kept here for the fitting's older callers; the stylist (js/stylist.js

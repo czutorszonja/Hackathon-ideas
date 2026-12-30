@@ -115,7 +115,7 @@ test("the zips: the opening is as long as its edge, and each join has one zip of
   const join = list.filter((f) => /skirt join/.test(f.where)); assert.equal(join.length, 1); assert.equal(join[0].size, "104 cm"); assert.equal(join[0].count, "1");
   // a leg each and an arm each take one; a single sleeve takes one
   assert.equal(fasteningsOf(partsList(wear("halo"))).find((f) => /leg join/.test(f.where)).count, "2");
-  assert.equal(fasteningsOf(partsList(oneSleeve())).find((f) => /sleeve join/.test(f.where)).count, "1");
+  assert.equal(fasteningsOf(partsList(oneSleeve())).find((f) => /armhole/.test(f.where)).count, "1");
 });
 
 test("the eyelets are the ones marked on the pattern, and each laced edge gets its strip", () => {

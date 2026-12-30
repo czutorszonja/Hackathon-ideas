@@ -405,8 +405,8 @@ test("a one-sided sleeve counts 1 zip in the kit; a pair counts 2", () => {
   page.usePreset("half-moon");
   assert.ok(page.modules.some((m) => m.kind === "sleeve" && m.cut.sleeve.sides === "left"));
   const zips = (kit, re) => kit.filter((k) => /zip/.test(k.item) && re.test(k.why));
-  // the one-shoulder bodice carries one sleeve join, on the covered side
-  const bodice = zips(page.getState().diyKit, /bodice.*sleeve join/i);
+  // the one-shoulder bodice has one armhole zip, on the covered side (its shoulder is the usual set-in one)
+  const bodice = zips(page.getState().diyKit, /bodice.*armhole/i);
   assert.equal(bodice.length, 1, JSON.stringify(page.getState().diyKit));
   assert.doesNotMatch(bodice[0].item, /^2 ×/);
   // the one sleeve alone, to zip onto a bodice from elsewhere: one zip, not a pair

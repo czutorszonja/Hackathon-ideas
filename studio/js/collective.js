@@ -71,7 +71,8 @@ export function choices(item) {
  * What the pattern earns about a listing's join, for the wearer's fit (js/join-facts.js): "pattern
  * measured · zips onto a band-B trouser leg join, 75 cm". The zip-on part of a set; the sleeve joins of a
  * top; "" for a piece with no join (a sleeveless top). Drafted at the band of the base worn, else the
- * wearer's fit; a draft the drafter refuses earns nothing.
+ * wearer's fit, and a sleeve with the top worn: that top's shoulder decides whether it zips in at the armhole or
+ * round the arm, and how long the zip is. A draft the drafter refuses earns nothing.
  */
 export function constructionOf(item, page) {
   const parts = (item.set || item).parts.filter(p => p.cut);
@@ -80,14 +81,14 @@ export function constructionOf(item, page) {
   const fit = page.fit || {mode:"band", band:"B"};
   const bi = Array.isArray(page.modules) ? page.modules.findIndex(m => m.kind===baseOf(part.kind)) : -1;
   const baseDraft = bi>=0 && page.derived?.drafts ? page.derived.drafts[bi] : null;
-  const band = baseDraft?.band || fit.band || "B";
+  const band = baseDraft?.band || fit.band || "B", top = part.kind==="sleeve" && baseDraft?.joins.some(j => j.join==="sleeve") ? page.modules[bi] : null;
   try {
-    const spec = {cut:part.cut, drape:(item.set || item).drape, fit: fit.mode==="measure" && !baseDraft ? {mode:"measure"} : {mode:"band", band}};
+    const spec = {cut:part.cut, drape:(item.set || item).drape, fit: (baseDraft ? baseDraft.fitMode : fit.mode)==="measure" ? {mode:"measure"} : {mode:"band", band}};
     // a sleeve has its own head, and a top gives it the armhole: both are drafted as they are worn
     const whole = part.kind==="sleeve" || isFittingTop({...part, uid:`mk-${item.id}`});
-    const r = whole ? draftOutfit([{kind:part.kind, detachable:true, ...spec}], {measurements:page.measurements, fabric:false})
+    const r = whole ? draftOutfit([...(top ? [{kind:"bodice", options:top.options, detachable:isFittingTop(top), fit:spec.fit, ...(top.cut ? {cut:top.cut, drape:top.drape} : {})}] : []), {kind:part.kind, detachable:true, ...spec}], {measurements:page.measurements, fabric:false})
       : draftModule(part.kind, {...spec, measurements:page.measurements});
-    const d = r.ok && (whole ? r.drafts[0] : r.draft), j = d && d.joins[0];
+    const d = r.ok && (whole ? r.drafts.at(-1) : r.draft), j = d && d.joins[0];
     return j ? claimLine(joinSideFacts(d, j.join)) : "";
   } catch { return ""; }
 }
@@ -494,6 +495,6 @@ export function tryPiece(page,ref,key) {
     base && kind!=="sleeve" ? " I kept your "+baseName(page,base)+" in place." : "";
   // the reason, when the stylist or the brief chose the cloth (not the maker's own, not a cloth the visitor named)
   const styled = pick.why && pick.by!=="maker" && pick.key!==item.fabric ? ", "+pick.why : "";
-  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name+styled:"")+"."+keptBase,
+  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name+styled:"")+"."+keptBase+(result.said ? " "+result.said : ""),
     changed:next.map(m=>m.uid), kind:"styling", by:pick.by, why:pick.why || undefined};
 }

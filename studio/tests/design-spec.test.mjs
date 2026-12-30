@@ -180,10 +180,13 @@ test('borrowed entries naming a photo that was not added are dropped with a warn
 // Cross-field rules 1-11: one passing and one failing (clamped or refused) case each
 // ---------------------------------------------------------------------------
 
-test('rule 1: bare shoulders plus sleeves get armlets', () => {
+test('rule 1: a sleeveless top with sleeves gets a shoulder they zip in to; bare shoulders get armlets', () => {
   const pass = look([{ kind: 'bodice', cut: { shoulder: { style: 'none', armlets: true } } }, { kind: 'sleeve' }]);
   assert.ok(!pass.clamps.some((c) => /armlets/.test(c)));
-  for (const cut of [{ shoulder: { style: 'none' } }, { neck: { style: 'halter' } }, { neck: { style: 'strapless' } }]) {
+  const gown = look([{ kind: 'bodice', cut: { neck: { style: 'v' }, shoulder: { style: 'none' } } }, { kind: 'sleeve' }]);
+  assert.equal(gown.pieces[0].cut.shoulder.style, 'set');
+  assert.ok(!gown.pieces[0].cut.shoulder.armlets && gown.clamps.some((c) => /shoulder\.style set to set/.test(c)), gown.clamps.join(' | '));
+  for (const cut of [{ neck: { style: 'halter' } }, { neck: { style: 'strapless' } }]) {
     const fail = look([{ kind: 'bodice', cut }, { kind: 'sleeve' }]);
     assert.equal(fail.pieces[0].cut.shoulder.armlets, true, JSON.stringify(cut));
     assert.ok(fail.clamps.some((c) => /armlets set to true/.test(c)));
