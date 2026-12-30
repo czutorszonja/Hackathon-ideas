@@ -81,22 +81,22 @@ The Remnant Room. Helper agents built the parts in parallel.
 | 19:13 | `84fa881` | Studio assistant linked to The Remnant Room; project README. |
 | 20:13 | – | All six commits pushed to the (empty) GitHub repository, after GitHub access was sorted out. |
 
-![The Remnant Room fabric shop, first version](timeline/2026-11-28_1835_remnant-room-shop.png)
+![The Remnant Room fabric shop, first version](build-log/2026-11-28_1835_remnant-room-shop.png)
 *28 November 2026, 18:35 UTC. The first version of The Remnant Room, the made-up partner fabric shop.*
 
-![Scan measuring check](timeline/2026-11-28_1842_scan-measuring-check.png)
+![Scan measuring check](build-log/2026-11-28_1842_scan-measuring-check.png)
 *28 November 2026, 18:42 UTC. Checking the scan measuring: the sample body sliced at bust, waist and hip.*
 
-![Skirt block, A-line](timeline/2026-11-28_1851_skirt-block-a-line.png)
+![Skirt block, A-line](build-log/2026-11-28_1851_skirt-block-a-line.png)
 *28 November 2026, 18:51 UTC. An A-line skirt block drafted by the new engine: front, back and waistband.*
 
-![Shop basket window opened by the studio](timeline/2026-11-28_1851_shop-basket-window.png)
+![Shop basket window opened by the studio](build-log/2026-11-28_1851_shop-basket-window.png)
 *28 November 2026, 18:51 UTC. The shop's own window, where the visitor confirms a cut that the studio's agent asked to add.*
 
-![3D skirt previews](timeline/2026-11-28_1911_3d-skirt-previews.png)
+![3D skirt previews](build-log/2026-11-28_1911_3d-skirt-previews.png)
 *28 November 2026, 19:11 UTC. 3D previews of the drafted skirts in different cloths, the last one on the sample scan.*
 
-![Bias & Block studio page](timeline/2026-11-28_1913_bias-and-block-studio.png)
+![Bias & Block studio page](build-log/2026-11-28_1913_bias-and-block-studio.png)
 *28 November 2026, 19:13 UTC. The Bias & Block studio page at the end of the first day.*
 
 ## 3. Pivot to SZUGAR (29 November 2026, 16:36–17:32)
@@ -110,10 +110,10 @@ The Remnant Room. Helper agents built the parts in parallel.
 | 17:20–17:25 | – | Four questions to the founder. Answers: draft all garment families, bodice and sleeves included; use the adjustable features that "genuinely work and look well"; two designer sites; free look-alike fonts instead of the licensed display font. |
 | 17:28 | `ef0ebbb` | SZUGAR Fit Standard v0.1 (bands A–F, adjusters, fixed joins) and the project plan. |
 
-![SZUGAR wordmark, web version](timeline/2026-11-29_1717_szugar-wordmark-web.png)
+![SZUGAR wordmark, web version](build-log/2026-11-29_1717_szugar-wordmark-web.png)
 *29 November 2026, 17:17 UTC. The founder's SZUGAR wordmark, exported for the web from the supplied logo file.*
 
-![SZUGAR monograms](timeline/2026-11-29_1718_szugar-monograms.png)
+![SZUGAR monograms](build-log/2026-11-29_1718_szugar-monograms.png)
 *29 November 2026, 17:18 UTC. The two monograms cut out of the founder's logo file: black and gold, and printed.*
 
 ## 4. Build: modules, 3D outfits, brand, designer sites and supplier (29 November 2026, 17:32–21:38)
@@ -136,51 +136,51 @@ paused. It resumed at 21:37.
 
 **Patterns and scan**
 
-![Skirt base in bands A, C and F](timeline/2026-11-29_1755_skirt-base-bands-a-c-f.png)
+![Skirt base in bands A, C and F](build-log/2026-11-29_1755_skirt-base-bands-a-c-f.png)
 *29 November 2026, 17:55 UTC. The new skirt base drafted in fit bands A, C and F.*
 
-![Scan measuring of arm and thigh](timeline/2026-11-29_1811_scan-limb-measuring.png)
+![Scan measuring of arm and thigh](build-log/2026-11-29_1811_scan-limb-measuring.png)
 *29 November 2026, 18:11 UTC. Scan measuring extended to the upper arm and thigh, shown as slices through the sample scan.*
 
 **Brand identity**
 
-![Type specimen](timeline/2026-11-29_1813_brand-type-specimen.png)
+![Type specimen](build-log/2026-11-29_1813_brand-type-specimen.png)
 *29 November 2026, 18:13 UTC. Font specimen used to pick free look-alike fonts for the SZUGAR look.*
 
-![Studio hero, desktop](timeline/2026-11-29_1822_studio-hero-desktop.png)
+![Studio hero, desktop](build-log/2026-11-29_1822_studio-hero-desktop.png)
 *29 November 2026, 18:22 UTC. The first SZUGAR Studio page: "Clothes that grow with you, piece by piece."*
 
-![Studio hero, phone](timeline/2026-11-29_1822_studio-hero-phone.png)
+![Studio hero, phone](build-log/2026-11-29_1822_studio-hero-phone.png)
 *29 November 2026, 18:22 UTC. The same page at phone width (390 px).*
 
 **3D outfits**
 
-![3D outfit with fit notes](timeline/2026-11-29_1827_3d-outfit-gingham-fit-notes.png)
+![3D outfit with fit notes](build-log/2026-11-29_1827_3d-outfit-gingham-fit-notes.png)
 *29 November 2026, 18:27 UTC. A first full 3D outfit (V-neck bodice, bell sleeves, flared maxi skirt), with the fit notes for each piece.*
 
-![Mixed 3D outfit](timeline/2026-11-29_1833_3d-mixed-outfit.png)
+![Mixed 3D outfit](build-log/2026-11-29_1833_3d-mixed-outfit.png)
 *29 November 2026, 18:33 UTC. Pieces in different prints combined into one outfit.*
 
 **Designer sites**
 
-![Designer monograms](timeline/2026-11-29_1836_designer-monograms.png)
+![Designer monograms](build-log/2026-11-29_1836_designer-monograms.png)
 *29 November 2026, 18:36 UTC. Each designer gets its own version of the SZUGAR monogram: Pipacs (left) and Kavics (right).*
 
-![Pipacs bag window](timeline/2026-11-29_1845_pipacs-bag-window.png)
+![Pipacs bag window](build-log/2026-11-29_1845_pipacs-bag-window.png)
 *29 November 2026, 18:45 UTC. Pipacs' own bag window, where the visitor confirms a piece the studio's agent asked to add.*
 
-![Pipacs home page](timeline/2026-11-29_1847_pipacs-home.png)
+![Pipacs home page](build-log/2026-11-29_1847_pipacs-home.png)
 *29 November 2026, 18:47 UTC. SZUGAR × Pipacs, a fictional designer with 70s folk prints.*
 
-![Kavics home page](timeline/2026-11-29_1848_kavics-home.png)
+![Kavics home page](build-log/2026-11-29_1848_kavics-home.png)
 *29 November 2026, 18:48 UTC. SZUGAR × Kavics, a fictional designer working in linen, hemp and indigo.*
 
 **Deadstock supplier**
 
-![Deadstock supplier, desktop](timeline/2026-11-29_1838_deadstock-supplier-desktop.png)
+![Deadstock supplier, desktop](build-log/2026-11-29_1838_deadstock-supplier-desktop.png)
 *29 November 2026, 18:38 UTC. The Remnant Room rebranded as the deadstock fabric supplier to the SZUGAR collective.*
 
-![Reversible pair on a phone](timeline/2026-11-29_1838_deadstock-reversible-pair-phone.png)
+![Reversible pair on a phone](build-log/2026-11-29_1838_deadstock-reversible-pair-phone.png)
 *29 November 2026, 18:38 UTC. A fabric card on a phone, with its deadstock origin and suggested reversible pairs.*
 
 ## 5. Reviews and fixes (29 November 2026, 18:42 – 30 November 2026, 01:07)
@@ -196,19 +196,19 @@ and reviewers checked again. The supplier finished its review before the pause; 
 | 22:02 | `87c7159` | Mid-way snapshot of fixes (bodice, sleeves, scan). |
 | 01:07 | `13befb8` | Checkpoint: modules, 3D outfits, brand identity and designer collective sites. |
 
-![3D review of print outfits](timeline/2026-11-29_1908_3d-review-print-outfits.png)
+![3D review of print outfits](build-log/2026-11-29_1908_3d-review-print-outfits.png)
 *29 November 2026, 19:08 UTC. A 3D reviewer's check of several outfits in different cloths.*
 
-![Sleeve seam check](timeline/2026-11-29_2205_sleeve-seam-check.png)
+![Sleeve seam check](build-log/2026-11-29_2205_sleeve-seam-check.png)
 *29 November 2026, 22:05 UTC. A fixer's check of a puff sleeve pattern, with each edge drawn in its own colour so the seams can be compared.*
 
-![Studio hero with traced wordmark](timeline/2026-11-29_2337_studio-hero-traced-wordmark.png)
+![Studio hero with traced wordmark](build-log/2026-11-29_2337_studio-hero-traced-wordmark.png)
 *29 November 2026, 23:37 UTC. The studio after the brand review, with the wordmark traced as a sharp vector.*
 
-![3D review sheet](timeline/2026-11-30_0036_3d-review-sheet.png)
+![3D review sheet](build-log/2026-11-30_0036_3d-review-sheet.png)
 *30 November 2026, 00:36 UTC. A 3D reviewer's contact sheet of outfits in stripes and prints.*
 
-![Side lacing and waist tabs in 3D](timeline/2026-11-30_0102_3d-lacing-and-tabs.png)
+![Side lacing and waist tabs in 3D](build-log/2026-11-30_0102_3d-lacing-and-tabs.png)
 *30 November 2026, 01:02 UTC. Close-up of the bodice side lacing over its underlay, and the waist join, at a larger body setting.*
 
 ## 6. Integration (30 November 2026, 01:07–01:43)
@@ -216,16 +216,16 @@ and reviewers checked again. The supplier finished its review before the pause; 
 The studio gained the outfit builder, the "see it on you" 3D view and an agent network linked to both
 designers and the supplier.
 
-![Outfit builder and 3D view](timeline/2026-11-30_0124_outfit-builder-and-3d.png)
+![Outfit builder and 3D view](build-log/2026-11-30_0124_outfit-builder-and-3d.png)
 *30 November 2026, 01:24 UTC. The studio's outfit builder, with pieces from the collective, above the 3D view and its "your body changes" slider.*
 
-![Measure and fit band](timeline/2026-11-30_0135_measure-and-fit-band.png)
+![Measure and fit band](build-log/2026-11-30_0135_measure-and-fit-band.png)
 *30 November 2026, 01:35 UTC. Measuring with a tape, and the fit band card (A–F) with how much room each piece has.*
 
-![Waist adjusters in 3D](timeline/2026-11-30_0135_3d-waist-adjusters.png)
+![Waist adjusters in 3D](build-log/2026-11-30_0135_3d-waist-adjusters.png)
 *30 November 2026, 01:35 UTC. The button-tab waist adjusters shown on the 3D skirt.*
 
-![Consent cards](timeline/2026-11-30_0142_consent-cards.png)
+![Consent cards](build-log/2026-11-30_0142_consent-cards.png)
 *30 November 2026, 01:42 UTC. Consent cards before the studio contacts Pipacs, Kavics or The Remnant Room. A test script raised the cards directly to check them; no AI model was involved.*
 
 ## 7. Verification (30 November 2026, 01:40–05:06)
@@ -238,19 +238,19 @@ fixes in between. The integrated build was then committed.
 | 01:40–05:04 | – | Three end-to-end rounds and three accessibility rounds, with fixes. |
 | 05:06 | `39aeed6` | SZUGAR studio integrated with the designer collective and deadstock supplier. 486 tests passing at this point. |
 
-![Kavics bag window for a made-to-measure piece](timeline/2026-11-30_0203_kavics-made-to-measure-bag.png)
+![Kavics bag window for a made-to-measure piece](build-log/2026-11-30_0203_kavics-made-to-measure-bag.png)
 *30 November 2026, 02:03 UTC. End-to-end test: Kavics' bag window for a made-to-measure bodice, with the join rule it keeps.*
 
-![3D on a phone with body-change slider](timeline/2026-11-30_0242_3d-phone-body-changes.png)
+![3D on a phone with body-change slider](build-log/2026-11-30_0242_3d-phone-body-changes.png)
 *30 November 2026, 02:42 UTC. The 3D view on a phone: which side faces out, and the "your body changes" slider.*
 
-![Designer offline message](timeline/2026-11-30_0311_designer-offline-message.png)
+![Designer offline message](build-log/2026-11-30_0311_designer-offline-message.png)
 *30 November 2026, 03:11 UTC. Robustness test: one designer site is offline, and the studio says so and offers to try again.*
 
-![Focus states check](timeline/2026-11-30_0317_focus-states-check.png)
+![Focus states check](build-log/2026-11-30_0317_focus-states-check.png)
 *30 November 2026, 03:17 UTC. Accessibility check: visible keyboard focus on buttons and controls.*
 
-![3D folk dress](timeline/2026-11-30_0417_3d-folk-dress.png)
+![3D folk dress](build-log/2026-11-30_0417_3d-folk-dress.png)
 *30 November 2026, 04:17 UTC. A full outfit in the 3D view during the third end-to-end round.*
 
 ## 8. Fix round (30 November 2026, 05:08–09:18)
@@ -266,30 +266,30 @@ refute each fix, and a final whole-site check ran before the commit.
 | 08:51–09:16 | – | Final whole-site end-to-end and pattern check. |
 | 09:18 | `39b273b` | Fix round: trouser legs, sleeve joins, layouts, scan checks, accessibility and site fixes. 587 tests passing. Some issues stay open; they are listed under "Known issues" in `PLAN.md`. |
 
-![Trouser legs before and after](timeline/2026-11-30_0511-0540_trouser-legs-before-after.png)
+![Trouser legs before and after](build-log/2026-11-30_0511-0540_trouser-legs-before-after.png)
 *30 November 2026, 05:11 and 05:40 UTC (two images side by side). Trouser legs before the fix (left), bulging into a vase shape, and after (right), running more smoothly from the zip join to the hem. The hems were not yet squared at this point; that was done in the next round (stage 9).*
 
-![Sleeve join before and after](timeline/2026-11-30_0515-0523_sleeve-join-before-after.png)
+![Sleeve join before and after](build-log/2026-11-30_0515-0523_sleeve-join-before-after.png)
 *30 November 2026, 05:15 and 05:23 UTC (two images, one above the other). A band-C bell sleeve before (top) and after (bottom): the underarm seams now meet the zip edge square, so the join does not kink.*
 
-![Scan check notes](timeline/2026-11-30_0600_scan-check-notes.png)
+![Scan check notes](build-log/2026-11-30_0600_scan-check-notes.png)
 *30 November 2026, 06:00 UTC. The scan result now flags figures that may be off (for example, arms touching the body) instead of calling them good.*
 
-![Side lacing on a larger body](timeline/2026-11-30_0728_3d-side-lacing-large-body.png)
+![Side lacing on a larger body](build-log/2026-11-30_0728_3d-side-lacing-large-body.png)
 *30 November 2026, 07:28 UTC. The bodice side lacing in 3D on a larger body setting, after the 3D fixes.*
 
-![Supplier on a phone after the nav fix](timeline/2026-11-30_0736_supplier-phone-nav-fixed.png)
+![Supplier on a phone after the nav fix](build-log/2026-11-30_0736_supplier-phone-nav-fixed.png)
 *30 November 2026, 07:36 UTC. The Remnant Room at phone width after the navigation fix, with its assistant section.*
 
 **Final check before the commit**
 
-![3D adjusters view](timeline/2026-11-30_0856_3d-adjusters-view.png)
+![3D adjusters view](build-log/2026-11-30_0856_3d-adjusters-view.png)
 *30 November 2026, 08:56 UTC. The 3D "adjusters" view: lacing and waist tabs shown on the outfit.*
 
-![Cutting layout for a dress outfit](timeline/2026-11-30_0857_cutting-layout-dress.png)
+![Cutting layout for a dress outfit](build-log/2026-11-30_0857_cutting-layout-dress.png)
 *30 November 2026, 08:57 UTC. Pattern check: a cutting layout for a dress outfit on 140 cm cloth (bodice, cap and full sleeves, cuffs, skirt base and length, waistbands, adjuster tabs and lacing underlay). It says to buy 2 m.*
 
-![Studio assistant after consent](timeline/2026-11-30_0906_studio-assistant-after-consent.png)
+![Studio assistant after consent](build-log/2026-11-30_0906_studio-assistant-after-consent.png)
 *30 November 2026, 09:06 UTC. The studio assistant in an automated test: it updates the measurements, asks to contact Pipacs, and the card shows "Allowed". The test replaced the AI provider's replies with scripted ones, so this is not a live model run.*
 
 ## 9. Fix round: patterns trued, hosting prepared (30 November 2026, 16:45–18:42)
@@ -347,66 +347,66 @@ that finished at 18:44 UTC.
 
 **The studio, whole page**
 
-![Studio full page, desktop](timeline/2026-11-30_1839_current-studio-full-page-desktop.jpg)
+![Studio full page, desktop](build-log/2026-11-30_1839_current-studio-full-page-desktop.jpg)
 *30 November 2026, 18:39 UTC. The whole studio page at 1280 px wide, cut into three columns to fit:
 measure, fit band, outfit, 3D, patterns, fabric, assistant.*
 
-![Studio full page, phone](timeline/2026-11-30_1839_current-studio-full-page-phone.jpg)
+![Studio full page, phone](build-log/2026-11-30_1839_current-studio-full-page-phone.jpg)
 *30 November 2026, 18:39 UTC. The same page at phone width (390 px), cut into five columns.*
 
 **Outfit and 3D**
 
-![Outfit builder](timeline/2026-11-30_1840_current-outfit-builder.png)
+![Outfit builder](build-log/2026-11-30_1840_current-outfit-builder.png)
 *30 November 2026, 18:40 UTC. The outfit builder with a full outfit: square-neck bodice, puff sleeves,
 skirt base and midi length, all band B, each with its fit note and how it joins.*
 
-![3D preview, both faces](timeline/2026-11-30_1841_current-3d-both-faces.png)
+![3D preview, both faces](build-log/2026-11-30_1841_current-3d-both-faces.png)
 *30 November 2026, 18:41 UTC (two images side by side). The same outfit in 3D with side 1 (print) out,
 left, and turned inside out to side 2 (plain), right.*
 
-![Pieces from the collective](timeline/2026-11-30_1842_current-collective-pieces.png)
+![Pieces from the collective](build-log/2026-11-30_1842_current-collective-pieces.png)
 *30 November 2026, 18:42 UTC. Pieces in the visitor's band, read by the studio from the Pipacs and
 Kavics sites' public catalogues.*
 
 **Patterns and fabric**
 
-![Trouser leg pattern](timeline/2026-11-30_1841_current-pattern-trouser-leg.png)
+![Trouser leg pattern](build-log/2026-11-30_1841_current-pattern-trouser-leg.png)
 *30 November 2026, 18:41 UTC. Wide ankle trouser legs, front and back, band B.*
 
-![Puff sleeve pattern](timeline/2026-11-30_1841_current-pattern-puff-sleeve.png)
+![Puff sleeve pattern](build-log/2026-11-30_1841_current-pattern-puff-sleeve.png)
 *30 November 2026, 18:41 UTC. The elbow puff sleeve with its hem band and join band, band B.*
 
-![Bodice pattern](timeline/2026-11-30_1841_current-pattern-bodice.png)
+![Bodice pattern](build-log/2026-11-30_1841_current-pattern-bodice.png)
 *30 November 2026, 18:41 UTC. The square-neck bodice: front, back, cap sleeve and lacing underlay, with
 eyelets for the side lacing.*
 
-![Print-at-home tiles](timeline/2026-11-30_1841_current-print-tiles.png)
+![Print-at-home tiles](build-log/2026-11-30_1841_current-print-tiles.png)
 *30 November 2026, 18:41 UTC. The first 8 of 16 A4 pages for the puff sleeve, with the 5 cm test square
 and page labels. Put side by side here by the screenshot script; in the studio they go to the printer.*
 
-![Fabric estimate](timeline/2026-11-30_1841_current-fabric-estimate.png)
+![Fabric estimate](build-log/2026-11-30_1841_current-fabric-estimate.png)
 *30 November 2026, 18:41 UTC. Fabric for the whole outfit: 1.9 m of each cloth at 150 cm wide, the
 cutting layout and the leftovers.*
 
 **Asking other sites**
 
-![Consent card for Pipacs](timeline/2026-11-30_1841_current-consent-card-pipacs.png)
+![Consent card for Pipacs](build-log/2026-11-30_1841_current-consent-card-pipacs.png)
 *30 November 2026, 18:41 UTC. The studio assistant asks before it contacts SZUGAR × Pipacs. The card was
 raised by a test script; no AI model was involved.*
 
-![Pipacs bag window on a phone](timeline/2026-11-30_1842_current-pipacs-bag-window-phone.png)
+![Pipacs bag window on a phone](build-log/2026-11-30_1842_current-pipacs-bag-window-phone.png)
 *30 November 2026, 18:42 UTC. Pipacs' own window on a phone, opened from the studio, where the visitor
 confirms a piece before it goes in the bag. The test then pressed Cancel.*
 
 **The other three sites**
 
-![Pipacs home page](timeline/2026-11-30_1842_current-pipacs-home.png)
+![Pipacs home page](build-log/2026-11-30_1842_current-pipacs-home.png)
 *30 November 2026, 18:42 UTC. SZUGAR × Pipacs.*
 
-![Kavics home page](timeline/2026-11-30_1842_current-kavics-home.png)
+![Kavics home page](build-log/2026-11-30_1842_current-kavics-home.png)
 *30 November 2026, 18:42 UTC. SZUGAR × Kavics.*
 
-![The Remnant Room home page](timeline/2026-11-30_1842_current-remnant-room-home.jpg)
+![The Remnant Room home page](build-log/2026-11-30_1842_current-remnant-room-home.jpg)
 *30 November 2026, 18:42 UTC. The Remnant Room, the deadstock fabric supplier.*
 
 ## 11. Hosting and launch (1 December 2026, 22:45–23:10)
@@ -437,11 +437,11 @@ the four sites online on Cloudflare Pages, one project and one HTTPS origin per 
   two live designer sites across origins: 9 Pipacs pieces and 10 Kavics pieces in band B, each with a link
   into that designer's bag window.
 
-![The live studio at szugar-studio.pages.dev](timeline/2026-12-01_live-studio-pages-dev.jpg)
+![The live studio at szugar-studio.pages.dev](build-log/2026-12-01_live-studio-pages-dev.jpg)
 
-![Collective pieces read live from szugar-pipacs.pages.dev and szugar-kavics.pages.dev](timeline/2026-12-01_live-studio-collective.jpg)
+![Collective pieces read live from szugar-pipacs.pages.dev and szugar-kavics.pages.dev](build-log/2026-12-01_live-studio-collective.jpg)
 
-![SZUGAR × Pipacs live on a phone-sized screen](timeline/2026-12-01_live-pipacs-phone.jpg)
+![SZUGAR × Pipacs live on a phone-sized screen](build-log/2026-12-01_live-pipacs-phone.jpg)
 
 **Still to do:** a live test of the assistants with a real AI key (consent cards and confirm windows
 between the live origins), the Devpost write-up and the demo video, before 11 January 2027. The sites were
@@ -495,13 +495,13 @@ as WebM (VP9) and MP4 (H.264) with a poster image: 950,429 bytes in all with its
 HTML, top left. It has a 44 px pause button, and with reduced motion it shows a still with a "Play the film"
 button and never plays by itself.
 
-![Banner candidates A and B](timeline/2026-12-02_0014_banner-candidates-a-b.jpg)
+![Banner candidates A and B](build-log/2026-12-02_0014_banner-candidates-a-b.jpg)
 *1–2 December 2026, frames from both candidates at the same steps (A drawn 23:49 UTC, B encoded 00:14
 UTC): five pieces, unzip a sleeve, zip on another, change the length, turn it inside out. Top: A, the
 technical flat. Bottom: B, the first film from the 3D engine, which the judges chose. Put side by side for
 this document.*
 
-![Frames from the shipped banner film](timeline/2026-12-02_0300_banner-film-frames.jpg)
+![Frames from the shipped banner film](build-log/2026-12-02_0300_banner-film-frames.jpg)
 *2 December 2026, 03:00 UTC (file time of the shipped film). Six frames pulled from
 `studio/media/hero-film.mp4` and cropped to the dress form: gold zips on every join, a puff sleeve unzips,
 bell sleeves zip on, the knee length drops, a striped midi zips on, then the form turns and the outfit is on
@@ -524,25 +524,25 @@ agent's change is always visible.
 - **The Remnant Room.** A shorter introduction, a one-line demo notice, search, "Filters" and "Reversible
   pairs" near the top, and the first fabric on the first screen, with "Ask" at the bottom.
 
-![Studio on a phone, before](timeline/2026-12-01_2323_studio-phone-before.jpg)
+![Studio on a phone, before](build-log/2026-12-01_2323_studio-phone-before.jpg)
 *1 December 2026, 23:23 UTC. Before: the studio's first screen on a phone (390 × 844), with the flat
 drawing as the banner.*
 
-![Studio on a phone, after](timeline/2026-12-02_0309_studio-phone-after.jpg)
+![Studio on a phone, after](build-log/2026-12-02_0309_studio-phone-after.jpg)
 *2 December 2026, 03:09 UTC. After: one masthead row, the film in the banner, one action, and the bottom
 bar with "Steps" and "Ask".*
 
-![SZUGAR × Pipacs on a phone, before](timeline/2026-12-01_2323_pipacs-phone-before.jpg)
+![SZUGAR × Pipacs on a phone, before](build-log/2026-12-01_2323_pipacs-phone-before.jpg)
 *1 December 2026, 23:23 UTC. Before: SZUGAR × Pipacs on a phone.*
 
-![SZUGAR × Pipacs on a phone, after](timeline/2026-12-02_0309_pipacs-phone-after.jpg)
+![SZUGAR × Pipacs on a phone, after](build-log/2026-12-02_0309_pipacs-phone-after.jpg)
 *2 December 2026, 03:09 UTC. After: the pieces, the band picker and the filter are on the first screen.
 SZUGAR × Kavics has the same layout.*
 
-![The Remnant Room on a phone, before](timeline/2026-12-01_2330_remnant-room-phone-before.jpg)
+![The Remnant Room on a phone, before](build-log/2026-12-01_2330_remnant-room-phone-before.jpg)
 *1 December 2026, 23:30 UTC. Before: The Remnant Room on a phone.*
 
-![The Remnant Room on a phone, after](timeline/2026-12-02_0309_remnant-room-phone-after.jpg)
+![The Remnant Room on a phone, after](build-log/2026-12-02_0309_remnant-room-phone-after.jpg)
 *2 December 2026, 03:09 UTC. After: search, filters and the first fabric on the first screen.*
 
 **Review.** An independent review (02:23–02:30) found only minor issues: three equal filled buttons in
@@ -624,7 +624,7 @@ holo and vertical lamé folds. The judges' one must-fix was the thorn line work:
 twigs, so it was redrawn as a few thick, smooth tendrils with hooked spikes and open oval cells, so that
 it reads as sculpted chrome at full-body size.
 
-![The three direction proofs on a phone](timeline/2026-12-02_0623_direction-proofs.jpg)
+![The three direction proofs on a phone](build-log/2026-12-02_0623_direction-proofs.jpg)
 *2 December 2026, 06:01–06:23 UTC. The studio's first screen on a phone (390 × 844) in each direction's
 proof: Pearl (left), Chrome (middle, chosen) and Y3K (right). Three screenshots put side by side for
 this document.*
@@ -677,34 +677,34 @@ this document.*
   references, the agents' allowed callers, consent cards and confirm windows did not change. Tests that
   pinned the old names were moved to the new ones with the same intent; none was deleted or skipped.
 
-![The studio on a phone, before the restyle](timeline/2026-12-02_0534_studio-phone-before-restyle.jpg)
+![The studio on a phone, before the restyle](build-log/2026-12-02_0534_studio-phone-before-restyle.jpg)
 *2 December 2026, 05:34 UTC. Before: the studio's first screen on a phone (390 × 844), warm parchment
 and a folk-print dress in the film.*
 
-![The studio on a phone, Chrome line](timeline/2026-12-02_0919_studio-phone-chrome-line.jpg)
+![The studio on a phone, Chrome line](build-log/2026-12-02_0919_studio-phone-chrome-line.jpg)
 *2 December 2026, 09:19 UTC. After: pearl grid ground, graphite button with the ice line, the film in a
 chrome bezel (caught mid-film, "Unzip a sleeve").*
 
-![SZUGAR × Pipacs on a phone, before the restyle](timeline/2026-12-02_0534_pipacs-phone-before-restyle.jpg)
+![SZUGAR × Pipacs on a phone, before the restyle](build-log/2026-12-02_0534_pipacs-phone-before-restyle.jpg)
 *2 December 2026, 05:34 UTC. Before: SZUGAR × Pipacs, "70s folk prints, poppies and market stripes".*
 
-![SZUGAR × Pipacs on a phone, Chrome line](timeline/2026-12-02_0920_pipacs-phone-chrome-line.jpg)
+![SZUGAR × Pipacs on a phone, Chrome line](build-log/2026-12-02_0920_pipacs-phone-chrome-line.jpg)
 *2 December 2026, 09:20 UTC. After: liquid thorn and liquid chrome with a signal-red quiet side; the
 monogram in chrome cut by one red band. SZUGAR × Kavics has the same layout in pearl and iris.*
 
-![The Remnant Room on a phone, before the restyle](timeline/2026-12-02_0534_remnant-room-phone-before-restyle.jpg)
+![The Remnant Room on a phone, before the restyle](build-log/2026-12-02_0534_remnant-room-phone-before-restyle.jpg)
 *2 December 2026, 05:34 UTC. Before: The Remnant Room, forest green and brass, cotton poplin first.*
 
-![The Remnant Room on a phone, Chrome line](timeline/2026-12-02_0920_remnant-room-phone-chrome-line.jpg)
+![The Remnant Room on a phone, Chrome line](build-log/2026-12-02_0920_remnant-room-phone-chrome-line.jpg)
 *2 December 2026, 09:20 UTC. After: slate masthead, "Technical deadstock, cut to the length you need",
 and the cloth strip.*
 
-![The three studio presets in the 3D preview](timeline/2026-12-02_0923_3d-presets-chrome-line.jpg)
+![The three studio presets in the 3D preview](build-log/2026-12-02_0923_3d-presets-chrome-line.jpg)
 *2 December 2026, 09:23 UTC. The studio's 3D preview at phone size (software WebGL): the cargo set on
 side 1 (Liquid thorn on silver) and side 2 (matte graphite), the chrome column, and the wide legs
 (framed close on the lower body). Four screenshots put side by side for this document.*
 
-![Frames from the Chrome banner film](timeline/2026-12-02_0912_banner-film-frames-chrome-line.jpg)
+![Frames from the Chrome banner film](build-log/2026-12-02_0912_banner-film-frames-chrome-line.jpg)
 *2 December 2026, 09:12 UTC (contact sheet of the final render). Six frames: four pieces on, bell sleeves
 zipped on, the knee legs drop away, chrome parachute legs on, the form inside out in matte graphite, and
 back to the start.*
@@ -875,22 +875,22 @@ V&A Collections API (blocked from the build machine).
   being cut by the size cap. The founder's checks then found one more fault, fixed the same night (check
   3 below).
 
-![The six example looks after the review fixes](timeline/2026-12-02_2254_six-looks-after-review.jpg)
+![The six example looks after the review fixes](build-log/2026-12-02_2254_six-looks-after-review.jpg)
 *2 December 2026, 22:54 UTC. The six example looks after the fix rounds, front view, each on its own
 colour field: ORBIT, COMET, PLEAT STATIC, MERIDIAN, HALF-MOON and FAULT LINE. Six of the site's own
 stills (`studio/media/looks/`) put side by side for this document. Compare the first build of the same
 looks at 20:35, below.*
 
-![The six example looks as first built](timeline/2026-12-02_2035_six-looks-editorial-stills.jpg)
+![The six example looks as first built](build-log/2026-12-02_2035_six-looks-editorial-stills.jpg)
 *2 December 2026, 20:35 UTC. The first build of the six looks, before the reviews. The review found
 that they still shared one outline and that chrome looked crumpled; both were fixed.*
 
-![The homepage on a phone after the fixes](timeline/2026-12-03_0137_homepage-phone-after-review.jpg)
+![The homepage on a phone after the fixes](build-log/2026-12-03_0137_homepage-phone-after-review.jpg)
 *3 December 2026, 01:37 UTC. The homepage at 390 × 844 on the local site: the opening still of
 ORBIT, the first chapter, and the detail that explains it (the sleeve hanging from an armlet below a
 bare shoulder) with the link to the next look. Three screenshots put side by side for this document.*
 
-![The homepage chapters on a phone, first build](timeline/2026-12-02_2047_homepage-chapters-phone.jpg)
+![The homepage chapters on a phone, first build](build-log/2026-12-02_2047_homepage-chapters-phone.jpg)
 *2 December 2026, 20:47 UTC. The first build of the homepage's first chapter at 390 px. Cropped from
 one long screenshot.*
 
@@ -910,7 +910,7 @@ shows only the studio's own 3D.
    back 0.576, against a pass mark of 0.80 or less; widths differ by 14–28 cm at bust, waist and hip.
    Reservation: 1b reads as a stiff boxy crop, not a soft drape.
 
-   ![Check 1: fitted against draped from the same photos](timeline/2026-12-03_0116_check-1-fitted-vs-draped.jpg)
+   ![Check 1: fitted against draped from the same photos](build-log/2026-12-03_0116_check-1-fitted-vs-draped.jpg)
    *3 December 2026, 00:58–01:16 UTC. 1a front and side, 1b front and side, and the two front outlines
    laid over each other (black: both; blue: 1b only). Crops of the check's renders, put side by side
    for this document.*
@@ -922,7 +922,7 @@ shows only the studio's own 3D.
    designed. Reservations: the tail lies on the seat like a long back panel, nothing shows it moving,
    and the shorts base under the trousers bulges at the hip.
 
-   ![Check 2: a design from words only](timeline/2026-12-03_0114_check-2-description-only.jpg)
+   ![Check 2: a design from words only](build-log/2026-12-03_0114_check-2-description-only.jpg)
    *3 December 2026, 00:59–01:14 UTC. Front, side and back, then the five Lookbook shots. Put together
    for this document from the check's renders.*
 
@@ -935,7 +935,7 @@ shows only the studio's own 3D.
    re-run, "Signal Armlet" has the peaked edge, holo sleeves with a 6 cm band cuff on armlets and a
    graphite midi with a slit; the Lookbook's detail is the sleeve on its armlet.
 
-   ![Check 3: the neckline fix and the final look](timeline/2026-12-03_0114_check-3-sleeve-and-neckline.jpg)
+   ![Check 3: the neckline fix and the final look](build-log/2026-12-03_0114_check-3-sleeve-and-neckline.jpg)
    *3 December 2026, 01:11–01:14 UTC. Top: the same design before and after the fix. Middle: front,
    side and back after the fix. Bottom: the Lookbook. Put together for this document.*
 
@@ -945,7 +945,7 @@ shows only the studio's own 3D.
    identical before and after, and the outlines overlap exactly (IoU 1.000 at front, side and back).
    Reservation: the standing shoulders render as flat rectangular tabs.
 
-   ![Check 4: a colour-only edit keeps the cut](timeline/2026-12-03_0116_check-4-colour-only-edit.jpg)
+   ![Check 4: a colour-only edit keeps the cut](build-log/2026-12-03_0116_check-4-colour-only-edit.jpg)
    *3 December 2026, 01:03–01:16 UTC. Before and after, front and back, and the two front outlines laid
    over each other (all black: no pixel differs). Put together for this document.*
 
@@ -954,7 +954,7 @@ a crisp top with a tail 55 cm lower at the back; a fluid flared tunic with a cut
 midi; and a halter crop with bell sleeves on armlets over wide floor-length trousers. Shown in one
 colour, same pose. Pairwise outline overlap at the front 0.799, 0.623 and 0.541 (pass at 0.85 or less).
 
-![The three alternatives as outlines](timeline/2026-12-03_0109_check-5-three-alternatives-outlines.jpg)
+![The three alternatives as outlines](build-log/2026-12-03_0109_check-5-three-alternatives-outlines.jpg)
 *3 December 2026, 01:09 UTC. The three alternatives (one per row) as black-and-white outlines, front,
 side and back.*
 

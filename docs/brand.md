@@ -158,7 +158,7 @@ ivory plate (`#F6F2EA`, radius 8 px, padding 4 px 10 px; `studio/styles.css`) in
 filtered: the file is drawn for light grounds and is never inverted or recoloured.
 
 **Hashes.** These files must stay byte for byte as they are. The table is
-`docs/hero/brand-hashes.txt`; check it with `sha256sum -c docs/hero/brand-hashes.txt`.
+`docs/archive/hero/brand-hashes.txt`; check it with `sha256sum -c docs/archive/hero/brand-hashes.txt`.
 
 | File | sha256 |
 |---|---|
