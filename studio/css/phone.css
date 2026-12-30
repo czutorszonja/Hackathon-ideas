@@ -28,8 +28,10 @@
   .stage-label { top: 10px; left: 12px; }
   .sl-name { font-size: .92rem; }
   /* the angle is in the View menu, beside the feet */
-  .stage-tools { left: auto; right: 8px; bottom: 8px; }
-  .stage-tools > .tool-btn, .view-menu > .tool-btn { min-height: 40px; }
+  .stage-tools { left: 8px; right: 8px; bottom: 8px; justify-content: space-between; align-items: flex-end; }
+  .tool-pair { flex-direction: column; align-items: flex-start; }
+  .stage-tools > .tool-btn, .tool-pair > .tool-btn, .view-menu > .tool-btn { min-height: 38px; padding: 0 10px; font-size: .8rem; }
+  :root[data-apart] :is(.stage-chips, .stage-label) { display: none; } /* (the tags of the pieces stand there) */
   .tool-angles { display: none; }
   .view-angles { display: block; }
   .view-menu-body { max-height: calc(100svh - var(--bar) - 72px); overflow: auto; }

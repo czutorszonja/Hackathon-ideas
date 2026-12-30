@@ -413,14 +413,14 @@ test("a one-sided sleeve counts 1 zip in the kit; a pair counts 2", () => {
   const alone = page0();
   alone.usePreset("half-moon");
   for (let i = alone.modules.length - 1; i >= 0; i--) if (alone.modules[i].kind !== "sleeve") alone.removeModule(i);
-  const one = zips(alone.getState().diyKit, /zips onto its base/);
+  const one = zips(alone.getState().diyKit, /round the crown of the sleeve/);
   assert.equal(one.length, 1);
   assert.match(one[0].item, /^reversible separating zip, \d+ cm \(one half of each used\)$/);
   // a pair of sleeves alone: two zips
   const pair = page0();
   pair.usePreset("cargo-set");
   for (let i = pair.modules.length - 1; i >= 0; i--) if (pair.modules[i].kind !== "sleeve") pair.removeModule(i);
-  assert.match(zips(pair.getState().diyKit, /zips onto its base/)[0].item, /^2 × reversible separating zip/);
+  assert.match(zips(pair.getState().diyKit, /round the crown of the sleeve \(one at each arm\)/)[0].item, /^2 × reversible separating zip/);
   // the rule on its own
   const { joinCount } = _internals;
   const j = { join: "sleeve", side: "attaches", count: 2 };

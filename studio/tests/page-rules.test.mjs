@@ -158,7 +158,7 @@ test("the DIY kit has a zip for each leg and each sleeve, and interfacing only f
   for (let i = page.modules.length - 1; i >= 0; i--) page.removeModule(i);
   page.addModule({ kind: "sleeve" });
   const alone = page.getState().diyKit;
-  assert.match(alone[0].item, /^2 × reversible separating zip, 37 cm \(one half of each used\)$/);
+  assert.match(alone[0].item, /^2 × reversible separating zip, 41\.5 cm \(one half of each used\)$/);
   assert.equal(alone.at(-1).item, "Thread");
 });
 

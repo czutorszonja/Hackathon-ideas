@@ -219,6 +219,11 @@ export const APART = Object.freeze({
   button: "Pieces apart",
   label: (n) => (n === 1 ? "1 piece" : `${n} pieces`),
   tag: (name, colour) => (colour ? `${name} · ${colour}` : String(name)),
+  /** The tag is a button: it opens the sewing pattern of its piece. */
+  pattern: "Pattern",
+  open: (tag) => `${tag}: open its sewing pattern`,
+  hide: "Hide mannequin",
+  show: "Show mannequin",
 });
 
 // ---------- the pattern line (UX-PLAN §5 F: "Patterns ready for 3 of 4 pieces") ----------

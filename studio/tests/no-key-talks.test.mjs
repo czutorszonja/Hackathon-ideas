@@ -392,7 +392,7 @@ test("no key: the demo's steps say what happens, and each question to The Remnan
   const rust = await chat.say("Zip bell sleeves onto my crew top and make them rust viscose");
   assert.match(rust.reply, /^Bell sleeves zipped on\. The bell sleeves are now in rust viscose challis\.$/); // never "Kept in white … to match"
   const [stock] = asked(await chat.say("How much cloth do I need, and does The Remnant Room have it?"));
-  assert.match(stock, /1\.6 m wool-crepe ink/);
+  assert.match(stock, /1\.8 m wool-crepe ink/);
   assert.equal(stock.match(/wool-crepe ink/g).length, 1, stock);
   const [left] = asked(await chat.say("What can I make from the leftovers?"));
   assert.match(left, /^Offcuts in cm: .*Which small makes fit them\?/);

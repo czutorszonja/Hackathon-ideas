@@ -796,7 +796,7 @@ function fitOnlyController(opts = {}) {
     snapshot: (o) => (typeof o === 'string' ? Promise.resolve(null) : null),
     setOutline: () => false,
     renderShot: () => null,
-    explodeLook: () => Promise.resolve([]),
+    explodeLook: () => Promise.resolve([]), showFigure: () => true,
     setPose: () => false,
     renderLookShots: () => [], renderPieces: () => null, renderHung: () => null,
     renderAccessory: () => null, setAccessories: () => [], getAccessories: () => [],
@@ -2127,7 +2127,7 @@ export function createPreview(container, opts = {}) {
     outfit = null;
     if (!outfitDrafts.length || !bodyProfile) {
       for (const om of reuse) disposeModuleMesh(om);
-      updateFigureShade(); wearList();
+      updateFigureShade(); wearList(); dressFigure();
       lastReport = quickReport(); dirty = true; return lastReport;
     }
     // a scan can't be reshaped: it is dressed as it is, and the change is reported on
@@ -2153,7 +2153,7 @@ export function createPreview(container, opts = {}) {
   /** No toes through a hem that comes down to the floor, as on a dress stand: the feet are drawn again when it comes off. */
   function standIn(geo, list) {
     if (geo.userData.cut) return; // (a picture's own cut of the figure: bodyWithout)
-    const low = list.some((om) => { if (!om || !om.module || !/^(skirt-length|trouser-leg)$/.test(om.module.kind)) return false; const P = om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array; let y = Infinity; for (let i = 1; i < P.length; i += 3) if (P[i] < y) y = P[i]; return y < FLOOR_HEM_CM; });
+    const low = list.some((om) => { if (!om || !om.module || !/^(skirt-length|trouser-leg)$/.test(om.module.kind)) return false; const P = om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array; let y = Infinity; for (let i = 1; i < P.length; i += 3) if (P[i] < y) y = P[i]; return y - (list === outfitMeshes && apart && onFigure ? OFF_CM[om.module.kind] : 0) < FLOOR_HEM_CM; });
     const all = geo.userData.whole || (geo.userData.whole = geo.index);
     if (low && !geo.userData.footless) geo.userData.footless = bodyWithout(geo, ['footR', 'footL'], (n, x, y) => y < 9).index;
     const want = low ? geo.userData.footless : all; if (geo.index !== want) geo.setIndex(want);
@@ -2170,7 +2170,7 @@ export function createPreview(container, opts = {}) {
     // (the shoes come off with the last piece; the figure itself is the same clay figure whatever is worn)
     if (list === outfitMeshes) extrasGroup.visible = !!(outfit && outfit.modules && outfit.modules.length) || skirt.visible;
     ensureFigureAttributes(geo);
-    standIn(geo, list);
+    if (list === outfitMeshes) { raise(apart ? raiseFor() : 0); dressFigure(); } else standIn(geo, list);
     const attr = geo.attributes.ringShade;
     if (!attr) return;
     const edges = [];
@@ -2184,6 +2184,8 @@ export function createPreview(container, opts = {}) {
     attr.needsUpdate = true;
     dirty = true;
   }
+  /** For a picture of its own the mannequin stands there as it always does; updateFigureShade() puts the stage back. */
+  function forPicture() { raise(0); hideFigureApart(false); }
 
   function poseOutfit(t, a, mode, list = outfitMeshes) {
     let changed = false;
@@ -2468,7 +2470,7 @@ export function createPreview(container, opts = {}) {
    */
   const NO_SPLIT = new THREE.Vector3();
   /** Which way a piece moves: off its zip, or (a sleeve being pulled on) over the hand and up the arm. */
-  const wayFor = (om) => { const e = om && om.module && om.module.explode; return e && om.pulling && e.pull ? { ...e, ...e.pull } : e; };
+  const wayFor = (om) => { const e = om && om.module && om.module.explode; return e && (om.pulling || onFigure) && e.pull ? { ...e, ...e.pull } : e; };
   function splitOf(om, v) {
     const e = wayFor(om);
     if (!e || !e.mirrorX || !Array.isArray(e.axisRight) || !Array.isArray(e.axis)) return NO_SPLIT;
@@ -2514,7 +2516,7 @@ export function createPreview(container, opts = {}) {
   }
   /** The arm inside a sleeve on its way is drawn thin (figureShader); no sleeve on its way: as it is. */
   function thinArm(om, v) {
-    const at = om && om.pulling && v.lengthSq() > 0 && outfitMeshes.includes(om) ? tubeOf(om) : null;
+    const at = om && (om.pulling || onFigure) && v.lengthSq() > 0 && outfitMeshes.includes(om) ? tubeOf(om) : null;
     if (!at) { tube.szTubeS.value.set(0, 0, 0, 0); return; }
     tube.szTubeO.value.copy(at.o).add(v).add(om.split || ZERO); tube.szTubeW.value.copy(at.w); tube.szTubeS.value.set(at.from, at.to, at.right, at.left);
     tube.szTubeU.value = 0.35 * Math.min(1, Math.max(0, v.length() - 4) / 8); // (nothing left of it beside the body, when the sleeve is nearly home)
@@ -2659,6 +2661,23 @@ export function createPreview(container, opts = {}) {
 
   // Pieces apart
   let apart = false;
+  // onFigure: they come apart on the mannequin (what zips on slides off it: a sleeve down the arm, a length or a leg down) while
+  // the top and the base stay on; else the mannequin steps out and every piece moves. figureOff: the visitor took it away
+  let onFigure = false; let figureOff = false; let raised = 0;
+  const OFF_CM = { sleeve: 15, 'skirt-length': 13, 'trouser-leg': 13 }; // (clear of the hem that laps the zip, with the body in sight between)
+  /** How far a piece goes now: its vector, zero where it stays, or null without data. */
+  function apartVec(om) { if (!onFigure) return explodeVec(om); const v = explodeVec(om, OFF_CM[om.module.kind] || 1); return v && !OFF_CM[om.module.kind] ? v.set(0, 0, 0) : v; }
+  /** What slides down goes to the floor and no further: the mannequin stands that much higher (cm). */
+  function raiseFor() {
+    if (!onFigure) return 0; let low = Infinity;
+    for (const om of outfitMeshes) if (/^(skirt-length|trouser-leg)$/.test(om.module.kind)) { if (!om.geo.boundingBox) om.geo.computeBoundingBox(); low = Math.min(low, om.geo.boundingBox.min.y - OFF_CM[om.module.kind]); }
+    return low < 0.5 ? 0.5 - low : 0;
+  }
+  function raise(cm) {
+    if (cm === raised) return; figure.position.y += cm - raised; raised = cm; dirty = true;
+    // (the whole of it stays in sight, from the same side; a visitor who moved the camera keeps their own view)
+    if (framed && !userMoved && !autoRotate && view !== 'adjusters') { framed = false; frameCamera(); }
+  }
   const COLOUR_NAMES = { '#16181C': 'Ink', '#E6E3DE': 'Pearl', '#A47B52': 'Camel', '#581213': 'Oxblood' };
   const COLOUR_IDS = { black: 'Ink', ink: 'Ink', pearl: 'Pearl', camel: 'Camel', oxblood: 'Oxblood' };
   function pieceLabel(om, o) {
@@ -2705,24 +2724,26 @@ export function createPreview(container, opts = {}) {
    */
   function explodeLook(on, o = {}) {
     if (disposed) return Promise.resolve([]);
-    const open = !!on;
+    const open = !!on; const wasOn = onFigure;
     if (open && !apart) cancelAnims((a) => a.kind === 'move'); // (a sleeve still on its way up is home first)
-    const movers = outfitMeshes.map((om) => [om, explodeVec(om)]).filter(([, v]) => v);
-    if (!movers.length) { if (!open && apart) { apart = false; restoreOffsets(); hideFigureApart(false); } return Promise.resolve([]); }
-    if (open === apart && !anims.some((a) => a.kind === 'apart')) return Promise.resolve(open && o.labels !== false ? labelAnchors(o) : []);
-    cancelAnims((a) => a.kind === 'apart');
-    apart = open;
-    if (open) hideFigureApart(true);
-    const from = new Map(movers.map(([om]) => [om, (om.offset || ZERO).clone()]));
-    const to = new Map(movers.map(([om, v]) => [om, open ? v : ZERO.clone()]));
+    const settled = !anims.some((a) => a.kind === 'apart');
+    if (open === apart && (!open || (!!o.figure && !figureOff) === onFigure) && settled) return Promise.resolve(open && o.labels !== false ? labelAnchors(o) : []);
+    if (!settled) cancelAnims((a) => a.kind === 'apart');
+    if (open) onFigure = !!o.figure && !figureOff;
+    const movers = outfitMeshes.map((om) => [om, apartVec(om)]).filter(([, v]) => v);
+    if (!movers.length) { if (!open && apart) { apart = false; restoreOffsets(); } onFigure = false; dressFigure(); return Promise.resolve([]); }
+    apart = open; if (open) dressFigure();
+    // (from one way of lying apart to the other: along the new way, from as far as it was)
+    const from = new Map(movers.map(([om, v]) => [om, wasOn === onFigure || !om.offset || !v.lengthSq() ? (om.offset || ZERO).clone() : v.clone().setLength(om.offset.length())]));
+    const to = new Map(movers.map(([om, v]) => [om, open ? v : ZERO.clone()])); const lift = [raised, open ? raiseFor() : 0];
     const tmp = new THREE.Vector3();
     const step = (t) => {
-      const e = ease(t);
+      const e = ease(t); raise(lift[0] + (lift[1] - lift[0]) * e);
       for (const [om] of movers) { setModuleOffset(om, tmp.copy(from.get(om)).lerp(to.get(om), e)); setGlow(om, open ? Math.min(1, t * 1.5) : 1 - t); }
     };
     return new Promise((resolve) => {
       const done = () => {
-        if (!open) { restoreOffsets(); hideFigureApart(false); } // exact, whatever the float path
+        if (!open) { onFigure = false; restoreOffsets(); dressFigure(); } // exact, whatever the float path
         for (const [om] of movers) setGlow(om, open ? 1 : 0);
         if (running) render();
         resolve(open && o.labels !== false ? labelAnchors(o) : []);
@@ -2733,10 +2754,12 @@ export function createPreview(container, opts = {}) {
   }
   /** Re-apply Pieces apart to a rebuilt outfit (new pieces included), at once. */
   function reapplyApart() {
-    if (!apart) return;
-    for (const om of outfitMeshes) { const v = explodeVec(om); if (v) { setModuleOffset(om, v); setGlow(om, 1); } }
-    hideFigureApart(true);
+    if (apart) for (const om of outfitMeshes) { const v = apartVec(om); if (v) { setModuleOffset(om, v); setGlow(om, 1); } }
+    raise(apart ? raiseFor() : 0); dressFigure();
   }
+  /** The mannequin is there, or taken away by the visitor: showFigure(false). Gives whether it is shown. */
+  function showFigure(on) { figureOff = !on; dressFigure(); if (running) render(); return !figureOff; }
+  function dressFigure() { hideFigureApart(figureOff || (apart && !onFigure)); if (bodyProfile) standIn(mannequin.geometry, outfitMeshes); }
   /**
    * (C2 close) While the pieces are apart the figure steps out: the body stays where it is, so a top
    * lifted 4 cm or a sleeve slid down the arm would show skin through the cloth. Only what was
@@ -2746,7 +2769,7 @@ export function createPreview(container, opts = {}) {
     for (const o of [mannequin, extrasGroup, scanMesh, accessoryGroup]) {
       if (!o) continue;
       if (hide && o.visible) { o.visible = false; o.userData.apartHidden = true; }
-      else if (!hide && o.userData.apartHidden) { o.visible = true; delete o.userData.apartHidden; }
+      else if (!hide && o.userData.apartHidden) { o.visible = o !== mannequin || !scanMesh; delete o.userData.apartHidden; }
     }
     dirty = true;
   }
@@ -2790,7 +2813,7 @@ export function createPreview(container, opts = {}) {
       const on = !apart && pulledOn(om);
       om.pulling = on;
       const v = slides(om) || on ? explodeVec(om, on ? SLEEVE_CM : SLIDE_CM) : null;
-      const target = apart ? (explodeVec(om) || ZERO.clone()) : ZERO.clone();
+      const target = apart ? (apartVec(om) || ZERO.clone()) : ZERO.clone();
       if (reducedNow || !v) { om.pulling = false; pulse(om, swapDelay); continue; }
       // held out of sight until its turn (a swap shows the old piece leave first)
       const t0 = on ? Math.min(0.98, since.get(om.uid) || 0) : 0;
@@ -3043,7 +3066,7 @@ export function createPreview(container, opts = {}) {
       extrasGroup.add(m);
     }
     // a heel or a plinth lifts the figure (and everything it wears) off the floor
-    figure.position.y = geo.userData.liftCm || 0;
+    figure.position.y = geo.userData.liftCm || 0; raised = 0;
     // Free the scan's GPU buffers (three re-uploads them if the scan is shown again).
     if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); scanMesh = null; }
     mannequin.visible = true;
@@ -3590,19 +3613,18 @@ export function createPreview(container, opts = {}) {
       return out && out.length ? out[0] : null;
     }
     if (o.faces) refreshFaces(outfitMeshes, shotFaceSpec(o.faces, faceSpec));
-    const wasApart = apart;
+    const wasApart = apart; const wasOn = onFigure;
     const saved = o.apart ? outfitMeshes.map((om) => [om, om.offset ? om.offset.clone() : null, om.glow ? om.glow.mat.opacity / 0.65 : 0]) : null;
     if (saved) {
-      cancelAnims();
+      cancelAnims(); if (wasOn) { onFigure = false; raise(0); }
       for (const om of outfitMeshes) { const v = explodeVec(om); if (v) { setModuleOffset(om, v); setGlow(om, 1); } }
-      if (!wasApart) hideFigureApart(true);
+      hideFigureApart(true);
     }
     try { return saved ? capture(sh, o, outfitMeshes) : inPlace(() => capture(sh, o, outfitMeshes)); } finally {
       if (saved) {
-        restoreOffsets();
-        if (!wasApart) hideFigureApart(false);
+        restoreOffsets(); onFigure = wasOn;
         for (const [om, off, glow] of saved) { if (off && off.lengthSq()) setModuleOffset(om, off); setGlow(om, glow); }
-        apart = wasApart;
+        apart = wasApart; raise(apart ? raiseFor() : 0); dressFigure();
       }
       if (o.faces) refreshFaces();
       render();
@@ -3634,6 +3656,7 @@ export function createPreview(container, opts = {}) {
         applyMannequin(false); updateFigureShade(); render();
       }
     }
+    forPicture();
     const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: o.display || displayMode, ...(o.buildLacing ? { lacing: o.buildLacing } : {}) });
     const group = new THREE.Group(); group.name = 'look-offscreen';
     figure.add(group);
@@ -3688,6 +3711,7 @@ export function createPreview(container, opts = {}) {
       const saved = bodyBase; bodyBase = { ...bodyBase, ...poseParams({ armAngleDeg: armsOut(bodyProfile.params.hip), armFwdDeg: 0 }) }; applyMannequin(false);
       try { return renderPieces(drafts, uids, { size, type, quality, supersample, paper, posed: true }); } finally { bodyBase = saved; applyMannequin(false); updateFigureShade(); render(); }
     }
+    forPicture();
     const out = document.createElement('canvas'); out.width = out.height = size; const g = out.getContext('2d');
     const seen = [outfitGroup, accessoryGroup, floor, contact].map((m) => [m, m.visible]);
     // (sewn once: the halves of a picture share the clothes, and each puts back what it moved)
@@ -4065,6 +4089,8 @@ export function createPreview(container, opts = {}) {
     explodeLook,
     /** True while the pieces are shown apart. */
     get apart() { return apart; },
+    /** The mannequin is there, or taken away: showFigure(false). explodeLook(true, {figure: true}): the pieces come apart on it. */
+    showFigure, get figureShown() { return !figureOff; },
     renderLookShots, renderPieces, renderHung,
     renderAccessory, setAccessories, getAccessories,
     renderSwatch,

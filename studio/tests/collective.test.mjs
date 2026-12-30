@@ -347,7 +347,9 @@ test("the fitting has bare arms until a separately drafted, colourable pair is a
   assert.deepEqual(colours(),[...start,"viscose-challis/blush"]);
   ask(page,"Swap to long sleeves");
   assert.equal(page.modules.at(-1).uid,"n-sleeves");
-  assert.equal(page.derived.drafts.at(-1).pieces.filter(p=>p.id==="cap-sleeve").length,1);
+  // (D38) a long sleeve is cut in one piece with its own head: no crown of its own beside it
+  assert.deepEqual(page.derived.drafts.at(-1).pieces.map(p=>p.id).filter(id=>/sleeve/.test(id)),["sleeve"]);
+  assert.ok("crown-back-upper" in page.derived.drafts.at(-1).pieces.find(p=>p.id==="sleeve").edges);
   ask(page,"Make it sleeveless");
   assert.deepEqual(colours(),start);
   assert.deepEqual(Object.values(draw()[0].design.bare),[true,true]);

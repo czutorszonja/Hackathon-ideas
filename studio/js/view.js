@@ -15,7 +15,7 @@ import { isFittingTop } from "./fitting-set.js";
 import { paperWear } from "./fitting.js";
 import * as S from "./standard.js";
 import { faceSpec, clothOf, _internals } from "./app.js";
-import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
+import { SAMPLE_NOTES, COUNTER, APART, KIND_WORDS, shownColour } from "./copy.js";
 import { pieceByUid, faceColour } from "./capsule.js";
 import { FABRIC_OPTIONS } from "./fabric-options.js";
 import * as keep from "./keep.js";
@@ -829,6 +829,8 @@ export class PageView {
       if (!on) this.pick.restage();
     });
     $("#pieces-apart").addEventListener("click", () => this.setApart($("#pieces-apart").getAttribute("aria-pressed") !== "true"));
+    $("#figure-toggle").addEventListener("click", () => this.setFigure(!!this.figureOff));
+    $("#stage-labels").addEventListener("click", (e) => { const tag = e.target.closest(".apart-tag"); if (tag) this.openPatternOf(tag.dataset.uid); });
     $("#grows").addEventListener("click", () => this.setGrows($("#grows").getAttribute("aria-pressed") !== "true"));
     $("#grows-panel").addEventListener("click", (e) => {
       const b = e.target.closest("[data-grows]");
@@ -898,7 +900,7 @@ export class PageView {
    * Pieces apart (BUILD-CAPSULE §1.6, K8): every piece slides off its zip (the stage's explodeLook),
    * each with its tag ("Wide legs · Ink"); the label above the figure says how many pieces. Tap
    * again to zip them back: the stage restores every piece exactly. A stage without explodeLook
-   * never shows the button.
+   * never shows the button. With the mannequin there, what zips on comes off it; without, every piece moves.
    */
   setApart(on, { quiet = false } = {}) {
     const ctl = this.page.previewController;
@@ -909,6 +911,7 @@ export class PageView {
     this.apart = open;
     if (open && this.grows) this.setGrows(false);
     btn.setAttribute("aria-pressed", String(open));
+    document.documentElement.toggleAttribute("data-apart", open);
     clearTimeout(this.apartTimer);
     if (!open) $("#stage-labels").replaceChildren();
     // the join cords belong to the worn outfit: while the pieces are apart they would float in the air
@@ -922,19 +925,41 @@ export class PageView {
     if (!can || (!open && !was)) return Promise.resolve([]);
     const token = (this.apartToken = (this.apartToken || 0) + 1);
     let p;
-    try { p = ctl.explodeLook(open, { labels: this.apartTags() }); } catch (err) { console.error(err); p = null; }
+    try { p = ctl.explodeLook(open, { labels: this.apartTags(), figure: !this.figureOff }); } catch (err) { console.error(err); p = null; }
     return Promise.resolve(p).then((anchors) => {
       if (token !== this.apartToken || !this.apart) return [];
       this.placeApartTags(anchors);
       // the tags follow the figure while it sways or turns (the stage answers with fresh anchors)
       const follow = () => {
         if (token !== this.apartToken || !this.apart) return;
-        Promise.resolve(ctl.explodeLook(true, { labels: this.apartTags() })).then((a) => { if (token === this.apartToken && this.apart) this.placeApartTags(a); }).catch(() => {});
+        Promise.resolve(ctl.explodeLook(true, { labels: this.apartTags(), figure: !this.figureOff })).then((a) => { if (token === this.apartToken && this.apart) this.placeApartTags(a); }).catch(() => {});
         this.apartTimer = setTimeout(follow, 200);
       };
       this.apartTimer = setTimeout(follow, 200);
       return anchors || [];
     }).catch((err) => { console.error(err); return []; });
+  }
+
+  /** The mannequin is there or not, with the pieces worn together or apart: the visitor's own choice, kept while the page is open. */
+  setFigure(show) {
+    const ctl = this.page.previewController;
+    if (!ctl || typeof ctl.showFigure !== "function") return;
+    this.figureOff = !show;
+    ctl.showFigure(show);
+    this.renderTools();
+    if (this.apart) this.setApart(true, { quiet: true });
+  }
+
+  /** A piece's tag, pressed: its own sewing pattern opens beside it. */
+  openPatternOf(uid) {
+    const i = this.page.modules.findIndex((m) => m.uid === uid);
+    const make = (this.page.derived && this.page.derived.makeIdx) || [];
+    if (i < 0) return;
+    this.patternIndex = make.includes(i) ? i : null;
+    this.patternModule = this.patternIndex == null ? null : this.page.modules[i];
+    this.renderPatterns(this.page.getState());
+    if (location.hash === "#make") document.dispatchEvent(new CustomEvent("szugar:pattern")); else location.hash = "#make";
+    $("#pattern-h").scrollIntoView({ block: "start", behavior: "auto" });
   }
 
   /** Each worn capsule piece's tag while apart: its name and the colour it shows ("Wide legs · Ink"). */
@@ -943,33 +968,42 @@ export class PageView {
     const out = {};
     for (const m of this.page.modules) {
       const cap = pieceByUid(m.pieceId || m.uid);
-      const name = m.name || (cap && cap.name) || ""; // (the name the list beside it uses)
+      const full = m.name || (cap && cap.name) || ""; const word = KIND_WORDS[m.kind] || "";
+      const name = (!full || full.length > 24) && word ? word[0].toUpperCase() + word.slice(1) : full; // (the name the list beside it uses, unless it is a whole description)
       const colour = cap ? WORDS[faceColour(cap.uid, m.faceOut || "side1")] || "" : "";
       if (name) out[m.uid] = APART.tag(name, colour);
     }
     return out;
   }
 
+  /** The tags stand beside the clothes, not on them: sleeves and the base on the right, the rest on the left, each with a line to its piece. */
   placeApartTags(anchors) {
     const box = $("#stage-labels");
-    const list = Array.isArray(anchors) ? anchors.filter((a) => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.label) : [];
-    const w = box.clientWidth || 0; const h = box.clientHeight || 0;
-    const have = new Map([...box.children].map((n) => [n.dataset.uid, n]));
-    const keep = new Set();
+    const w = box.clientWidth || 0; const h = box.clientHeight || 0; const narrow = w < 480;
+    box.classList.toggle("is-narrow", narrow);
+    const list = (Array.isArray(anchors) ? anchors : []).filter((a) => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.label)
+      .map((a) => ({ ...a, right: /^(sleeve|skirt-base|shorts-base)$/.test((this.page.modules.find((m) => m.uid === a.uid) || {}).kind) })).sort((a, b) => a.y - b.y);
+    const have = new Map([...box.querySelectorAll(".apart-tag")].map((n) => [n.dataset.uid, n]));
+    const keep = new Set(); const last = { true: 0, false: 0 }; const lines = [];
+    const edge = Math.min(w / 2 - (narrow ? 6 : 16), 390);
     for (const a of list) {
       let n = have.get(a.uid);
-      if (!n) { n = el("span", { class: "apart-tag", dataset: { uid: a.uid } }); box.append(n); }
-      if (n.textContent !== a.label) n.textContent = a.label;
-      // the tag stays inside the stage
-      const half = (n.offsetWidth || 0) / 2;
-      const x = w && half ? Math.max(half + 6, Math.min(a.x, w - half - 6)) : a.x;
-      // inside the stage and clear of the toolbar at its foot
-      const y = h ? Math.max(16, Math.min(a.y, h - 84)) : a.y;
-      n.style.left = `${x}px`;
-      n.style.top = `${y}px`;
+      if (!n) { n = el("button", { type: "button", class: "apart-tag", dataset: { uid: a.uid } }, el("span"), el("span", { class: "apart-tag__do", text: APART.pattern })); box.append(n); }
+      if (n.firstChild.textContent !== a.label) { n.firstChild.textContent = a.label; n.setAttribute("aria-label", APART.open(a.label)); }
+      n.toggleAttribute("aria-current", !!this.patternModule && this.patternModule.uid === a.uid && document.documentElement.dataset.currentPanel === "make");
+      // inside the stage, clear of the toolbar at its foot, and never on the tag above it
+      const y = Math.max(last[a.right] + (narrow ? 36 : 40), Math.min(a.y, h - (narrow && !a.right ? 118 : 90))); last[a.right] = y;
+      const x = w / 2 + (a.right ? edge : -edge); const wide = n.offsetWidth || 0;
+      n.style.left = `${Math.round(a.right ? x - wide : x)}px`;
+      n.style.top = `${Math.round(y)}px`;
+      const from = a.right ? x - wide : x + wide;
+      if (a.right ? from > a.x : from < a.x) lines.push([from, y, a.x, a.y]);
       keep.add(a.uid);
     }
     for (const [uid, n] of have) if (!keep.has(uid)) n.remove();
+    let svg = box.querySelector("svg");
+    if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("aria-hidden", "true"); svg.append(...Array.from({ length: 8 }, () => document.createElementNS("http://www.w3.org/2000/svg", "path"))); box.prepend(svg); }
+    [...svg.children].forEach((path, i) => { const q = lines[i]; path.setAttribute("d", q ? `M${q[0].toFixed(1)} ${q[1].toFixed(1)}L${q[2].toFixed(1)} ${q[3].toFixed(1)}m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0` : ""); });
   }
 
   /**
@@ -1061,6 +1095,11 @@ export class PageView {
     const pa = $("#pieces-apart");
     pa.hidden = !apartOk;
     if (!apartOk && this.apart) this.setApart(false, { quiet: true });
+    // the mannequin can step out whenever something is worn; an empty stage always has it
+    const ft = $("#figure-toggle");
+    ft.hidden = !apartOk || typeof ctl.showFigure !== "function";
+    ft.textContent = this.figureOff ? APART.show : APART.hide;
+    if (ctl && typeof ctl.showFigure === "function" && ctl.figureShown !== (ft.hidden || !this.figureOff)) ctl.showFigure(ft.hidden || !this.figureOff);
     // Grows with you: a capsule outfit with an adjuster (a top's side lacing, a base's waist tabs)
     const mods = this.page.modules;
     const growsOk = !!ctl && typeof ctl.setView === "function" && !!this.dressed && !this.page.preview.outline

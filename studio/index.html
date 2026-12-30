@@ -360,7 +360,7 @@
         <h2 id="preview-h" class="sr-only" data-view-heading>Create a look</h2>
         <div class="stage-wrap">
           <div class="stage" id="stage" aria-label="3D preview of your outfit" role="img"></div>
-          <div class="stage-labels" id="stage-labels" aria-hidden="true"></div>
+          <div class="stage-labels" id="stage-labels" role="group" aria-label="The pieces: press one for its sewing pattern"></div>
           <div class="stage-label" id="stage-label" hidden>
             <p class="sl-name" id="stage-garment" aria-live="polite"></p>
             <p class="sl-count sr-only" id="stage-counter"></p>
@@ -394,6 +394,10 @@
               <button type="button" class="tool-btn" data-material="finished" aria-pressed="true">Colour</button>
             </div>
             <button type="button" class="tool-btn" id="sc-motion" aria-pressed="false">Pause motion</button>
+            <div class="tool-pair" id="pieces-tools">
+              <button type="button" class="tool-btn" id="pieces-apart" aria-pressed="false" hidden>Pieces apart</button>
+              <button type="button" class="tool-btn" id="figure-toggle" hidden>Hide mannequin</button>
+            </div>
             <details class="view-menu" id="view-menu">
               <summary class="tool-btn">View</summary>
               <div class="view-menu-body">
@@ -419,7 +423,6 @@
                   <legend>How it is made</legend>
                   <div class="seg seg-small">
                     <button type="button" class="tool-btn" id="show-joins" aria-pressed="false" hidden>Show joins</button>
-                    <button type="button" class="tool-btn" id="pieces-apart" aria-pressed="false" hidden>Pieces apart</button>
                     <button type="button" class="tool-btn" id="grows" aria-pressed="false" aria-controls="grows-panel" hidden>Grows with you</button>
                   </div>
                 </fieldset>
