@@ -248,21 +248,19 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   assert.ok(midi.pairing.says.endsWith(NOT_SEWN));
   assert.equal(bell.pairing.with, 'n-tee');
   assert.equal(bell.pairing.ok, true);
-  // the fitting top is detachable: its sleeve head travels with the sleeve and zips at the armhole, and the
-  // words say so, with the armhole, the crown and the ease, and that it is a prototype for a toile
-  assert.match(tee.construction[0].says, /measures 37 cm on the stitching line/);
-  assert.match(tee.construction[0].says, /zips off at the armhole with the sleeve: armhole 40 cm, crown 41\.5 cm \(1\.5 cm of ease, as designed for a set-in sleeve head\)/);
-  // the fastening to the top is the armhole zip; the 37 cm standard edge is the head's lower edge
+  // the fitting top's sleeves come off at the armhole: a sleeve is cut in one piece with its own head (founder, 30 Dec
+  // 2026), so the armhole and the crown are what is measured, with the ease, and it is a prototype for a toile
+  assert.match(tee.construction[0].says, /its armhole measures 41\.5 cm on the stitching line, the one armhole all tops of this size are cut to/);
+  assert.match(tee.construction[0].says, /with its own head: crown 43 cm \(1\.5 cm of ease, as designed for a set-in sleeve head\)/);
   assert.equal(tee.construction[0].at, 'armhole');
-  assert.equal(tee.construction[0].zipLengthCm, 40);
-  assert.equal(tee.construction[0].joinEdgeCm, 37);
+  assert.equal(tee.construction[0].zipLengthCm, 41.5);
   assert.equal(bell.construction[0].at, 'armhole');
-  assert.match(bell.pairing.says, /^Sleeve join, band B: the 37 cm standard edge is the sleeve head’s lower edge, where the sleeve joins its head\./);
-  assert.match(bell.pairing.says, /so the zip to the top is at the armhole/);
-  assert.doesNotMatch(bell.pairing.says, /one 37 cm reversible separating zip|lip/);
+  assert.equal(bell.construction[0].zipLengthCm, 41.5);
+  assert.match(bell.pairing.says, /^Sleeve join, band B: one 41\.5 cm reversible separating zip, no\. 3, starting at the underarm seam, round the armhole\. The sleeve has its own head\./);
+  assert.doesNotMatch(bell.pairing.says, /37 cm|lip/);
   assert.match(tee.construction[0].says, /fitting prototype/);
-  assert.match(bell.construction[0].says, /carries the top’s sleeve head: crown 41\.5 cm onto the 40 cm armhole/);
-  assert.match(bell.pairing.says, /armhole 40 cm, crown 41\.5 cm, 1\.5 cm of ease\. Not sewn and tested/);
+  assert.match(bell.construction[0].says, /a sleeve cut in one piece with its own head\. Its crown measures 43 cm on the stitching line, for the 41\.5 cm armhole/);
+  assert.match(bell.pairing.says, /Armhole 41\.5 cm, crown 43 cm, 1\.5 cm of ease\. Not sewn and tested/);
   const state = p.getState();
   for (const m of state.outfit.modules) for (const j of m.joins) assert.equal(j.claim, 'measured', `${m.name} ${j.join}`);
   assert.match(state.pageFacts.joinInterface, /both zip halves are the band's join circumference/);
@@ -282,7 +280,7 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   const orb = pieces.find((x) => x.id === 'orb');
   assert.match(constructionOf(orb, q), /^pattern measured · zips onto a band-[A-F] trouser leg join/);
   const vesper = pieces.find((x) => x.id === 'vesper');
-  assert.match(constructionOf(vesper, q), /^pattern measured · zips onto a band-[A-F] sleeve join, \d+ cm$/);
+  assert.match(constructionOf(vesper, q), /^pattern measured · zips in at the armhole, \d+(\.5)? cm$/);
   const sleeveless = pieces.find((x) => x.parts.length === 1 && x.parts[0].kind === 'bodice' && (x.parts[0].cut?.shoulder?.style === 'none' || ['halter', 'strapless'].includes(x.parts[0].cut?.neck?.style)));
   if (sleeveless) assert.equal(constructionOf(sleeveless, q), '');
 });
@@ -297,10 +295,9 @@ test('the mini sleeves are the top’s own measured sleeve head, not a 3D concep
   const row = rows.find((r) => r.uid === mini.uid);
   const c = row.construction[0];
   assert.equal(c.claim, 'measured', c.says);
-  assert.equal(c.measuredCm, 37);
+  assert.equal(c.measuredCm, 43);
   assert.equal(c.at, 'armhole');
-  assert.match(c.says, /^These sleeves are the top’s own sleeve head, drafted with the top: its sleeve join edge measures 37 cm on the stitching line/);
-  assert.match(c.says, /It is the top’s sleeve head: crown 41\.5 cm onto the 40 cm armhole \(1\.5 cm of designed ease\), zipped at the armhole\./);
+  assert.match(c.says, /^Pattern drafted here: the sleeve head alone, finished at its lower edge\. Its crown measures 43 cm on the stitching line, for the 41\.5 cm armhole \(1\.5 cm of ease, as designed for a set-in sleeve head\), and zips in at the armhole\./);
   assert.doesNotMatch(c.says, /3D concept|preview only/);
   assert.equal(row.pairing.ok, true, row.pairing.says);
   assert.equal(row.pairing.claim, 'measured');
@@ -326,7 +323,7 @@ test('the crown check uses the ease the top was designed with: a head that does 
   const bad = pairFacts(tight, bell);
   assert.equal(bad.ok, false);
   assert.ok(Math.abs(bad.crownGapCm - 4) <= 0.1, `crown gap ${bad.crownGapCm}`);
-  assert.match(bad.reason, /crown \(41\.5 cm\) is 4 cm more than the armhole and its designed ease \(36 \+ 1\.5 cm\)/);
+  assert.match(bad.reason, /crown \(43 cm\) is 4 cm more than the armhole and its designed ease \(37\.5 \+ 1\.5 cm\)/);
   assert.match(joinSideFacts(tight, 'sleeve').statement, /the crown measures 4 cm over that/);
 });
 
@@ -343,7 +340,7 @@ test('a flat shoulder claims no ease: its crown is sewn into the upper armhole a
     assert.equal(f.armhole.setIn, false);
     assert.equal(f.armhole.easeCm, null);
     assert.ok(f.armhole.openCm > 5, `${it.id}: the open underarm edge is ${f.armhole.openCm} cm, and is not called ease`);
-    assert.match(f.statement, /upper armhole \d+(\.\d)? cm; its \d+(\.\d)? cm crown is sewn into that upper armhole and the underarm stays open/);
+    assert.match(f.statement, /its upper armhole measures \d+(\.\d)? cm on the stitching line.*crown \d+(\.\d)? cm, the underarm open/);
     assert.doesNotMatch(f.statement, /of ease|set-in/);
   }
 });

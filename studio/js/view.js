@@ -1613,7 +1613,7 @@ export class PageView {
 
   joinSentence(j, st) {
     if (j.ok && j.join==="sleeve" && this.page.modules.some(isFittingTop)) {
-      return "The sleeves attach at the armholes. Test the fastening on a toile.";
+      return "The sleeves zip in at the armholes, each with its own head. Test the fastening on a toile.";
     }
     const words = { sleeve: "Sleeves zip on at the cap", "skirt-length": "The skirt length zips on 36 cm below the waist", "trouser-leg": "The trouser legs zip on 6 cm below the crotch" }[j.join] || j.join;
     const mods = st.outfit.modules;
@@ -1740,7 +1740,7 @@ export class PageView {
       const m = st.outfit.modules[i];
       const f = m.finished || {};
       const bits = [f.bustCm && `bust ${fmt(f.bustCm)}`, f.waistCm && `waist ${fmt(f.waistCm)}`, f.hipCm && `hip ${fmt(f.hipCm)}`,
-        f.lengthCm && `length ${fmt(f.lengthCm)}`, m.joins[0] && `zip ${fmt(m.joins[0].circumferenceCm)}`].filter(Boolean);
+        f.lengthCm && `length ${fmt(f.lengthCm)}`, m.joins[0] && `zip ${fmt(m.joins[0].zipLengthCm ?? m.joins[0].circumferenceCm)}`].filter(Boolean);
       return el("span", { class: "chip" }, `${m.name}: `, el("b", { text: bits.slice(0, 3).join(", ") }));
     }));
     const tiles = has ? this.tilesFor($("#paper").value, dk) : { pages: [] };

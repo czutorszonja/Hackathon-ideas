@@ -1,7 +1,7 @@
 import { CAPSULE_PIECES } from "./capsule.js";
 
-// The fitted sample starts with an open armhole. Keep the photographed capsule,
-// explicitly selected film frames and the visitor's saved pieces as they were.
+// A top whose sleeves come off at the armhole: the fitted sample, the marketplace's tops and the visitor's own designs
+// (30 Dec 2026: every sleeve is a real one, cut in one piece with its head). The photographed capsule stays as it was.
 export const MINI_SLEEVE_ID = "fit-mini-sleeves";
 export const miniSleeves = {
   uid:MINI_SLEEVE_ID, name:"Mini sleeves", kind:"sleeve", drape:"medium", reversible:true,
@@ -9,7 +9,8 @@ export const miniSleeves = {
 };
 export const isMini = m=>m?.kind==="sleeve" && m.cut?.sleeve?.length==="mini";
 export const isFittingTop = m=>m?.kind==="bodice" && ["set","flat"].includes(m.cut?.shoulder?.style) &&
-  (m.uid==="n-tee" || m.uid?.startsWith("mk-"));
+  !m.cut.shoulder.armlets && !["halter","strapless"].includes(m.cut.neck?.style) &&
+  (m.uid==="n-tee" || /^(mk|pc)-/.test(m.uid || ""));
 
 // The first three palettes, kept here for the fitting's older callers; the stylist (js/stylist.js
 // PALETTES) has every palette, and requestedPalette moved there with them.

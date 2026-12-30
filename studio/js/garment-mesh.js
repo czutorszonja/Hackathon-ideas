@@ -1324,6 +1324,8 @@ export function moduleFit(draft, girths, ctx = {}) {
   const J = rings[0].circ;
   const L = rings[rings.length - 1].d;
   const hasBase = c.hasBase !== false;
+  // a sleeve with its own head (garments/mini.js): its zip runs round the armhole, not round the arm
+  const armholeZip = kind === 'sleeve' && s3.detachable ? num(((draft.joins || []).find((x) => x.join === 'sleeve') || {}).zipLengthCm, 0) : 0;
   // body girth under each ring: from the body itself when known, else from the measurements
   // (typical limb tapers, as shares of the upper arm / thigh, measured on the
   // mannequin: elbow ~0.8, wrist ~0.54; knee ~0.57, calf ~0.58, ankle ~0.37)
@@ -1369,7 +1371,7 @@ export function moduleFit(draft, girths, ctx = {}) {
     return d < 6 ? 'the hips and thighs at the zip' : 'the legs';
   };
   const onto = {
-    sleeve: s3.detachable ? 'joins its sleeve head' : hasBase ? 'zips onto the cap sleeve' : 'zips onto a bodice’s cap sleeve',
+    sleeve: s3.detachable ? 'zips in at the armhole' : hasBase ? 'zips onto the cap sleeve' : 'zips onto a bodice’s cap sleeve',
     'trouser-leg': hasBase ? 'zips onto the shorts' : 'zips onto a shorts base',
     'skirt-length': hasBase ? 'zips onto the skirt base' : 'zips onto a skirt base',
   }[kind];
@@ -1402,7 +1404,7 @@ export function moduleFit(draft, girths, ctx = {}) {
   } else {
     const where = kind === 'sleeve' ? 'your upper arm' : kind === 'trouser-leg' ? 'your thigh' : 'your hips and thighs';
     const spare = atJoin > 0 ? `, about ${Math.max(0, Math.round(J - atJoin))} cm more than ${where} there` : '';
-    message = `${label}: ${onto} with its ${r1(J)} cm zip${spare}.${addBase} Nothing to adjust.`;
+    message = `${label}: ${onto} with its ${r1(armholeZip || J)} cm zip${spare}.${addBase} Nothing to adjust.`;
   }
   return {
     kind, status: !tight ? 'fits' : (kind === 'trouser-leg' || kind === 'sleeve') && atZip && r1(worst.spare) <= 0 ? 'wontfit' : 'tight', message,

@@ -82,7 +82,7 @@ export const JOINS = {
   },
   "sleeve": {
     name: "Sleeve join",
-    where: "Around the arm, 10 cm below the shoulder point (the bodice has a cap sleeve).",
+    where: "Round the armhole: the sleeve has its own head. On a bodice with a cap sleeve, round the arm 10 cm below the shoulder point.",
     distanceBelowShoulderCm: 10,
     // The join crosses the arm at the deltoid, where it is about 5% fuller than the
     // bicep (upperArm); 4.5 cm of ease on top lets the arm move at the top of every
@@ -126,8 +126,16 @@ export const JOIN_INTERFACE = {
   // a sleeve is cut in one piece, so the point opposite its underarm seam is a notch, not a seam:
   // nothing is measured there (opposite: null)
   "sleeve":       { start: "underarm seam", opposite: null, lapCm: 0,
-    lap: "no lip is drafted: the zip tape lies between the two layers at the cap sleeve's hem" },
+    lap: "no lip is drafted: the zip tape lies between the two layers at the armhole (on a cap sleeve, at its hem)" },
 };
+
+// One armhole (30 Dec 2026): a sleeve is cut in one piece with its own head, so it fits a top only where the armhole
+// is the length its crown was drafted for. Every top with a set-in or square shoulder that takes sleeves is therefore
+// cut to one armhole, whatever its fit: that of the fitted block for the same measurements (or the same band), to the
+// half centimetre above (garments/bodice.js standardArmhole). So the crown of a sleeve drafted for
+// a wearer is the right length for any of their tops (its balance notches fall within about 1 cm).
+// An oversized top, whose shoulder drops, keeps its own armhole, and says so.
+export const ARMHOLE = { fit: "fitted", stepCm: 0.5, crownEaseCm: 1.5 };
 
 // What the studio may say of a piece's join, from the strongest claim down; each is earned, never assumed.
 //   measured:  the pattern is drafted here and its join edge, measured back on the stitching line, is the

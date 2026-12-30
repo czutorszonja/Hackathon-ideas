@@ -47,7 +47,7 @@
 // Pure ES module, no DOM. Centimetres. Pieces drawn as halves with the centre
 // line (CB fold / CF zip) on the LEFT, side on the RIGHT, neck at the top.
 
-import { joinCircumference, ADJUSTERS, JOINS, WAIST_LAP } from '../standard.js';
+import { joinCircumference, ADJUSTERS, ARMHOLE, JOINS, WAIST_LAP } from '../standard.js';
 import { geom, buildPiece, sleeveJoinLine, resolveUpperInput, refuse, SLEEVE_DEFAULTS, SINGLE_CUT_TEXT } from './sleeve.js';
 import { tidyLabels } from './labels.js';
 import { hemOffsetCm, design3d, resolveCut, WAIST_LAP_CM } from '../design-spec.js';
@@ -857,6 +857,8 @@ export const DESIGN = Object.freeze({
   collar: Object.freeze({ standTop: 0.94, funnelTop: 1.1, minTopEaseCm: 2 }),
   armlet: Object.freeze({ bandCm: 5, strapWidthCm: 2, strapCm: 5, bareStrapCm: 7, tabCm: 6, tabWidthCm: 3 }),
   set: Object.freeze({ crownEaseCm: 1.5, barTackCm: 1.5 }),
+  // how far a top's own armhole may move to the standard one: the underarm down or up, the back and chest wider (share of the gap under the arm) // check
+  standardArmhole: Object.freeze({ dropCm: 3, raiseCm: 0.8, wideShare: 0.6 }),
   flat: Object.freeze({ crownCm: 4 }),
   curveShare: 0.12,            // neck.curve 1 bulges the neck edge 12% of its chord
   boningInsetCm: 1.5,
@@ -1080,6 +1082,8 @@ function draftDesignedBodice(input) {
     const pDeg = (((ds.hem.pointDeg || 0) % 360) + 360) % 360;
     const asymPiece = asymSide !== 'none' || (ds.hem.shape === 'point' && pDeg !== 0 && pDeg !== 180);
     const J = joinCircumference('sleeve', r.bandId), jl = sleeveJoinLine(J);
+    // a top whose sleeves come off at the armhole: all those of one wearer have the same armhole (standard.js ARMHOLE)
+    const standardArmhole = inp.detachable === true && ['set', 'flat'].includes(shoulderStyle) && !(fitE.armholeDropCm > 0);
     const bandTxt = r.mode === 'band' ? `Band ${r.bandId}` : `Made to measure (band ${r.bandId} joins)`;
     const dg = r.draftGirths;
 
@@ -1090,7 +1094,7 @@ function draftDesignedBodice(input) {
     // ---- frame (the Aldrich block as above, with the fit table) ----
     const neckD = C.backNeckRiseCm;
     const yChest = neckD + C.armscyeDepth(B) + C.armscyeEaseCm;
-    const yArm = yChest + fitE.armholeDropCm;
+    let yArm = yChest + fitE.armholeDropCm;
     const yW = neckD + F.backLength;
     const yB = yChest + C.bustPointBelowChestCm;
     if (yW - yB < 6) return refuse('measurements.backLength', `A nape-to-waist length of ${fmt(F.backLength)} cm is too short for a ${fmt(B)} cm bust frame (the bust line would fall below the waist).`);
@@ -1136,11 +1140,7 @@ function draftDesignedBodice(input) {
     const measuredShoulder = r.mode === 'measure' && isNum(m0.shoulder);
     const shoulder = measuredShoulder ? m0.shoulder : C.shoulder(B);
     const SPb = add(NPb0, mul(sB, shoulder + C.backShoulderEaseCm + shoulderAdj));
-    const UBblock = [sideX(bBust, yArm), yArm];
-    const UB = [UBblock[0] - cutBack, yArm];
     const SWb = [sideX(bBust, yW) - cutBack, yW];
-    const Wb = [Math.min(bwLine, SPb[0] - C.widthPointInsetCm.back), SPb[1] + C.widthLineLevel * (yArm - SPb[1])];
-    const armBblock = armhole(SPb, sB, Wb, UBblock, [1, 0], C.armholeDiagonalCm.back);
 
     // ---- front ----
     const rise = C.frontBustRise(B);
@@ -1153,18 +1153,10 @@ function draftDesignedBodice(input) {
     const thF = deg(C.shoulderSlopeDeg.front), sF = [Math.cos(thF), Math.sin(thF)];
     const SPf = add(NPf0, mul(sF, shoulder + shoulderAdj));
     const SPfO = rotateAbout(SPf, BP, phi);
-    const UFblockO = [sideX(fBust, yArm), yArm], UFO = [UFblockO[0] - cutBack, yArm];
-    const SWfO = [sideX(fBust, yW) - cutBack, yW];
+    const SWfO = [sideX(fBust, yW) - cutBack, yW], SWf = rot(SWfO);
     const shift = dartW > 0 ? Math.min(C.frontWaistShiftCm, dartW) : 0;
     const aF0 = (dartW - shift) / 2, aB0 = (dartW + shift) / 2;
-    const UF = rot(UFO), SWf = rot(SWfO);
-    const sideDirF = unit(sub(SWf, UF));
-    const uDirF = [-sideDirF[1], sideDirF[0]];
-    const outF = uDirF[0] < 0 ? mul(uDirF, -1) : uDirF;
     const sFO = unit(sub(SPfO, D2));
-    const Cf = [Math.min(C.chestWidth(B) / 2 + dart / 2, SPfO[0] - C.widthPointInsetCm.front), SPfO[1] + C.widthLineLevel * (yArm - SPfO[1])];
-    const armFblock = armhole(SPfO, sFO, Cf, UFblockO, [1, 0], C.armholeDiagonalCm.front).map(rot);
-    if (!(Cf[0] < UFblockO[0] - 1)) return refuse('measurements', 'These measurements give a front narrower than the chest — check bust and the frame measurements.');
 
     // ---- armholes (upper to the notch, lower redrawn to the laced edge) ----
     const splitArm = (block, notchCm, Ucut, uDir) => {
@@ -1175,10 +1167,36 @@ function draftDesignedBodice(input) {
       const lowerCut = curve(N0, tN, Ucut, uDir, 0.35, 0.35, 16);
       return { upper, lowerBlock, lowerCut, notch: N0, blockLen: total, upperLen: polyLen(upper), lowerLen: polyLen(lowerBlock), lowerCutLen: polyLen(lowerCut) };
     };
-    const backSideDir = unit(sub(SWb, UB));
-    const outB = [backSideDir[1], -backSideDir[0]][0] > 0 ? [backSideDir[1], -backSideDir[0]] : [-backSideDir[1], backSideDir[0]];
-    const armB = splitArm(armBblock, C.notchFromUnderarmCm.back, UB, outB);
-    const armF = splitArm(armFblock, C.notchFromUnderarmCm.front, UF, outF);
+    // both armholes with the underarm at y; `wide` cuts the back and the chest that much wider above it (a looser top)
+    const armholesAt = (y, wide, g = { bBust, fBust, si }) => {
+      const sideX = (base, at) => base - g.si * (at - yB) / (yW - yB);
+      const UBblock = [sideX(g.bBust, y), y], UB = [UBblock[0] - cutBack, y];
+      const Wb = [Math.min(bwLine + wide, SPb[0] - C.widthPointInsetCm.back), SPb[1] + C.widthLineLevel * (y - SPb[1])];
+      const backSideDir = unit(sub(SWb, UB));
+      const outB = [backSideDir[1], -backSideDir[0]][0] > 0 ? [backSideDir[1], -backSideDir[0]] : [-backSideDir[1], backSideDir[0]];
+      const armB = splitArm(armhole(SPb, sB, Wb, UBblock, [1, 0], C.armholeDiagonalCm.back), C.notchFromUnderarmCm.back, UB, outB);
+      const UFblockO = [sideX(g.fBust, y), y], UF = rot([UFblockO[0] - cutBack, y]);
+      const sideDirF = unit(sub(SWf, UF)), uDirF = [-sideDirF[1], sideDirF[0]];
+      const outF = uDirF[0] < 0 ? mul(uDirF, -1) : uDirF;
+      const Cf = [Math.min(C.chestWidth(B) / 2 + dart / 2 + wide, SPfO[0] - C.widthPointInsetCm.front), SPfO[1] + C.widthLineLevel * (y - SPfO[1])];
+      const armF = splitArm(armhole(SPfO, sFO, Cf, UFblockO, [1, 0], C.armholeDiagonalCm.front).map(rot), C.notchFromUnderarmCm.front, UF, outF);
+      return { UB, UF, Cf, UFblockO, backSideDir, sideDirF, outB, outF, armB, armF, sewnCm: armB.upperLen + armB.lowerCutLen + armF.upperLen + armF.lowerCutLen };
+    };
+    let wide = 0, armholeStandardCm = null;
+    if (standardArmhole) {
+      // the fitted block for the same measurements: its armhole, to the half centimetre above
+      const E = X.fit[ARMHOLE.fit], bust = dg.bust + E.bustCm, waist = dg.waist + E.waistCm, share = (bust / 2 - bwLine - chestLineO) / 2, take = (bust - waist) / 4;
+      const block = armholesAt(yChest, 0, { bBust: bwLine + share, fBust: chestLineO + share, si: take > 0 ? C.sideShapingShare * take : take });
+      const A = Math.ceil(block.sewnCm / ARMHOLE.stepCm - 0.01) * ARMHOLE.stepCm; armholeStandardCm = A;
+      const len = (y, w) => armholesAt(y, w).sewnCm;
+      const solve = (f, lo, hi) => { for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (f(m)) hi = m; else lo = m; } return (lo + hi) / 2; };
+      const deep = yChest + X.standardArmhole.dropCm, high = yChest - X.standardArmhole.raiseCm, full = X.standardArmhole.wideShare * sideGap / 2;
+      if (len(yChest, 0) < A) { if (len(deep, 0) >= A) yArm = solve((y) => len(y, 0) >= A, yChest, deep); }
+      else if (len(yChest, full) <= A) wide = solve((w) => len(yChest, w) <= A, 0, full);
+      else if (len(high, full) <= A) { wide = full; yArm = solve((y) => len(y, full) >= A, high, yChest); }
+    }
+    const { UB, UF, Cf, UFblockO, backSideDir, sideDirF, outB, outF, armB, armF } = armholesAt(yArm, wide);
+    if (!(Cf[0] < UFblockO[0] - 1)) return refuse('measurements', 'These measurements give a front narrower than the chest — check bust and the frame measurements.');
 
     // ---- waist darts, trued with the darts closed (as above) ----
     let backDart = null, backWaistPts, backWaistFinished;
@@ -1593,7 +1611,8 @@ function draftDesignedBodice(input) {
     const capSides = bodySides.filter((b) => ['cap', 'set', 'flat'].includes(sideMode(b)));
     let capInfo = null;
     if (capSides.length) {
-      const mode = shoulderStyle;
+      // the sleeve of such a top has a full head of its own, set in all round, whatever line its shoulder draws
+      const mode = standardArmhole ? 'set' : shoulderStyle;
       const single = capSides.length === 1;
       const lowerB = mode === 'set' ? armB.lowerCutLen : armB.lowerLen, lowerF = mode === 'set' ? armF.lowerCutLen : armF.lowerLen;
       const cap = draftCap({ J, jl, backLower: lowerB, backUpper: armB.upperLen, frontUpper: armF.upperLen, frontLower: lowerF, C, SA, r, mode, ease: X.set.crownEaseCm, cutSingle: single, sideWord: single ? capSides[0] : '' });
@@ -1702,6 +1721,9 @@ function draftDesignedBodice(input) {
       else if (capInfo.mode === 'flat') notes.push(`Flat shoulder${sideTxt}: a low crown (${fmt(capInfo.crownHeightCm)} cm) sewn into the upper armhole, so the shoulder line runs out flat and square; its hem is the ${fmt(J, 2)} cm sleeve join. Below the notches the underarm is open, as on the cap.`);
       else notes.push(`Cap sleeve${sideTxt}: sewn into the upper armhole only; its hem is the ${fmt(J, 2)} cm sleeve join. Under each arm about ${fmt(armB.lowerCutLen + armF.lowerCutLen)} cm of bodice armhole and ${fmt(capInfo.openEdgeCm)} cm of cap edge are not joined (an open underarm), so the lacing can run up to the armpit.`);
     }
+    if (capInfo && armholeStandardCm) notes.push(Math.abs(capInfo.armhole - armholeStandardCm) <= 0.3
+      ? `Armhole: ${fmt(capInfo.armhole)} cm on the stitching line, the one armhole all tops of this size are cut to, whatever their fit, so the crown of a sleeve of this size is the right length for any of them.`
+      : `Armhole: ${fmt(capInfo.armhole)} cm on the stitching line. The one armhole of this size is ${fmt(armholeStandardCm)} cm; these measurements and this fit do not reach it, so only a sleeve drafted with this top fits it.`);
     if (bareSides.length && !oneShoulder) notes.push(`Sleeveless: the armhole is cut in ${X.sleevelessCutInCm} cm at the shoulder point and bagged out, each layer facing the other, so it finishes the same on both faces.`);
     if (oneShoulder) notes.push(`One shoulder, the ${bare} side bare: the front and back are drafted whole (cut 1), the ${bare} armhole runs into a diagonal top edge from the ${otherSide(bare)} neck point. That edge is bagged out (each layer facing the other) with a 6 mm boning channel stitched through both layers ${X.boningInsetCm} cm below it, so it stays up. There is no sleeve join on the ${bare} side${armletSides.includes(bare) ? ', only the armlet' : ''}.`);
     if (armletSides.length) notes.push(`Armlet${armletSides.length > 1 ? 's' : ''}: a ${X.armlet.bandCm} cm reversible band round the upper arm whose lower edge carries the sleeve-join zip (exactly ${fmt(J, 2)} cm, ${C.capSleeve.lengthCm} cm below the shoulder point), hung from a ${X.armlet.strapWidthCm} cm strap caught in ${oneShoulder ? 'the top edge at the side' : 'the shoulder seam'}, with a snap tab to take the band in at the top.`);
@@ -1742,7 +1764,7 @@ function draftDesignedBodice(input) {
         ...(capInfo ? { capCrownCm: r1(capInfo.crownCm), capCrownHeightCm: r1(capInfo.crownHeightCm), armholeSewnCm: r1(capInfo.armhole),
           // how the crown meets the armhole: a set-in crown is the whole armhole plus its designed ease; a cap or a flat
           // crown is sewn into the upper armhole only (armholeSewnCm) and its lower edges hang open (js/join-facts.js)
-          capMode: capInfo.mode, ...(capInfo.mode === 'set' ? { capCrownEaseCm: X.set.crownEaseCm } : {}) } : {}),
+          capMode: capInfo.mode, ...(armholeStandardCm ? { armholeStandardCm } : {}), ...(capInfo.mode === 'set' ? { capCrownEaseCm: X.set.crownEaseCm } : {}) } : {}),
       },
       shape3d: {
         type: 'bodice', anchor: 'waist', bustCirc: r1(bustClosed + takeIn), waistCirc: r1(2 * (backWaistFinished + frontWaistFinished) + takeIn),

@@ -102,6 +102,9 @@ export function draftModule(kind, input = {}) {
   }
 }
 
+// the top a sleeve drafted without one is cut for
+const BLOCK = Object.freeze({shoulder:{style:'set'}, neck:{style:'crew'}, body:{fit:'fitted',length:'waist',closure:'back-zip',waistLap:true}});
+
 /** draftModule with a cut: resolve it, derive the options, pass the design to the drafter. */
 function draftDesigned(kind, spec, inp) {
   const vc = validateCut(kind, inp.cut, 'cut');
@@ -120,13 +123,13 @@ function draftDesigned(kind, spec, inp) {
     // outfit the actual bodice below supplies the crown, including its ease.
     const block = inp.bodice || draftModule('bodice', {
       measurements:inp.measurements, fit, allowances:inp.allowances,
-      cut:{shoulder:{style:'set'}, neck:{style:'crew'}, body:{fit:'fitted',length:'waist',closure:'back-zip',waistLap:true}}
+      detachable:true, cut:BLOCK
     }).draft;
     r = block ? miniDraft(block) : refuse('sleeve','This bodice cannot take mini sleeves.');
   } else {
     // faces (Fit Standard 0.2): only the face options a drafter shapes the pattern by (edges); reversible false = one face
     const faces = inp.faces && typeof inp.faces === 'object' ? inp.faces : null;
-    r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm }, design, drape, ...(faces ? { faces } : {}), ...(inp.reversible === false ? { reversible: false } : {}) });
+    r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm }, design, drape, ...(inp.detachable === true ? { detachable: true } : {}), ...(faces ? { faces } : {}), ...(inp.reversible === false ? { reversible: false } : {}) });
   }
   if (!r || typeof r !== 'object') return refuse(null, `The ${spec.label.toLowerCase()} could not be drafted.`);
   if (!r.ok || !r.draft) return r;
@@ -171,7 +174,7 @@ export function draftOutfit(modules, ctx = {}) {
       if (!mod || typeof mod !== 'object' || typeof mod.kind !== 'string' || !Object.hasOwn(MODULES, mod.kind)) return { ...refuse(`modules[${i}].kind`, `Unknown piece "${mod && typeof mod === 'object' ? String(mod.kind) : String(mod)}". Choose one of: ${DESIGN_KINDS.join(', ')}.`), module: i };
       const r = mod.cut == null
         ? draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, options: mod.options, allowances: c.allowances })
-        : draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, cut: mod.cut, drape: mod.drape, allowances: c.allowances, ...(mod.faces ? { faces: mod.faces } : {}), ...(mod.reversible === false ? { reversible: false } : {}),
+        : draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, cut: mod.cut, drape: mod.drape, allowances: c.allowances, ...(mod.detachable ? { detachable: true } : {}), ...(mod.faces ? { faces: mod.faces } : {}), ...(mod.reversible === false ? { reversible: false } : {}),
             ...(mod.kind==='sleeve' && mod.cut.sleeve?.length==='mini' ? {bodice:drafts.findLast(d=>d.kind==='bodice')} : {}) });
       if (!r.ok) {
         const label = MODULES[mod.kind].label;
@@ -184,6 +187,12 @@ export function draftOutfit(modules, ctx = {}) {
     const top = drafts.findLastIndex(d=>d.kind==='bodice');
     const sleeves = drafts.filter(d=>d.kind==='sleeve');
     if (top>=0 && (modules[top].detachable || sleeves.some(d=>d.shape3d.mini))) separateCrown(drafts[top],sleeves);
+    // sleeves on their own are drafted with the head they will have: the armhole of this wearer's tops is one length (js/standard.js ARMHOLE)
+    else if (top<0 && sleeves.length && modules.some(m=>m.kind==='sleeve' && m.detachable)) {
+      const first=modules.find(m=>m.kind==='sleeve');
+      const block=draftModule('bodice',{measurements:c.measurements,fit:first.fit || c.fit,allowances:c.allowances,detachable:true,cut:BLOCK});
+      if (block.ok) separateCrown(block.draft,sleeves);
+    }
     const joinChecks = [], missing = [], missingCodes = [], warnings = [], notes = [];
     if (c.fit == null && modules.some((m) => m.fit == null)) notes.push('No fit was chosen, so the outfit is drafted made to measure from your measurements. Choose a band (A–F) to draft it at the top of a band instead.');
     for (const d of drafts) {
@@ -203,7 +212,8 @@ export function draftOutfit(modules, ctx = {}) {
         const same = pj.circumferenceCm === j.circumferenceCm;
         const ok = cj.ok && same;
         const reason = ok
-          ? `${p.label} and ${d.label.toLowerCase()} join at ${fmt(j.circumferenceCm)} cm (band ${d.band}).`
+          ? j.join === 'sleeve' && p.shape3d.detachable && j.zipLengthCm ? `${p.label} and ${d.label.toLowerCase()} join at the armhole, ${fmt(j.zipLengthCm)} cm (band ${d.band}).`
+          : `${p.label} and ${d.label.toLowerCase()} join at ${fmt(j.circumferenceCm)} cm (band ${d.band}).`
           : `${p.label} (band ${p.band}, ${fmt(pj.circumferenceCm)} cm) and ${d.label.toLowerCase()} (band ${d.band}, ${fmt(j.circumferenceCm)} cm) will not zip together: ${cj.ok ? 'the join circumferences differ.' : cj.reason}`;
         joinChecks.push({ a: p.kind, b: d.kind, join: j.join, ok, reason, ...(ok ? {} : { code: cj.ok ? 'band' : cj.code }), circumferenceCm: { a: pj.circumferenceCm, b: j.circumferenceCm } });
         if (!ok) warnings.push(reason);

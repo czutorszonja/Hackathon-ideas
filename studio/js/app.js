@@ -1036,7 +1036,7 @@ export class StudioPage {
     const { groups, moduleFit } = resolveBands(measurements, fit);
     const derived = { groups, outfit: null, drafts: [], fitReport: [], fabric: null, kit: [], worn: [] };
     if (modules.length) {
-      const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind), detachable:isFittingTop(m), ...(m.cut ? { cut: m.cut, drape: m.drape } : {}) })),
+      const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind), detachable:isFittingTop(m) || m.kind==="sleeve", ...(m.cut ? { cut: m.cut, drape: m.drape } : {}) })),
         // fabric: false: the page works out each face's cloth itself (fabricFor), for the pieces
         // the visitor makes, so draftOutfit's own whole-outfit lay is not worked out as well
         { measurements, fit: moduleFit(modules[0].kind), fabricWidthCm: fabric.widthCm, fabric: false });
@@ -1526,7 +1526,7 @@ export class StudioPage {
       fit: { mode: (fit.fit || fit).mode, groups: Object.fromEntries(Object.entries(d.groups).filter(([g]) => modules.some((x) => GROUP_OF[x.kind] === g))) },
       modules: d.drafts.map((dr, i) => ({
         name: moduleName(modules[i].kind, modules[i].options), band: dr.band, fitMode: dr.fitMode, finished: dr.summary,
-        joins: dr.joins.map((j) => ({ join: j.join, side: j.side, circumferenceCm: j.circumferenceCm })),
+        joins: dr.joins.map((j) => ({ join: j.join, side: j.side, circumferenceCm: j.circumferenceCm, zipLengthCm: j.zipLengthCm })),
         fitNow: d.fitReport[i] ? d.fitReport[i].message : null,
       })),
       joinChecks: d.outfit.joinChecks.map((j) => ({ join: j.join, ok: j.ok, says: j.reason })),
@@ -3142,9 +3142,8 @@ export class StudioPage {
       // for an extension on its base, whether the two join edges meet
       const construction = draft ? draft.joins.filter((j) => j.side === "attaches" || joinCount(draft, j) > 0).map((j) => {
         const f = joinSideFacts(draft, j.join);
-        // zipLengthCm is the zip that fastens the piece: the armhole zip where the sleeve head travels with the sleeve
-        // (joinEdgeCm is then the standard sleeve join, the head's lower edge); lapCm is the lip this pattern cuts, or null
-        return f ? { join: f.join, side: f.side, claim: f.claim, claimWords: f.claimWords, zipLengthCm: f.armholeZipCm || f.zipLengthCm, ...(f.fastenedAt ? { at: f.fastenedAt, joinEdgeCm: f.zipLengthCm } : {}), start: f.start, lapCm: f.lapCm, measuredCm: f.measuredCm, says: f.statement } : null;
+        // zipLengthCm is the zip that fastens the piece (round the armhole for a sleeve with its own head); lapCm is the lip this pattern cuts, or null
+        return f ? { join: f.join, side: f.side, claim: f.claim, claimWords: f.claimWords, zipLengthCm: f.zipLengthCm, ...(f.fastenedAt ? { at: f.fastenedAt } : {}), start: f.start, lapCm: f.lapCm, measuredCm: f.measuredCm, says: f.statement } : null;
       }).filter(Boolean) : [];
       let pairing = null;
       if (draft && baseOf(m.kind)) {

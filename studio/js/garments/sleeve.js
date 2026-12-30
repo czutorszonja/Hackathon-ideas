@@ -1122,7 +1122,7 @@ function draftDesignedSleeve(input) {
     const leftSeam = squareStart(body.left), rightSeam = squareStart(body.right);
     const pieces = [];
     const name = `${sideWord ? `${sideWord[0].toUpperCase()}${sideWord.slice(1)} sleeve` : 'Sleeve'}`;
-    const marks = [], notches = [top[Math.floor(top.length / 2)], body.hem[Math.floor(body.hem.length / 2)]];
+    const marks = [], notches = [top[Math.floor(top.length / 2)], pointAtLength(body.hem, polyLen(body.hem) / 2).p];
     // wrist split: the underarm seam is left open for 10 cm above the hem, closed by snaps
     let edgesSeam = [{ name: 'underarm-front', pts: rightSeam, allowance: SA }];
     let edgesBack = [{ name: 'underarm-back', pts: leftSeam.slice().reverse(), allowance: SA }];

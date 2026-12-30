@@ -10,7 +10,7 @@
 import { PdfFile, artworkPlan, threadsOf } from "./artwork.js";
 import { num } from "./pattern-pdf.js";
 import { technicalFlats } from "./tech-flats.js";
-import { adjuster, capEyelets, edgeCm, eyeletsOf, fasteningsIn, openingOf, partOf, piece } from "./join-facts.js";
+import { adjuster, crownCm, edgeCm, eyeletsOf, fasteningsIn, headOf, openingOf, partOf, piece } from "./join-facts.js";
 import { JOIN_INTERFACE } from "./standard.js";
 import { shownSize, isShaped } from "./shown-size.js";
 import { shownColour, MEASUREMENT_LABELS } from "./copy.js";
@@ -124,9 +124,11 @@ function describe({ draft: d }) {
   if (/-base$/.test(d.kind)) { if (s.pleats) out.push(`${s.pleats.count} ${s.pleats.style} pleats`); if (d.kind === "skirt-base") out.push(`${cm(s.finishedLengthCm ?? s.lengthCm)} cm long from the waist`); if (adjuster(d, "waist-tabs")) out.push("button tabs over side vents at the waist"); if (s.hemLipCm) out.push(`a ${cm(s.hemLipCm)} cm lap hem over the hidden zip`); for (const x of s.slits || []) if (SLIT[x.at]) out.push(`a ${cm(x.heightCm)} cm ${x.inLip ? "vent in the lap" : "slit"} at the ${SLIT[x.at]}`); }
   if (d.kind === "skirt-length") { out.push(`${cm(s.lengthCm)} cm long below the join`); if (s.gatherRatio > 1) out.push("gathered into the join"); if (s.godets) out.push(`${s.godets.count} godets`); for (const x of s.slits || []) if (SLIT[x.at]) out.push(`${cm(x.heightCm)} cm slit at the ${SLIT[x.at]}`); }
   if (d.kind === "trouser-leg") { out.push(`${cm(s.lengthCm)} cm long below the join`); if (s.crease) out.push("sewn front crease"); if (s.bandCm) out.push("gathered into an ankle band"); if (s.cuffBandCm) out.push(`${cm(s.cuffBandCm)} cm cuff band`); }
-  if (d.kind === "sleeve") { out.push(`${cm(s.lengthCm)} cm long from the sleeve join`); if (d.pieces.some((p) => p.carried)) out.push("on a sleeve head that zips to the armhole"); }
+  if (d.kind === "sleeve") { const h = headOf(d); out.push(h ? `${cm(shoulderCm(d))} cm long from the shoulder` : `${cm(s.lengthCm)} cm long from the sleeve join`); if (h) out.push(partOf(h.id).startsWith("sleeve-head") ? "gathered into its own sleeve head, which zips to the armhole" : "cut in one piece with its own head, which zips to the armhole"); }
   return `${upper(out.join(", ").replace(/a-line/i, "A-line"))}.`;
 }
+/** How long a sleeve is from the shoulder: its own length below the underarm line and the head above it. */
+const shoulderCm = (d) => d.shape3d.mini ? d.summary.lengthCm : d.summary.fromShoulderCm ?? d.summary.lengthCm;
 const SLIT = { cf: "centre front", cb: "centre back", left: "left side", right: "right side" };
 const NOTE = { darts: "Darts", lacing: "Side lacing: eyelets over an underlay", cfZip: "Zip, centre front", cbZip: "Zip, centre back", cfSeam: "Centre front seam", cbSeam: "Centre back seam", joinZip: "Hidden zip under the lap hem (dashed)", waistband: "Waistband", tabs: "Side tab on a link button", gathers: "Gathers", pleats: "Pleats, stitched down at the top", crease: "Sewn crease", cfSlit: "Slit, centre front", cbSlit: "Slit, centre back", hemVent: "Vent in the hem", wrapEdge: "Wrap edge, folded back", sideSlit: "Side slit", sleeveJoin: "Sleeve joins its head" };
 
@@ -185,14 +187,13 @@ export function fasteningsOf(parts) {
     const row = (item, size, where, count = f.count, codes = part) => [{ item, size, count: String(count), where: `${codes}: ${where}` }];
     if (f.what === "zip") {
       if (f.at === "opening") return row(zip, long, `${f.side} opening`);
-      if (f.at === "armhole") return f.mate ? row(zip, long, f.count > 1 ? "armhole, one at each arm" : "armhole, one arm", f.count, `${part} and ${code.get(f.mate)}`) : row(`${zip}, the bodice half`, long, "armholes, only if sleeves are to zip on");
-      if (f.at === "head") return row(zip, long, "where the sleeve joins its head");
+      if (f.at === "armhole") return f.mate ? row(zip, long, f.count > 1 ? "armhole, one at each arm" : "armhole, one arm", f.count, `${part} and ${code.get(f.mate)}`) : f.side === "attaches" ? row(`${zip}, one half`, long, "round the crown; the other half is on the armhole it zips to") : row(`${zip}, the bodice half`, long, "armholes, only if sleeves are to zip on");
       if (f.at === "seat") return row("Reversible zip", long, "centre back seam, below the waistband");
       if (f.at === "ankle") return row("Reversible zip", long, "side seam above the hem, one in each leg");
       const where = { "skirt-length": `skirt join${f.side === "attaches" || f.draft.summary.hemLipCm ? ", under the lap hem" : ""}`, "trouser-leg": "leg join, one round each leg", sleeve: f.count === 1 ? "sleeve join, one arm" : "sleeve join, one round each arm" }[f.join];
       return f.side === "attaches" ? row(`${zip}, one half`, long, `${where}; the other half is on the base it zips to`) : f.mate ? row(zip, long, where) : row(`${zip}, the half on the base`, long, `${where}; the other half goes on the piece that zips on`);
     }
-    if (f.what === "eyelets") return [...row("Eyelets with washers, small", "", `${f.perEdge ? `${f.perEdge} on each laced edge, ` : ""}${cm(f.spacingCm)} cm apart`, f.sides), ...(f.underarm ? row("Eyelets, the same", "", "underarm of the sleeve heads, laced on with the sides", f.underarm) : []), ...row("Lacing cord or ribbon", `about ${f.laceCm} cm`, "one for each side", f.laces)];
+    if (f.what === "eyelets") return [...row("Eyelets with washers, small", "", `${f.perEdge ? `${f.perEdge} on each laced edge, ` : ""}${cm(f.spacingCm)} cm apart`, f.sides), ...(f.underarm ? row("Eyelets, the same", "", "underarm of the cap sleeves, laced on with the sides", f.underarm) : []), ...row("Lacing cord or ribbon", `about ${f.laceCm} cm`, "one for each side", f.laces)];
     if (f.what === "buttons") return row("Flat sew-through buttons", `about ${f.mm} mm`, { tabs: "two link buttons, a button on each face joined by a thread shank", waistband: "one link button, where the back waistband closes", band: "link buttons on the ankle bands" }[f.at]);
     if (f.what === "snaps") return row(f.at === "lap" ? "Snaps, hidden" : "Snaps", f.no || "", { wrap: "inside the flap of the wrap", hem: "where the hem opens", armlet: "armlet tab, one on each armlet", lap: "hem of the bodice to the waistband" }[f.at]);
     if (f.what === "ring") return row("Ring", long, "on the tab at the corner of the wrap");
@@ -204,7 +205,7 @@ export function fasteningsOf(parts) {
 export function interfacingOf(parts) {
   const out = [];
   for (const { draft: d, code } of parts) for (const [i, p] of d.pieces.entries()) {
-    if (!p.carried && (p.guides || []).some((g) => g.kind === "eyelet-strip")) out.push({ no: `${code}${i + 1}`, what: `Eyelet strips, ${p.name.toLowerCase()}`, size: `3 x ${cm(sideCm(p))} cm`, count: p.cutSingle && !edgeCm(p, "side-left") ? 1 : 2 });
+    if ((p.guides || []).some((g) => g.kind === "eyelet-strip")) out.push({ no: `${code}${i + 1}`, what: `Eyelet strips, ${p.name.toLowerCase()}`, size: `3 x ${cm(sideCm(p))} cm`, count: p.cutSingle && !edgeCm(p, "side-left") ? 1 : 2 });
     if (/^waistband/.test(partOf(p.id))) out.push({ no: `${code}${i + 1}`, what: p.name, size: "the whole piece", count: p.copies || 1 });
   }
   return out;
@@ -264,9 +265,11 @@ export function measuresOf(d) {
     add("Top edge", "round one leg, on the zip line", s.joinMeasuredCm ?? s.joinCm, "join"); add("Knee", isNum(s.kneeLineCm) ? `round one leg, ${cm(s.kneeLineCm)} cm below the zip line` : "round one leg", s.kneeCm, "girth"); add("Widest point", "round one leg", s.widestCm, "girth"); add(s.bandCm ? "Ankle band" : "Hem", "round one leg", s.hemCm, "girth", { across: "hem", half: 1 });
     const crease = piece(d, "front-outer"); add("Length", "zip line to hem, down the crease", crease ? edgeCm(crease, "crease") : s.lengthCm, "length", { down: "leg" }); if (b) add(s.bandCm ? "Inside leg, above the band" : "Inside leg", "zip line to hem, along the seam", edgeCm(b, "inseam"), "length"); add("Hem split", "hem to the top of the split", s.hemSplitCm, "small");
   } else if (d.kind === "sleeve") {
-    const head2 = d.pieces.find((p) => p.carried); if (head2) add("Sleeve head", "round the crown, eased to the armhole", Object.keys(head2.edges).filter((e) => /^crown/.test(e)).reduce((t, e) => t + edgeCm(head2, e), 0), "small");
-    add("Sleeve join", head2 ? "round the arm, where it meets its head" : "round the arm, on the zip line", s.topCircumferenceCm, "join"); for (const r of s.ringsCm || []) if (r.at === "elbow" || (r.at === "wrist" && abs(r.d - s.lengthCm) > 1)) add(upper(r.at), `round the sleeve, ${cm(r.d)} cm below the join`, r.circ, "girth");
-    add(s.bandCm ? "Cuff" : "Hem", "all round the hand opening", s.hemCircumferenceCm ?? s.hemCm, "small"); add("Length", "sleeve join to hem", s.lengthCm, "length", { outside: true }); if (s.bandCm) add("Cuff depth", "finished", s.bandCm, "small");
+    // measured from the shoulder where the sleeve has its own head, from the zip line round the arm where it has none
+    const h = headOf(d), mini = !!d.shape3d.mini, puff = h && partOf(h.id).startsWith("sleeve-head"), down = h && !mini ? shoulderCm(d) - s.lengthCm : 0, from = h ? "shoulder" : "join";
+    if (h) add("Crown", "round the sleeve head, eased to the armhole", crownCm(h), "small"); if (h && !mini) add("Crown height", "top of the crown to the underarm", s.crownHeightCm, "small");
+    if (!mini) add(h ? (puff ? "Sleeve head, lower edge" : "Upper arm") : "Sleeve join", h ? (puff ? "round the arm, where the puff is gathered in" : `round the sleeve, ${cm(down)} cm below the shoulder`) : "round the arm, on the zip line", s.topCircumferenceCm, "join"); for (const r of s.ringsCm || []) if (r.at === "elbow" || (r.at === "wrist" && abs(r.d - s.lengthCm) > 1)) add(upper(r.at), `round the sleeve, ${cm(r.d + down)} cm below the ${from}`, r.circ, "girth");
+    add(s.bandCm ? "Cuff" : "Hem", "all round the hand opening", s.hemCircumferenceCm ?? s.hemCm, "small"); add("Length", h ? "shoulder to hem" : "sleeve join to hem", s.lengthCm + down, "length", { outside: true }); if (s.bandCm) add("Cuff depth", "finished", s.bandCm, "small");
   }
   return out;
 }
@@ -338,9 +341,9 @@ function stepsOf({ draft: d }, parts) {
     if (s.gatheredEdgeCm) out.push(`Gather the lower edge of each leg from ${cm(s.gatheredEdgeCm)} to ${cm(s.bandCm)} cm and sew on the ankle band. It closes with a buttonhole and a link button.`); out.push(...own(d, /^Cuff band/));
     out.push(`Place the layers right sides together with the free half of the ${cm(s.joinCm)} cm zip between them at the top edge, starting at the ${JOIN_INTERFACE["trouser-leg"].start}. Stitch, turn and press.`);
   } else if (d.kind === "sleeve") {
-    const carried = d.pieces.some((p) => p.carried); out.push(...own(d, /^Puff/)); out.push("Sew the underarm seam in each layer and press it open."); const full = has(d, "cuff") ? edgeCm(piece(d, "sleeve"), "hem") : 0; if (full > s.hemCircumferenceCm + 1) out.push(`Gather the lower edge of each layer from ${cm(full)} to ${cm(s.hemCircumferenceCm)} cm.`); if (has(d, "cuff")) out.push(`Join the ends of each ${piece(d, "cuff").name.toLowerCase()} and sew it to the hem of the sleeve.`); out.push(...own(d, /^Hand length/));
-    if (has(d, "sleeve")) out.push(`Put one layer inside the other, wrong sides together, and bag out the hem. Close the top edge with the zip tape between the layers, ${cm(s.topCircumferenceCm)} cm, starting at the ${JOIN_INTERFACE.sleeve.start}.`);
-    if (carried) out.push(`Make up the sleeve head in the same way: the other half of that zip at its lower edge, and the free half of the armhole zip round the crown${s.crownEaseCm ? `, easing in ${cm(s.crownEaseCm)} cm` : ""}.${capEyelets(d) ? ` Work the ${capEyelets(d)} eyelets in its underarm edges, which are laced with the sides.` : ""}`);
+    const h = headOf(d), puff = h && partOf(h.id).startsWith("sleeve-head"); out.push(...own(d, /^Puff/)); out.push("Sew the underarm seam in each layer and press it open."); const full = has(d, "cuff") ? edgeCm(piece(d, "sleeve"), "hem") : 0; if (full > s.hemCircumferenceCm + 1) out.push(`Gather the lower edge of each layer from ${cm(full)} to ${cm(s.hemCircumferenceCm)} cm.`); if (has(d, "cuff")) out.push(`Join the ends of each ${piece(d, "cuff").name.toLowerCase()} and sew it to the hem of the sleeve.`); out.push(...own(d, /^Hand length/));
+    if (has(d, "sleeve")) out.push(`Put one layer inside the other, wrong sides together, and bag out the hem. ${h ? `Ease the crown${s.crownEaseCm ? ` by ${cm(s.crownEaseCm)} cm` : ""} to the free half of the ${cm(s.armholeCm)} cm armhole zip and close it with the tape between the layers` : `Close the top edge with the zip tape between the layers, ${cm(s.topCircumferenceCm)} cm`}, starting at the ${JOIN_INTERFACE.sleeve.start}.`);
+    if (h && d.shape3d.mini) out.push(`Hem or bag out the lower edge of the sleeve head. Close the crown with the free half of the ${cm(s.armholeCm)} cm armhole zip between the layers${s.crownEaseCm ? `, easing in ${cm(s.crownEaseCm)} cm` : ""}.`);
   }
   return out;
 }

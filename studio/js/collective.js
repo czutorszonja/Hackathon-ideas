@@ -5,7 +5,8 @@ import { clothFor, hangNote, coloursOf, recommend, gap, lab, SAME, paletteById, 
 import { suitability as clothSuits, constructionWord } from "./cloth.js";
 export { fabrics, everyFabric } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
-import { draftModule } from "./garments/index.js";
+import { draftModule, draftOutfit } from "./garments/index.js";
+import { isFittingTop } from "./fitting-set.js";
 import { joinSideFacts, claimLine } from "./join-facts.js";
 import { pieces, zipPart, basePart } from "./collective-data.js";
 import { madeToOrder } from "./prices.js";
@@ -81,10 +82,13 @@ export function constructionOf(item, page) {
   const baseDraft = bi>=0 && page.derived?.drafts ? page.derived.drafts[bi] : null;
   const band = baseDraft?.band || fit.band || "B";
   try {
-    const r = draftModule(part.kind, {cut:part.cut, drape:(item.set || item).drape, measurements:page.measurements,
-      fit: fit.mode==="measure" && !baseDraft ? {mode:"measure"} : {mode:"band", band}});
-    const j = r.ok && r.draft.joins[0];
-    return j ? claimLine(joinSideFacts(r.draft, j.join)) : "";
+    const spec = {cut:part.cut, drape:(item.set || item).drape, fit: fit.mode==="measure" && !baseDraft ? {mode:"measure"} : {mode:"band", band}};
+    // a sleeve has its own head, and a top gives it the armhole: both are drafted as they are worn
+    const whole = part.kind==="sleeve" || isFittingTop({...part, uid:`mk-${item.id}`});
+    const r = whole ? draftOutfit([{kind:part.kind, detachable:true, ...spec}], {measurements:page.measurements, fabric:false})
+      : draftModule(part.kind, {...spec, measurements:page.measurements});
+    const d = r.ok && (whole ? r.drafts[0] : r.draft), j = d && d.joins[0];
+    return j ? claimLine(joinSideFacts(d, j.join)) : "";
   } catch { return ""; }
 }
 export function joinText(item) {

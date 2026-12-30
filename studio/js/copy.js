@@ -372,7 +372,7 @@ export const KIT = Object.freeze({
   zip: ({ at, side, mate, count, cm }) => {
     const kind = at === "seat" || at === "ankle" ? "reversible zip" : "reversible separating zip";
     const half = (at === "join" && side === "attaches") || (at === "armhole" && !mate);
-    return `${count > 1 ? `${count} × ` : ""}${kind}, ${toMm(cm)} cm${half ? " (one half of each used)" : ["join", "armhole", "head"].includes(at) ? ", custom cut" : ""}`;
+    return `${count > 1 ? `${count} × ` : ""}${kind}, ${toMm(cm)} cm${half ? " (one half of each used)" : ["join", "armhole"].includes(at) ? ", custom cut" : ""}`;
   },
   eyelets: ({ count, laces, laceCm }) => `${count} eyelets and ${laces} laces, about ${laceCm} cm each`,
   buttons: ({ count, mm }) => `${count} buttons, about ${mm} mm`,
@@ -384,13 +384,13 @@ export const KIT = Object.freeze({
     zip: ({ at, side, join, name, mate, count }) => {
       const pair = count > 1 ? ` (one at each ${join === "trouser-leg" ? "leg" : "arm"})` : "";
       if (at === "opening") return `${side} opening`;
+      if (at === "armhole" && side === "attaches") return `round the crown of the sleeve${pair}; the other half goes on the armhole it zips to`;
       if (at === "armhole") return mate ? `the armhole${pair}; the other half goes on the sleeves` : `the armhole${pair}, only if sleeves are to zip on`;
-      if (at === "head") return `where the sleeve joins its head${pair}`;
       if (at === "seat") return "centre back seam, below the waistband";
       if (at === "ankle") return "side seam above the hem, one in each leg";
       return side === "attaches" ? `zips onto its base${count > 1 ? ", one zip for each of the pair" : ""}` : `the ${name.toLowerCase()}${pair}; the other half goes on the piece that zips on`;
     },
-    eyelets: ({ perEdge, underarm, spacingCm }) => `side lacing, ${perEdge ? `${2 * perEdge} eyelets each side, ` : ""}${spacingCm} cm apart${underarm ? `, and ${underarm} under the arms of the sleeve heads` : ""}`,
+    eyelets: ({ perEdge, underarm, spacingCm }) => `side lacing, ${perEdge ? `${2 * perEdge} eyelets each side, ` : ""}${spacingCm} cm apart${underarm ? `, and ${underarm} under the arms of the cap sleeves` : ""}`,
     buttons: ({ at }) => ({
       tabs: "a link button each side for the waist tabs, two buttons in each (the tabs are in the pattern)",
       waistband: "a link button where the back waistband closes, two buttons in it",
