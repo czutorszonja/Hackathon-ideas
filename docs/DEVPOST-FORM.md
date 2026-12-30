@@ -27,7 +27,7 @@ https://szugar-remnant-room.pages.dev/
 ```
 
 ```text
-https://github.com/czutorszonja/Hackathon-ideas
+https://github.com/czutorszonja/szugar-agentic-website
 ```
 
 ## About the project

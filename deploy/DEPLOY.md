@@ -134,7 +134,7 @@ You need a free Cloudflare account. Do this twice, once per row of the table.
 2. Go to **Workers & Pages**, then **Create**, then the **Pages** tab, then
    **Connect to Git**.
 3. Choose **GitHub**. The first time, let Cloudflare see the repository
-   `czutorszonja/Hackathon-ideas` (it can stay private).
+   `czutorszonja/szugar-agentic-website` (it can stay private).
 4. Pick that repository, then **Begin setup**.
 5. Fill in:
    - **Project name:** `szugar-studio` (then `szugar-remnant-room`).
