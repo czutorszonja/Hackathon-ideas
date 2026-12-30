@@ -976,23 +976,40 @@ export class PageView {
     return out;
   }
 
+  /** How low a tag's middle may stand on each side ({true: right, false: left}): over the buttons that are there, wherever the layout has put them. */
+  tagFloor(box) {
+    const b = box.getBoundingClientRect(), out = { true: b.height - 90, false: b.height - 90 };
+    for (const n of document.querySelectorAll(".stage-tools > *")) {
+      const r = n.getBoundingClientRect(); if (!r.width || !r.height || r.bottom <= b.top) continue;
+      const y = r.top - b.top - (box.classList.contains("is-short") ? 17 : 24), mid = b.left + b.width / 2;
+      if (r.left < mid - 60) out.false = Math.min(out.false, y); if (r.right > mid + 60) out.true = Math.min(out.true, y);
+    }
+    return out;
+  }
+
   /** The tags stand beside the clothes, not on them: sleeves and the base on the right, the rest on the left, each with a line to its piece. */
   placeApartTags(anchors) {
     const box = $("#stage-labels");
     const w = box.clientWidth || 0; const h = box.clientHeight || 0; const narrow = w < 480;
-    box.classList.toggle("is-narrow", narrow);
+    box.classList.toggle("is-narrow", narrow); const short = narrow && h < 200; box.classList.toggle("is-short", short);
     const list = (Array.isArray(anchors) ? anchors : []).filter((a) => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.label)
       .map((a) => ({ ...a, right: /^(sleeve|skirt-base|shorts-base)$/.test((this.page.modules.find((m) => m.uid === a.uid) || {}).kind) })).sort((a, b) => a.y - b.y);
     const have = new Map([...box.querySelectorAll(".apart-tag")].map((n) => [n.dataset.uid, n]));
-    const keep = new Set(); const last = { true: 0, false: 0 }; const lines = [];
-    const edge = Math.min(w / 2 - (narrow ? 6 : 16), 390);
+    const keep = new Set(); const lines = [];
+    const edge = Math.min(w / 2 - (narrow ? 6 : 16), 390), gap = short ? 30 : narrow ? 36 : 40;
+    // inside the stage and clear of the buttons at its foot (on a phone two of them stand one over the other at the left), and
+    // never on the tag above it: from the top down, then what is too low moves up
+    const foot = this.tagFloor(box);
+    for (const right of [true, false]) {
+      const side = list.filter((a) => a.right === right); side.forEach((a, i) => { a.at = Math.max(i ? side[i - 1].at + gap : 0, a.y); });
+      for (let i = side.length - 1; i >= 0; i--) side[i].at = Math.min(side[i].at, i === side.length - 1 ? foot[right] : side[i + 1].at - gap);
+    }
     for (const a of list) {
       let n = have.get(a.uid);
       if (!n) { n = el("button", { type: "button", class: "apart-tag", dataset: { uid: a.uid } }, el("span"), el("span", { class: "apart-tag__do", text: APART.pattern })); box.append(n); }
       if (n.firstChild.textContent !== a.label) { n.firstChild.textContent = a.label; n.setAttribute("aria-label", APART.open(a.label)); }
       n.toggleAttribute("aria-current", !!this.patternModule && this.patternModule.uid === a.uid && document.documentElement.dataset.currentPanel === "make");
-      // inside the stage, clear of the toolbar at its foot, and never on the tag above it
-      const y = Math.max(last[a.right] + (narrow ? 36 : 40), Math.min(a.y, h - (narrow && !a.right ? 118 : 90))); last[a.right] = y;
+      const y = Math.max(short ? 15 : 18, a.at);
       const x = w / 2 + (a.right ? edge : -edge); const wide = n.offsetWidth || 0;
       n.style.left = `${Math.round(a.right ? x - wide : x)}px`;
       n.style.top = `${Math.round(y)}px`;
@@ -1189,8 +1206,11 @@ export class PageView {
       if (geoKey === this.lastGeoKey && typeof ctl.setModuleFace === "function" && faces.every(([u]) => u != null)) {
         for (const [uid, side] of faces) ctl.setModuleFace(uid, side);
       } else {
-        // a new set of pieces closes Pieces apart (the stage zips everything back first)
-        if (this.apart) this.setApart(false, { quiet: true });
+        // a new or a recut piece closes Pieces apart (the stage zips everything back first, so it is seen going on);
+        // a new colour leaves the pieces as they lie
+        const shape = JSON.stringify(drafts.map((d) => [d.uid ?? d.index, d.kind, d.band, d.fitMode, d.shape3d])), recoloured = this.apart && shape === this.lastShape;
+        if (this.apart && !recoloured) this.setApart(false, { quiet: true });
+        this.lastShape = shape;
         ctl.setFace(page.preview.face);
         ctl.setBodyChange(page.preview.bodyChangeCm);
         // an attach, remove or swap slides along its zip (K8); anything else changes as before
@@ -1199,6 +1219,7 @@ export class PageView {
         if (mo) this.lastMotion = mo;
         if (animate) ctl.setOutfit(drafts, { animate });
         else ctl.setOutfit(drafts);
+        if (recoloured) this.setApart(true, { quiet: true });
         this.lastFace = page.preview.face;
         this.lastChange = page.preview.bodyChangeCm;
       }

@@ -150,7 +150,7 @@
   :root[data-studio="chat"][data-apart] :is(.stage-chips, .stage-label) { display: none; }
   /* the same beside an open panel, with View on the right */
   :root[data-studio="side"] .stage-tools { left: 8px; right: 8px; bottom: 10px; justify-content: space-between; align-items: flex-end; }
-  :root[data-studio="side"] .tool-pair { flex-direction: column; align-items: flex-start; }
+  :root[data-studio="side"] .tool-pair { order: -1; margin-right: auto; flex-direction: column; align-items: flex-start; }
   :root[data-studio="side"] .tool-pair > .tool-btn { min-height: 40px; padding: 0 10px; font-size: .84rem; }
   :root[data-studio="chat"] .studio-split {
     display: grid; place-items: center; position: fixed; z-index: 7; left: calc(50% - 60px); width: 120px; bottom: calc(var(--sheet-height) - 14px); height: 28px; cursor: row-resize; touch-action: none;

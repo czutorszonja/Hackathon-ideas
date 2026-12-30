@@ -101,7 +101,7 @@ everyday pieces in matte wool crepe that zip and snap into 47 garments.
 
 | Group | Pieces (side 1 / side 2) | Joins |
 | --- | --- | --- |
-| Tops | Crew top (Pearl / Ink), Waistcoat (Camel / Oxblood) | sleeves zip onto the crew top's cap; the waistcoat has no sleeve zip |
+| Tops | Crew top (Pearl / Ink), Waistcoat (Camel / Oxblood) | sleeves zip in at the armhole (the plain crew top: onto its cap); the waistcoat has no sleeve zip |
 | Sleeves | Long, Elbow, Bell (Pearl / Ink) | at the armhole; on the crew top's cap, 10 cm below the shoulder point |
 | Skirt | Mini base, Knee length (pencil), Midi length (A-line) (Ink / Camel) | a length zips on 36 cm below the waist |
 | Trousers | Shorts base, Knee legs, Slim ankle legs, Wide legs (Ink / Camel) | legs zip on 6 cm below the crotch |

@@ -1621,7 +1621,7 @@ function* front(steps, talk, text, buttons = false) {
       const whole = s.kinds.includes("bodice") && s.kinds.some((k) => ["lower", "skirt", "legs"].includes(k));
       const bare = /\b(?:sleeveless|strapless|strappy|off[- ]the[- ]shoulder|(?:no|without) sleeves)\b/.test(s.text);
       const d = draft(s.text, { kinds: s.kinds.length ? s.kinds : [], turn: s.turn || 0, traits, stay: whole ? [] : stays(on, [], bare).map((m) => m.kind) });
-      const keep = whole ? [] : stays(on, d.want, bare), name = nameOf(s, d);
+      const keep = whole ? [] : stays(on, d.want, bare), name = nameOf(s, d), shouldered = d.want.includes("sleeve") ? keep.find(bareOwn) : null;
       const r = yield* drawn(name, d, keep);
       if (!r.ok) return r.said;
       // the cloth: what was asked, or one that goes with what stays on
@@ -1661,7 +1661,7 @@ function* front(steps, talk, text, buttons = false) {
       const lines = topped ? [`${says[0].line}, with sleeves ${says[1].line}`] : says.map((x) => (says.length > 1 ? `${/^[aeiou]/i.test(x.name) ? "an" : "a"} ${x.name}`.replace(/^an? (?=.*(?:sleeves|trousers|shorts)$)/, "") + ` (${x.line})` : x.line));
       const own = says.length === 1 ? says[0].name : s.as || (whole ? "outfit" : `top with ${says[1].name}`), them = many && says.length === 1;
       const colours = used.size === 1 ? clothName([...used.keys()][0], asked) : list([...used].map(([k, v]) => `${clothName(k, asked)} for the ${v[0]}`));
-      const zips = extra ? "I put plain shorts under it." : d.want.length > 1 ? "" : d.want[0] === "sleeve" ? `They zip onto your ${top ? lowerOwn(shortName(top)) : "crew top"}.` : r.pieces.length > 1 ? (d.want[0] === "legs" ? "Unzip the legs and the shorts are a garment of their own." : "Unzip the length and it is a mini.") : "";
+      const zips = extra ? "I put plain shorts under it." : d.want.length > 1 ? "" : d.want[0] === "sleeve" ? `They zip onto your ${top ? lowerOwn(shortName(top)) : "crew top"}${shouldered ? ", which has a shoulder for them now" : ""}.` : r.pieces.length > 1 ? (d.want[0] === "legs" ? "Unzip the legs and the shorts are a garment of their own." : "Unzip the length and it is a mini.") : "";
       const led = d.says.find((x) => x.led);
       // "warm for winter, and I can wear it in summer if I detach the length": which pieces do that
       const long = r.pieces.some((p) => p.kind === "skirt-length"), legs = r.pieces.some((p) => p.kind === "trouser-leg"), arms = r.pieces.some((p) => p.kind === "sleeve");
@@ -1732,11 +1732,13 @@ function* front(steps, talk, text, buttons = false) {
     return `${before}${also ? `${also} ` : ""}${look}${tip ? ` ${tip}` : ""}${own && traits.length ? "" : own ? " Tell me your shape too, such as “full hips, small bust”, and I choose for that." : ` ${ask}`}`;
   };
   const lowerOwn = (name) => (pieces.some((p) => p.name === name) ? name : lower(name));
+  const zipsSleeves = (m) => ((worn().find((p) => p.uid === m.uid) || {}).joins || []).some((j) => j.id === "sleeve");
+  /** The visitor's own top with bare shoulders: the studio gives it a shoulder when sleeves are drawn for it (app.js recutForSleeves). */
+  const bareOwn = (m) => m.kind === "bodice" && /^pc-/.test(m.uid || "") && !!(m.design && m.design.cut) && !zipsSleeves(m);
   /** What stays on when `want` is replaced: everything in another place, and a top only where sleeves can zip to it. */
   function stays(on, want, bare) {
     const lowers = KINDS.base, gone = new Set(want.flatMap((k) => (k === "sleeve" ? ["sleeve"] : k === "bodice" ? ["bodice", ...(bare ? ["sleeve"] : [])] : lowers)));
-    const zips = (m) => ((worn().find((p) => p.uid === m.uid) || {}).joins || []).some((j) => j.id === "sleeve");
-    return on.filter((m) => !gone.has(m.kind) && !(want.includes("sleeve") && m.kind === "bodice" && !zips(m)) && !(bare && !want.length && m.kind === "sleeve"));
+    return on.filter((m) => !gone.has(m.kind) && !(want.includes("sleeve") && m.kind === "bodice" && !zipsSleeves(m) && !bareOwn(m)) && !(bare && !want.length && m.kind === "sleeve"));
   }
   const capital = (x) => x.charAt(0).toUpperCase() + x.slice(1);
   const nameOf = (s, d) => capital(d.says.length === 1 ? d.says[0].name : `${/\bsun[- ]?god/.test(s.text || "") ? "sun goddess" : d.mood ? { hippie: "hippie", work: "office", dark: "gothic", evening: "evening", light: "summer", minimal: "minimal", casual: "weekend" }[d.mood] : "new"} ${s.as || "outfit"}`).slice(0, 24);

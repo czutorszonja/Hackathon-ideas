@@ -832,6 +832,13 @@ function plainModules(look, baseFaces) {
   return look.pieces.map((p, i) => moduleFromPiece(p, i, look.id, baseFaces, cloth[i] || null));
 }
 
+/** What a saved kept piece says it was cut with (setBeside), checked again; {} when it says nothing or it does not pass. */
+function checkCutWith(x) {
+  const w = x.cutWith, half = { "skirt-base": "skirt-length", "shorts-base": "trouser-leg" }[x.kind];
+  if (!isPlainObject(w) || typeof w.look !== "string" || !/^[\w-]{1,40}$/.test(w.look)) return {};
+  if (w.cut == null || !half) return { cutWith: { look: w.look } };
+  const v = validateCut(half, w.cut); return v.ok ? { cutWith: { look: w.look, cut: v.cut, drape: DRAPES.includes(w.drape) ? w.drape : "medium" } } : {};
+}
 /** The visitor's own sleeveless top, cut again so sleeves zip on: {module, armlets}; null for anyone else's piece. */
 function recutForSleeves(m) {
   if (!m || m.kind !== "bodice" || !/^pc-/.test(m.uid || "") || !m.cut || !bareShoulders(m.cut)) return null;
@@ -1457,31 +1464,39 @@ export class StudioPage {
     };
   }
 
-  /**
-   * A piece's cloth for getState: per face {fabric, colour} (fabric-options.js ids, as The Remnant
-   * Room sells it; onRequest: none in stock), or null for a studio colour the shop does not stock.
-   * The face names are in faces; the metres and prices in fabric.perFace.
-   */
-  /** The maker's facts for a marketplace piece (uid "mk-<design>-<part>"), or null for the studio's own. */
   /** How a skirt, trousers or full sleeves designed here hang: the cut of the length or the legs, for them and for the base they were designed with (the base keeps its line when they are off); of a sleeve, its rings as drafted. */
   hangOf(m, draft = null) {
     if (!/^(skirt|shorts|trouser|sleeve$)/.test(m.kind) || !/^pc-/.test(m.uid || "") || !m.cut) return null;
-    const look = this.looks.find((l) => l.id === m.look && l.mode !== "preset"), below = /^skirt/.test(m.kind) ? "skirt-length" : "trouser-leg";
+    const below = /^skirt/.test(m.kind) ? "skirt-length" : "trouser-leg", w = m.look ? null : m.cutWith;
+    const look = w ? { id: w.look, pieces: w.cut ? [{ kind: below, cut: w.cut, drape: w.drape }] : [] } : this.looks.find((l) => l.id === m.look && l.mode !== "preset");
     if (!look) return null;
     if (m.kind === "sleeve") {
       // (full: clearly wider than at the shoulder and drawn in again at its end; pleats and flared cuffs have their own drawing)
       const s = m.cut.sleeve, rings = (draft && draft.shape3d && draft.shape3d.rings) || [], c = (s && s.cuff) || {}; if (!s || rings.length < 3 || s.folds === "pleated" || c.type === "flare") return null;
       const wide = rings.reduce((a, b) => (b.circ > a.circ + 0.01 ? b : a)), end = rings[rings.length - 1], cm = (v) => Math.round(v * 10) / 10; if (wide.circ < 1.2 * rings[0].circ || end.circ > 0.8 * wide.circ) return null;
-      return { look: m.look, sleeve: { profile: s.profile, slim: cm(rings[0].circ), full: cm(wide.circ), at: cm(wide.d), end: cm(end.d), band: c.type === "band" ? c.lenCm || 6 : 2 } };
+      return { look: look.id, sleeve: { profile: s.profile, slim: cm(rings[0].circ), full: cm(wide.circ), at: cm(wide.d), end: cm(end.d), band: c.type === "band" ? c.lenCm || 6 : 2 } };
     }
     const len = m.kind === below ? m : (look.pieces || []).find((p) => p.kind === below), cut = len && len.cut, s = cut && cut.skirt, plain = (c) => !c || !["pleats", "slits"].some((k) => (Array.isArray(c[k]) ? c[k].length : c[k] && c[k].style !== "none"));
     if (below === "trouser-leg") {
       const g = cut && cut.leg; if (!plain(m.cut) || !plain(cut) || (g && (g.shape || g.hemSplit)) || (cut && cut.hem && cut.hem.shape && cut.hem.shape !== "level")) return null;
-      return { look: m.look, legs: g ? { silhouette: g.silhouette, length: g.length, crease: !!g.crease, cuff: g.cuff || "none" } : {} };
+      return { look: look.id, legs: g ? { silhouette: g.silhouette, length: g.length, crease: !!g.crease, cuff: g.cuff || "none" } : {} };
     }
     if (!s || cut.wrap || cut.tiers || (cut.slits || []).length || (cut.hem && cut.hem.shape && cut.hem.shape !== "level") || (cut.asym && cut.asym.side !== "none")) return null;
-    return { look: m.look, silhouette: s.silhouette, length: s.length, folds: s.folds || null, drape: len.drape || "medium", extraCm: s.extraCm || 0, suns: s.suns || 1 };
+    return { look: look.id, silhouette: s.silhouette, length: s.length, folds: s.folds || null, drape: len.drape || "medium", extraCm: s.extraCm || 0, suns: s.suns || 1 };
   }
+  /**
+   * A piece kept beside a new design: it leaves its look, and carries how it was cut (`cutWith`: that look, and of a base
+   * the length or legs it was designed with), so a full skirt stays full when sleeves are zipped on. Not when the new
+   * design (`added`: its kinds) brings the other half: the two are then cut by different designs.
+   */
+  setBeside(m, added) {
+    const mate = { "skirt-base": "skirt-length", "skirt-length": "skirt-base", "shorts-base": "trouser-leg", "trouser-leg": "shorts-base" }[m.kind], { cutWith, ...rest } = m;
+    if (!m.look) return cutWith && added.includes(mate) ? rest : m;
+    const look = this.looks.find((l) => l.id === m.look && l.mode !== "preset"), half = look && /-base$/.test(m.kind) ? look.pieces.find((p) => p.kind === mate) : null;
+    return { ...rest, look: null, ...(look && !added.includes(mate) ? { cutWith: { look: look.id, ...(half && half.cut ? { cut: clone(half.cut), drape: half.drape || "medium" } : {}) } } : {}) };
+  }
+
+  /** The maker's facts for a marketplace piece (uid "mk-<design>-<part>"), or null for the studio's own. */
   makerOf(m) {
     const id = /^mk-/.test(m.uid || "") ? m.uid.replace(/^mk-/, "").replace(/-\d+$/, "") : null;
     const item = id ? MARKET_PIECES.find((p) => p.id === id) : null;
@@ -1493,6 +1508,11 @@ export class StudioPage {
     return { name: item.maker, design: item.name, cloth: item.fabric, original: worn === item.fabric, licence };
   }
 
+  /**
+   * A piece's cloth for getState: per face {fabric, colour} (fabric-options.js ids, as The Remnant
+   * Room sells it; onRequest: none in stock), or null for a studio colour the shop does not stock.
+   * The face names are in faces; the metres and prices in fabric.perFace.
+   */
   clothState(m) {
     const choice = m.faces || this.faces;
     const face = (side) => {
@@ -2396,6 +2416,7 @@ export class StudioPage {
         drape: DRAPES.includes(x.drape) ? x.drape : "medium", faces,
         look: typeof x.look === "string" && /^[\w-]{1,40}$/.test(x.look) ? x.look : null,
         piece: Number.isInteger(x.piece) ? x.piece : null,
+        ...checkCutWith(x),
       };
     }
     const c = this.checkModule({ kind: x.kind, options: x.options });
@@ -2569,7 +2590,7 @@ export class StudioPage {
     if (v.mode === "create") {
       look = makeLook({ ...v.look, mode: "create", scope: "new", parent: cur && cur.look.id ? cur.look.id : null });
       // kept pieces stay as they are, but are not part of the new look
-      const kept = v.keep.map((i) => ({ ...this.modules[i], ...(this.modules[i].look ? { look: null } : {}) }));
+      const added = look.pieces.map((p) => p.kind), kept = v.keep.map((i) => this.setBeside(this.modules[i], added));
       modules = [...kept, ...modulesForLook(look, this.faces)];
       change = { setAside: [], assemblyUndo: this.undoWith("design") };
       // a new design is the visitor's own: the prepared example ends

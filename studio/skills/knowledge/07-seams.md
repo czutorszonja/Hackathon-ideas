@@ -12,4 +12,4 @@ A seam does one of three jobs: SHAPE (it passes a landmark, bust, shoulder blade
 - Curved, spiral or asymmetric style lines: close the darts, draw the new line across the body, cut along it and hide the shaping in it. A line from one shoulder to the opposite hip can carry all of a bodice's shaping.
 - Origami folds: parallel folds pressed into a flat piece add relief without darts.
 Rules: seams sewn together are the same length unless gathers or ease are intended and stated; a centre fold meets its edges at right angles; never cross the crown of a volume meant to read as one surface.
-On a reversible SZUGAR piece every seam shows on one face: make it a design line. The joins (sleeve join, skirt join 30 cm below the waist, leg join) are fixed seams; style lines work around them.
+On a reversible SZUGAR piece every seam shows on one face: make it a design line. The joins (armhole, skirt 36 cm below the waist, legs) are fixed; style lines, prints and pockets stay clear of them.

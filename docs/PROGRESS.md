@@ -81,14 +81,16 @@ Founder, 30 December: "implement that feature into the actual studio so I can se
 separately, and on the mannequin or off the mannequin in the studio".
 
 - Two buttons under the mannequin, no menu to open: **Pieces apart** and **Hide mannequin** (then "Show mannequin"). Any of the
-  four combinations works, and a new colour or a new piece leaves the choice as it is.
+  four combinations works. A new colour leaves the pieces as they lie; a new or recut piece zips the outfit together first, so
+  it is seen going on. The mannequin stays as the visitor left it.
 - On the mannequin what zips on comes off it: sleeves 15 cm down the arm, a length or legs 13 cm down; the top and the base stay
   (`preview3d.js` `OFF_CM`, `apartVec`). A long hem goes to the floor and no further: the mannequin stands that much higher, and
   the camera with it. Without the mannequin every piece moves a little, as before (`explodeLook(true)`, still the stage's default).
 - Each piece has a tag beside the clothes with a line to it. Pressed, it opens Sewing patterns on that piece, and the pieces stay
   apart next to it (`view.js` `openPatternOf`). On a phone the two buttons are on the left and the tags take the place of the
   other buttons while the pieces are apart.
-- Marketplace photographs and the Lookbook always have their mannequin, whatever the stage shows (`forPicture`).
+- Marketplace photographs, the Lookbook and the History pictures always show the outfit worn, on its mannequin, whatever the stage
+  shows (`forPicture`, `inPlace`).
 
 ### D38. A sleeve is cut as a real sleeve
 
@@ -109,6 +111,11 @@ actually works with the pattern." Until now a sleeve was drafted as a tube that 
   gown", then "zip on long bell sleeves": the visitor's own top is cut again with a shoulder, and without the sleeves it is
   sleeveless as before (`design-spec.js readyForSleeves`, `app.js recutForSleeves`). Halter and strapless tops get armlets; another
   designer's sleeveless top stays as it is.
+- **What stays on keeps its shape.** A skirt or trousers kept beside a new design used to lose the drawing of their fullness, so a
+  flared gown went narrow when sleeves were zipped on in the chat (it was so before this too). A kept piece now carries what it
+  was cut with (`app.js setBeside`, `cutWith`), through undo, a reload and a saved look.
+- "Zip on long bell sleeves" without an AI key draws them to the wrist, in the gown's own fabric, onto the visitor's own top. The
+  studio's own bell sleeves stop at three-quarter length and still answer to "bell sleeves" (`understand.js LONG_BELL`).
 - The armhole no longer follows the top's own waist or flare: 12 cuts on each of 216 bodies agree to the half centimetre.
 - The kit list, tech pack, join facts and flats say the same: one zip at each armhole. A listed sleeve gives the zip it will really
   be cut with, on the top that is worn. A bell-sleeve look takes 0.2 m more fabric than the old two-part sleeve.

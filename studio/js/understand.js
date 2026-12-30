@@ -1373,12 +1373,16 @@ function wished(text, talk) {
   }
   return null;
 }
+// the studio's own bell sleeves stop at three-quarter length: "zip on long bell sleeves" is drawn as asked
+const LONG_BELL = /^(?:(?:now|and|then|so|ok(?:ay)?|please|can you|could you),? )*(?:(?:zip|put|add|attach|try)(?: on| in)? |(?:swap|change|replace) (?:the |my )?(?:[\w-]+ )?sleeves (?:for|to|with) |i(?:'d)? (?:want|like|love) |give (?:me|it) )?(?:some |the )?((?:(?:very|extra) )?(?:long|full[- ]length|wrist[- ]length)(?:,| and)? (?:bell|flared|wide) sleeves\b.*)$/i;
 /**
  * What a sentence asks for, as steps in order. A figure in it ("I'm a UK 14, pear shaped, small bust but a big
  * bottom, looking for a skirt") is a step of its own, read from the visitor's own words before they are tidied
  * ("bottom" is a skirt to the shop): the mannequin is made first, then the rest is asked of it.
  */
 export function understand(text, talk = talkSoFar(), again = false) {
+  const bell = LONG_BELL.exec(String(text).replace(/[\u2018\u2019]/g, "'").trim());
+  if (bell) return understood(`design me ${bell[1]}`, talk, again);
   if (NO_STAND.test(String(text).replace(/[\u2018\u2019]/g, "'").trim())) return [{ do: "answer", about: "apart" }];
   if (SAMPLE_BACK.test(String(text).trim())) return [{ do: "sample" }];
   if (/\btech(?:nical)?[ -]?packs?\b/i.test(text) && !mentionsMaker(text)) return [{ do: "answer", about: "techpack" }];

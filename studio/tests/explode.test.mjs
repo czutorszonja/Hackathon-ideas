@@ -380,6 +380,28 @@ test("(D37) a sleeve that is added slides up the arm to its place, goes on after
   } finally { await context.close(); }
 });
 
+test("(D39) a picture shows the outfit worn, on its mannequin, whatever the stage shows: apart, without the mannequin, or both", { skip, timeout: 180000 }, async () => {
+  const { context, page, errors } = await openHarness({ reducedMotion: 'reduce' });
+  try {
+    const r = await page.evaluate(async () => {
+      const c = window.ctl; const uids = ['n-tee', 'n-mini', 'n-sleeves', 'n-midi'];
+      const drafts = await window.capsule(uids); c.setOutfit(drafts); await c.whenReady();
+      const o = { w: 200, h: 300, type: 'image/png' };
+      const take = async () => ({ lookbook: c.renderShot({ yawDeg: 20, framing: { preset: 'full' } }, o), history: await c.snapshot('front'), listing: c.renderPieces(drafts, ['n-sleeves'], { size: 200, supersample: 1, type: 'image/png' }).url, option: c.renderLookShots(drafts, [{ yawDeg: 0, framing: { preset: 'full' } }], o)[0] });
+      await take(); const worn = await take(); const other = [];
+      const at = () => ({ pos: window.state().pos, body: c._three.mannequin.visible, y: c._three.mannequin.parent.position.y, glows: window.state().glows, apart: c.apart, shown: c.figureShown });
+      for (const [what, apart, figure] of [['apart', true, true], ['apart, no mannequin', true, false], ['no mannequin', false, false]]) {
+        c.showFigure(figure); await c.explodeLook(apart, { figure: true }); const before = at(); const now = await take();
+        other.push({ what, same: Object.keys(worn).filter((k) => now[k] !== worn[k]), before, after: at() });
+      }
+      return { drawn: Object.values(worn).every((x) => typeof x === 'string' && x.length > 2000), other };
+    });
+    assert.ok(r.drawn);
+    for (const x of r.other) { assert.deepEqual(x.same, [], `${x.what}: these pictures changed`); assert.deepEqual(x.after, x.before, `${x.what}: the stage goes on as it was`); }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("(D39) Pieces apart on the mannequin: what zips on slides off it, the top and the base stay, and it can be taken away", { skip, timeout: 180000 }, async () => {
   const { context, page, errors } = await openHarness({ reducedMotion: 'reduce' });
   try {

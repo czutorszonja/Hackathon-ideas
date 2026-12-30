@@ -137,7 +137,7 @@ export function pushUndo(stack, entry, max = MAX_UNDO) {
 
 // ---------- saved looks ----------
 
-const MODULE_FIELDS = ["uid", "kind", "options", "cut", "drape", "faces", "faceOut", "reversible", "name", "pieceId", "look", "piece", "origin", "band", "source"];
+const MODULE_FIELDS = ["uid", "kind", "options", "cut", "drape", "faces", "faceOut", "reversible", "name", "pieceId", "look", "cutWith", "piece", "origin", "band", "source"];
 
 /** A string with a data: URL in it is never kept (photos never reach a saved look). */
 function withoutData(v) {

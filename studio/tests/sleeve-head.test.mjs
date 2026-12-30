@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { draftOutfit } from "../js/garments/index.js";
 import { StudioPage } from "../js/app.js";
+import { savedModule } from "../js/assembly.js";
 import { constructionOf, pieces as catalogue, tryPiece } from "../js/collective.js";
 import { crownCm, edgeCm, headOf } from "../js/join-facts.js";
 import { ARMHOLE } from "../js/standard.js";
@@ -130,6 +131,26 @@ test("a listed sleeve says the zip it will really be cut with, on the top that i
     const cut = p.derived.drafts.find((d) => d.kind === "sleeve").joins[0].zipLengthCm;
     assert.ok(said.endsWith(`, ${cut} cm`), `${what}: "${said}", cut to ${cut} cm`);
   }
+});
+
+test("a full skirt stays full when sleeves are zipped on: with undo and redo, and in a saved copy", () => {
+  const full = [gown("none")[0], { kind: "skirt-base", cut: {} }, { kind: "skirt-length", cut: { skirt: { length: "floor", silhouette: "flared" } } }];
+  const p = studio(); assert.ok(make(p, full).ok);
+  const hang = (page) => page.modules.filter((m) => /^skirt/.test(m.kind)).map((m) => page.hangOf(m)), was = hang(p);
+  assert.ok(was.every((h) => h && h.silhouette === "flared"), JSON.stringify(was));
+  assert.ok(make(p, [bell], [0, 1, 2]).ok);
+  assert.deepEqual(hang(p), was, "the skirt hangs as it did");
+  const kept = p.modules.find((m) => m.kind === "skirt-base");
+  assert.equal(kept.look, null, "though it is no part of the new design");
+  // the copy a visitor saves, or that the tab keeps, is checked piece by piece
+  const copy = p.checkSavedModule(savedModule(kept));
+  assert.deepEqual(p.hangOf(copy), was[0]);
+  assert.equal(p.checkSavedModule({ ...savedModule(kept), cutWith: { look: "<b>", cut: { skirt: "x" } } }).cutWith, undefined, "and a broken note is dropped");
+  for (const way of ["undo", "redo"]) { assert.ok(p.assemble({ do: way }).ok); assert.deepEqual(hang(p), was, way); }
+  // another length: the base is cut for that one from then on
+  const top = p.modules.findIndex((m) => m.kind === "bodice"), base = p.modules.findIndex((m) => m.kind === "skirt-base"), arm = p.modules.findIndex((m) => m.kind === "sleeve");
+  const r = make(p, [{ kind: "skirt-length", cut: { skirt: { length: "midi", silhouette: "pencil" } } }], [top, base, arm]); assert.ok(r.ok, r.reason);
+  assert.equal(p.modules.find((m) => m.kind === "skirt-base").cutWith, undefined);
 });
 
 test("the two copies of the standard are the same", async () => {

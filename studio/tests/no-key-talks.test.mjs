@@ -402,6 +402,23 @@ test("no key: the demo's steps say what happens, and each question to The Remnan
   for (const q of [stock, left, many]) assert.ok(q.length <= 140, `${q.length}: ${q}`);
 });
 
+test("no key: \"now zip on long bell sleeves\" keeps the visitor's own gown and draws them to the wrist, in its colour", async () => {
+  const chat = new NoKeyChat({ bare: true });
+  await chat.say("Design me a sleeveless evening gown in oxblood");
+  const before = chat.wearing(), own = chat.page.modules.map((m) => m.uid), [cloth] = /=\S+/.exec(before);
+  const out = await chat.say("Now zip on long bell sleeves");
+  assert.match(out.reply, /which has a shoulder for them now\./);
+  assert.match(out.reply, /wrist/); assert.doesNotMatch(out.reply, /waist/);
+  for (const uid of own) assert.ok(chat.page.modules.some((m) => m.uid === uid), `${uid} stays on`);
+  const arm = chat.page.modules.find((m) => m.kind === "sleeve");
+  assert.deepEqual([arm.cut.sleeve.length, arm.cut.sleeve.profile], ["wrist", "bell"]);
+  assert.ok(chat.wearing().startsWith(before) || chat.wearing().includes(before), chat.wearing());
+  assert.ok(chat.wearing().split(" + ").every((x) => x.endsWith(cloth)), chat.wearing());
+  await chat.say("undo"); assert.equal(chat.wearing(), before);
+  // said other ways; and the studio's own bell sleeves are still there for a plain "bell sleeves"
+  for (const s of ["swap the sleeves for wrist-length bell sleeves in ivory", "add full-length flared sleeves"]) { await chat.say(s); assert.equal(chat.page.modules.find((m) => m.kind === "sleeve").cut.sleeve.length, "wrist", s); }
+});
+
 test("no key: a weight in stone recolours nothing, and the ranges the script names are the page's own", async () => {
   const chat = new NoKeyChat(), was = chat.wearing(), r = await chat.say("I'm 10 stone and pear shaped");
   assert.equal(chat.wearing(), was); assert.match(r.reply, /^The mannequin now has a pear shape: .*Your weight doesn’t change it/);

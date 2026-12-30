@@ -2153,10 +2153,25 @@ export function createPreview(container, opts = {}) {
   /** No toes through a hem that comes down to the floor, as on a dress stand: the feet are drawn again when it comes off. */
   function standIn(geo, list) {
     if (geo.userData.cut) return; // (a picture's own cut of the figure: bodyWithout)
-    const low = list.some((om) => { if (!om || !om.module || !/^(skirt-length|trouser-leg)$/.test(om.module.kind)) return false; const P = om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array; let y = Infinity; for (let i = 1; i < P.length; i += 3) if (P[i] < y) y = P[i]; return y - (list === outfitMeshes && apart && onFigure ? OFF_CM[om.module.kind] : 0) < FLOOR_HEM_CM; });
+    const low = hemAtFloor(list);
     const all = geo.userData.whole || (geo.userData.whole = geo.index);
     if (low && !geo.userData.footless) geo.userData.footless = bodyWithout(geo, ['footR', 'footL'], (n, x, y) => y < FEET_CM).index;
     const want = low ? geo.userData.footless : all; if (geo.index !== want) geo.setIndex(want);
+    if (scanMesh) standScan(low);
+  }
+  function hemAtFloor(list) {
+    return list.some((om) => { if (!om || !om.module || !/^(skirt-length|trouser-leg)$/.test(om.module.kind)) return false; const P = om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array; let y = Infinity; for (let i = 1; i < P.length; i += 3) if (P[i] < y) y = P[i]; return y - (list === outfitMeshes && apart && onFigure ? OFF_CM[om.module.kind] : 0) < FLOOR_HEM_CM; });
+  }
+  /** The same for a 3D scan: its own geometry is the visitor's and stays whole, so the feet are left out of a copy that shares its points. */
+  function standScan(low) {
+    const kept = scanMesh.userData; if (!kept.whole) kept.whole = scanMesh.geometry;
+    if (low && !kept.footless) {
+      const g = kept.whole, P = g.attributes.position, e = scanMesh.matrix.elements, at = g.index ? g.index.array : null, n = at ? at.length : P.count, out = [];
+      const up = (i) => e[1] * P.getX(i) + e[5] * P.getY(i) + e[9] * P.getZ(i) + e[13] >= FEET_CM;
+      for (let k = 0; k + 2 < n; k += 3) { const a = at ? at[k] : k; const b = at ? at[k + 1] : k + 1; const c = at ? at[k + 2] : k + 2; if (up(a) || up(b) || up(c)) out.push(a, b, c); }
+      kept.footless = new THREE.BufferGeometry(); for (const [name, attr] of Object.entries(g.attributes)) kept.footless.setAttribute(name, attr); kept.footless.setIndex(out);
+    }
+    scanMesh.geometry = low ? kept.footless : kept.whole;
   }
 
   /**
@@ -2170,7 +2185,7 @@ export function createPreview(container, opts = {}) {
     // (the shoes come off with the last piece; the figure itself is the same clay figure whatever is worn)
     if (list === outfitMeshes) extrasGroup.visible = !!(outfit && outfit.modules && outfit.modules.length) || skirt.visible;
     ensureFigureAttributes(geo);
-    if (list === outfitMeshes) { raise(apart ? raiseFor() : 0); dressFigure(); } else standIn(geo, list);
+    if (list === outfitMeshes) { raise(apart ? raiseFor() : 0); dressFigure(); const off = list.find((om) => om.module && om.module.kind === 'sleeve' && om.offset && om.offset.lengthSq()); if (off) thinArm(off, off.offset); } else standIn(geo, list);
     const attr = geo.attributes.ringShade;
     if (!attr) return;
     const edges = [];
@@ -2185,7 +2200,7 @@ export function createPreview(container, opts = {}) {
     dirty = true;
   }
   /** For a picture of its own the mannequin stands there as it always does; updateFigureShade() puts the stage back. */
-  function forPicture() { raise(0); hideFigureApart(false); }
+  function forPicture() { thinArm(null); raise(0); hideFigureApart(false); }
 
   function poseOutfit(t, a, mode, list = outfitMeshes) {
     let changed = false;
@@ -2536,13 +2551,19 @@ export function createPreview(container, opts = {}) {
     }
     dirty = true;
   }
-  /** A still taken while a piece is on its way shows it in its place; the stage goes on as it was. */
+  /** A still shows the outfit as it is worn, on its mannequin: nothing on its way, apart or taken away. The stage goes on as it was. */
   function inPlace(take) {
-    const away = apart ? [] : outfitMeshes.filter((om) => om.offset && om.offset.lengthSq()).map((om) => [om, om.offset.clone(), om.front.visible]);
-    if (!away.length) return take();
-    restoreOffsets(away.map(([om]) => om));
+    const away = outfitMeshes.filter((om) => om.offset && om.offset.lengthSq()).map((om) => [om, om.offset.clone(), om.front.visible]);
+    if (!away.length && !apart && !figureOff) return take();
+    const was = [apart, onFigure, figureOff, raised]; const lit = outfitMeshes.map((om) => [om, om.glow ? om.glow.mat.opacity / 0.65 : 0]).filter(([, level]) => level > 0);
+    apart = onFigure = figureOff = false; restoreOffsets(away.map(([om]) => om)); raise(0); dressFigure();
     for (const [om] of away) om.front.visible = true;
-    try { return take(); } finally { for (const [om, v, seen] of away) { setModuleOffset(om, v); om.front.visible = seen; } }
+    for (const [om] of lit) setGlow(om, 0);
+    try { return take(); } finally {
+      [apart, onFigure, figureOff] = was; raise(was[3]); dressFigure();
+      for (const [om, v, seen] of away) { setModuleOffset(om, v); om.front.visible = seen; }
+      for (const [om, level] of lit) setGlow(om, level);
+    }
   }
   /** A module's explode vector (K7 explode {axis, distCm}; world = figure axes), or null without data. */
   function explodeVec(om, distCm) {
@@ -3068,7 +3089,7 @@ export function createPreview(container, opts = {}) {
     // a heel or a plinth lifts the figure (and everything it wears) off the floor
     figure.position.y = geo.userData.liftCm || 0; raised = 0;
     // Free the scan's GPU buffers (three re-uploads them if the scan is shown again).
-    if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); scanMesh = null; }
+    if (scanMesh) { standScan(false); figure.remove(scanMesh); scanMesh.geometry.dispose(); scanMesh = null; }
     mannequin.visible = true;
     bodyProfile = prof;
     bodyFit = {
@@ -3094,7 +3115,7 @@ export function createPreview(container, opts = {}) {
     const geo = mesh.geometry;
     if (!geo.attributes.normal) geo.computeVertexNormals();
     if (scanMesh) {
-      figure.remove(scanMesh);
+      standScan(false); figure.remove(scanMesh);
       // a replaced scan's GPU buffers are freed (three re-uploads them if it comes back)
       if (scanMesh.geometry !== geo) scanMesh.geometry.dispose();
     }
@@ -4032,7 +4053,7 @@ export function createPreview(container, opts = {}) {
     pickers.clear();
     if (reducedQuery && reducedQuery.removeEventListener) reducedQuery.removeEventListener('change', onReducedChange);
     controls.dispose();
-    if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); }
+    if (scanMesh) { standScan(false); figure.remove(scanMesh); scanMesh.geometry.dispose(); }
     for (const g of [mannequin.geometry, skirt.geometry, floorGeo, contactGeo]) g.dispose();
     for (const m of [mannequinMat, scanMat, fabricMat, floorMat, contactMat]) m.dispose();
     clearOutfitMeshes(); accessoryList = []; wearList();

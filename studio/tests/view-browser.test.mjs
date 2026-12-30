@@ -236,6 +236,34 @@ test("(D39) the pieces come apart from a button under the mannequin, each tag op
   } finally { await context.close(); }
 });
 
+test("(D39) apart, no tag lies under a button or another tag on any screen, and a new colour leaves the pieces apart", { skip, timeout: 180000 }, async () => {
+  const context = await newContext();
+  try {
+    const { page, errors } = await openStudio(context);
+    assert.ok(await usePreset(page, "cargo-set"));
+    await page.waitForFunction(() => !document.querySelector("#pieces-apart").hidden, null, { timeout: 30000 });
+    await page.click("#pieces-apart");
+    const n = await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.length);
+    const covered = () => page.evaluate(() => {
+      const box = (x) => x.getBoundingClientRect(), tags = [...document.querySelectorAll(".apart-tag")], tools = [...document.querySelectorAll(".stage-tools .tool-btn")].filter((x) => box(x).width);
+      const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      return tags.flatMap((t) => [...tools, ...tags].filter((x) => x !== t && over(box(t), box(x))).map((x) => `${t.textContent} on ${x.textContent}`));
+    });
+    for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 640]]) for (const panel of ["", "#make"]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate((h) => { location.hash = h || "#create"; }, panel);
+      await page.waitForTimeout(900); // (the tags follow the stage five times a second)
+      await page.waitForFunction((n) => document.querySelectorAll("#stage-labels .apart-tag").length === n, n, { timeout: 20000 });
+      assert.deepEqual(await covered(), [], `${width} by ${height} ${panel}`);
+    }
+    await page.evaluate(async () => { const { App } = await import("./js/app.js"); const face = { fabric: "ponte-roma", colour: "cherry" }; const r = App.page.setCloth(0, { side1: face, side2: face }); if (!r.ok) throw new Error(r.reason); });
+    await page.waitForTimeout(600);
+    assert.equal(await page.getAttribute("#pieces-apart", "aria-pressed"), "true", "a new colour leaves the pieces apart");
+    assert.equal(await page.locator("#stage-labels .apart-tag").count(), n);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("Start again clears the work and Undo brings it back, until something else changes", { skip }, async () => {
   const context = await newContext();
   const { page } = await openStudio(context);

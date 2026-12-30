@@ -101,6 +101,7 @@ main:focus { outline: none; }
 .apart-tag__do { padding: 4px 8px; border-radius: var(--r-pill); background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: .75rem; }
 .is-narrow .apart-tag { padding: 4px 9px; font-size: .78rem; text-decoration: underline; text-underline-offset: 3px; }
 .is-narrow .apart-tag__do { display: none; }
+.is-short .apart-tag { min-height: 27px; padding: 2px 8px; font-size: .75rem; }
 .apart-tag:hover, .apart-tag[aria-current] { border-color: var(--ink); z-index: 1; }
 .tool-pair { display: inline-flex; gap: 6px; }
 .tool-pair:not(:has(> :not([hidden]))) { display: none; }
