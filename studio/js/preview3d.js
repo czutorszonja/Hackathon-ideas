@@ -13,6 +13,7 @@ import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToP
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
 import { hang, cutOut, photograph, PLATES as HANG_PLATES } from './hanger.js';
 import { CLEAR, EXTENSION, PAPER, armsOut, bodyWithout, ghost, reachOf, takeOff, topEdges, wayOf, zipOf } from './apart.js';
+import { FEET_CM, FLOOR_HEM_CM } from './tailor-hang.js';
 import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts, proofCut } from './garment-mesh.js';
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
@@ -61,7 +62,6 @@ export const CLOTH_CALIBRATION = Object.freeze({
 });
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
-const FLOOR_HEM_CM = 5.5; // (a hem this low hides the figure's feet)
 const NEUTRAL_HEX = '#3A3F47'; // graphite: the options strip shows every option in it, on a #E6DAC8 ground, so cut and volume read at phone size
 
 /**
@@ -2155,7 +2155,7 @@ export function createPreview(container, opts = {}) {
     if (geo.userData.cut) return; // (a picture's own cut of the figure: bodyWithout)
     const low = list.some((om) => { if (!om || !om.module || !/^(skirt-length|trouser-leg)$/.test(om.module.kind)) return false; const P = om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array; let y = Infinity; for (let i = 1; i < P.length; i += 3) if (P[i] < y) y = P[i]; return y - (list === outfitMeshes && apart && onFigure ? OFF_CM[om.module.kind] : 0) < FLOOR_HEM_CM; });
     const all = geo.userData.whole || (geo.userData.whole = geo.index);
-    if (low && !geo.userData.footless) geo.userData.footless = bodyWithout(geo, ['footR', 'footL'], (n, x, y) => y < 9).index;
+    if (low && !geo.userData.footless) geo.userData.footless = bodyWithout(geo, ['footR', 'footL'], (n, x, y) => y < FEET_CM).index;
     const want = low ? geo.userData.footless : all; if (geo.index !== want) geo.setIndex(want);
   }
 

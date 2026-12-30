@@ -51,6 +51,16 @@ test("the lip lies evenly over the length under it, all the way round", () => {
   }
 });
 
+test("a hem at the floor has no bump over the feet", () => {
+  for (const silhouette of ["pencil", "straight"]) {
+    const page = new StudioPage({ references: new ReferenceStore({ storage: null }), savedStores: [] }), faces = { side1: { print: "plain", colour: "oxblood" }, side2: { colour: "black" } }; page.startBare();
+    const r = page.makeDesign({ mode: "create", scope: "new", design: JSON.stringify({ name: "Gown", brief: { concept: "evening", silhouette: "column", mood: "calm" }, note: "A long gown.", lookbook: { detail: "auto", movement: "auto" }, pieces: [{ kind: "bodice", cut: {}, faces }, { kind: "skirt-base", cut: {}, faces }, { kind: "skirt-length", cut: { skirt: { length: "floor", silhouette } }, faces }] }) }); assert.ok(r.ok, r.reason);
+    const m = page.measurements, body = mannequinProfile({ heightCm: m.height, bust: m.bust, waist: m.waist, hip: m.hip, hipDepth: m.hipDepth, upperArm: m.upperArm });
+    const { mesh } = buildOutfit(page.previewDrafts(), body, { display: "luxe" }).modules.find((x) => x.kind === "skirt-length"), low = lowest(mesh), hem = ring(mesh, low + 0.6, { band: 0.8, n: 36 }), above = ring(mesh, low + 6, { n: 36 });
+    hem.forEach((d, k) => { if (d && above[k]) assert.ok(d - above[k] < 0.4, `${silhouette} at ${k * 10} degrees: the hem stands out ${(d - above[k]).toFixed(2)} cm`); });
+  }
+});
+
 test("a straight length hangs in one line from the hip: it never falls in between the legs", () => {
   for (const ids of [["plinth", "pillar"], ["ink-line"], ["absinthe"]]) {
     const { length } = worn(...ids), P = length.mesh.positions; let top = -Infinity; for (let v = 1; v < P.length; v += 3) top = Math.max(top, P[v]);

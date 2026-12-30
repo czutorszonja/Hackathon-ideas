@@ -87,6 +87,8 @@ const FULL_DEEP = 0.06;      // ... and to the front, and to the back
 const LEG_FOLDS = 7;
 const LEG_FOLD_MAX = 1.9;    // a fold at the hem at most this deep (cm either side of the ring)
 const LEG_FOLD_FROM = 34;    // the folds grow from nothing at the zip to full over this many cm
+export const FLOOR_HEM_CM = 5.5; // a hem this low hides the figure's feet (preview3d.js standIn), and
+export const FEET_CM = 9;        // the feet are the figure below this height
 const BREAK_CM = 0.55;     // the wide legs' break on the shoe (a soft forward fold over the instep)
 
 // ---- 2D helpers (sections in the XZ plane, [x, z]) ---------------------------------------
@@ -587,6 +589,9 @@ function tailorSkirt(built, fit, h) {
     const r0 = lerp(sm2[i * NA + a0], sm2[i * NA + a1], fa); const r1 = lerp(sm2[(i + 1) * NA + a0], sm2[(i + 1) * NA + a1], fa);
     return lerp(r0, r1, fy);
   };
+  // a hem at the floor hangs straight past the toes, which are not drawn under it (preview3d.js standIn): held off them,
+  // it had a bump over each foot
+  const feetY = yHem < FLOOR_HEM_CM ? FEET_CM : -Infinity;
   for (const m of mods) {
     const P = m.mesh.positions;
     const ranges = partRanges(m);
@@ -604,7 +609,7 @@ function tailorSkirt(built, fit, h) {
         const R = radiusAt(y, dx, dz);
         if (!(R > 0)) continue;
         let nx = dx * R; let nz = cz0 + dz * R;
-        [nx, nz] = clearOut(clearOf, nx, y, nz, dx, dz, 0.5);
+        if (y > feetY) [nx, nz] = clearOut(clearOf, nx, y, nz, dx, dz, 0.5);
         nx = lerp(x, nx, w); nz = lerp(z, nz, w);
         dX[v] = nx - x; dZ[v] = nz - z; surf[v] = 1;
       }
