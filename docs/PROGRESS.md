@@ -75,6 +75,17 @@ best match for the style or fabric, who may live further away but in the same co
   best match is somebody who does the style, abroad if nobody at home does; nobody covers anybody on the map
   (`layout()` and `covered()` are tested). `seamstress-talk.test.mjs` holds the sentences.
 
+### D37. A sleeve slides on
+
+Founder, 30 December: "before it is a sleeveless dress, and then suddenly it changes into like one with a sleeve, and I want
+the sleeve to sort of like slide on onto the mannequin".
+
+- A designed or marketplace sleeve goes over the hand and up the arm in 1.6 s (`preview3d.js` `playMoves`, `pulledOn`), also
+  when the chat designs it (`app.js slideSleeves`) or recolours it on the way. A sleeve that only changes shape does not slide.
+- The figure's arm is thinner inside a sleeve on its way (`armTube`, in the figure's shader): a tight cuff is narrower than the
+  hand, and a sleeve ends off-centre on a full arm. Nothing of it is left when the sleeve is home.
+- Pictures taken during a slide show the sleeve worn (`inPlace`). Under reduced motion nothing slides.
+
 ### D36. Nothing about the designer's share, and a varied Marketplace after a fabric search
 
 The founder on the practice video, 30 December, passed on by the laptop session.

@@ -6944,7 +6944,10 @@ function apartData(mods, fit, ctx) {
       const k = fit.armAt(sleeveJoinT(fit, ctx.capSleeveCm || 10) + 6);
       const T = norm3(k.T);
       axis = norm3([0, T[1], T[2]]);
-      extra = { axisRight: T, mirrorX: true };
+      // pull: the way a sleeve is put on, over the hand and up: the forearm bends forward, so it is not quite the upper arm's own
+      const from = fit.armAt(sleeveJoinT(fit, ctx.capSleeveCm || 10) + 14).c, to = fit.armAt(Math.min(fit.armPath.tEnd - 4, 67)).c;
+      const way = norm3([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
+      extra = { axisRight: T, mirrorX: true, pull: { axis: norm3([0, way[1], way[2]]), axisRight: way } };
     }
     m.explode = { ...(m.explode || {}), axis, distCm: dist, ...extra };
     // the label's anchor: a point on the piece's front, world cm (before any explode)

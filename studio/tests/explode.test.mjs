@@ -31,6 +31,7 @@ const HARNESS = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0}
 import { createPreview } from '/js/preview3d.js';
 const M = ${JSON.stringify(M)};
 window.ctl = createPreview(document.getElementById('s'), { body: ${JSON.stringify(BODY)}, motion: 'still', crossFade: false });
+window.M = M;
 window.capsule = async (uids) => {
   const { draftOutfit } = await import('/js/garments/index.js');
   const { pieceByUid } = await import('/js/capsule.js');
@@ -335,6 +336,46 @@ test('(C4A) Pieces apart: each sleeve parts along its own arm (axisRight, mirror
     assert.ok(close(tot, ar.map((v) => v * r.e.distCm)), `the sleeve moves along its arm: ${tot}`);
     assert.deepEqual(r.before, [0, 0, 0]);
     assert.deepEqual(r.after, [0, 0, 0], 'back to zero after');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("(D37) a sleeve that is added slides up the arm to its place, goes on after a colour change, and a still taken on the way shows it worn", { skip, timeout: 180000 }, async () => {
+  const { context, page, errors } = await openHarness();
+  try {
+    const r = await page.evaluate(async () => {
+      const c = window.ctl;
+      const { draftOutfit } = await import('/js/garments/index.js');
+      const look = (colour) => {
+        const face = { side1: { fabric: 'wool-crepe', colour }, side2: { fabric: 'wool-crepe', colour } };
+        const o = draftOutfit([{ kind: 'bodice', cut: { shoulder: { style: 'set' } }, drape: 'medium', fit: { mode: 'measure' } }, { kind: 'sleeve', cut: { sleeve: { length: 'wrist', profile: 'bell' } }, drape: 'medium', fit: { mode: 'measure' } }], { measurements: { ...M, upperArm: 30 }, fabric: false });
+        return o.drafts.map((d, i) => ({ ...d, uid: ['pc-top', 'pc-sleeve'][i], faces: face }));
+      };
+      const all = look('ink');
+      c.setOutfit([all[0]]); await c.whenReady();
+      const sleeve = () => window.cloth().find((m) => m.userData.uid === 'pc-sleeve'), top = () => window.cloth().find((m) => m.userData.uid === 'pc-top');
+      const off = () => { const m = sleeve(); return m ? Math.hypot(...m.position.toArray()) : null; };
+      const bodice = top().position.toArray(), out = {};
+      const realNow = performance.now.bind(performance); let fake = realNow(); performance.now = () => fake;
+      const frame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+      const pass = async (ms) => { while (ms > 0) { fake += Math.min(80, ms); ms -= 80; await frame(); } };
+      try {
+        c.setOutfit(all, { animate: { attach: ['pc-sleeve'], remove: [], fade: true } });
+        await frame(); await frame(); out.start = off();
+        const home = await c.snapshot('front'); out.still = !!home; out.afterStill = off();
+        await pass(800); out.half = off(); out.top = top().position.toArray();
+        c.setOutfit(look('cherry')); await frame(); await frame(); out.recoloured = off();
+        await pass(2400); out.end = off(); out.glows = window.state().glows;
+      } finally { performance.now = realNow; }
+      return { ...out, bodice };
+    });
+    assert.ok(r.start > 40, `it starts off the hand (${r.start} cm away)`);
+    assert.ok(r.still && Math.abs(r.afterStill - r.start) < 1, 'a still on the way leaves the slide where it was');
+    assert.ok(r.half > 2 && r.half < r.start - 10, `half-way it is on the arm (${r.half} cm away)`);
+    assert.ok(r.recoloured > 1 && r.recoloured <= r.half + 0.5, `a new colour does not cut it short (${r.recoloured} cm away)`);
+    assert.equal(r.end, 0, 'it ends exactly in its place');
+    assert.deepEqual(r.top, r.bodice, 'the top stays still');
+    assert.equal(r.glows, 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

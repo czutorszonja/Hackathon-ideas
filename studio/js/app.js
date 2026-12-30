@@ -2628,6 +2628,7 @@ export class StudioPage {
     if (cloth) look.cloth = cloth;
     const looks = pushLook(this.looks, look);
     const sel = this.selection ? { lookId: look.id, pieceIndex: null } : null;
+    this.slideSleeves(modules);
     this.commit({ ...change, modules, looks, lookId: look.id, selection: sel }, r.derived);
     const idx = modules.map((m, i) => (m.look === look.id ? i : -1)).filter((i) => i >= 0);
     const drafts = idx.map((i) => this.derived.drafts[i]);
@@ -2837,6 +2838,12 @@ export class StudioPage {
     const was = new Set(this.modules.map((m) => m.uid)); const now = new Set(modules.map((m) => m.uid));
     const motion = { attach: [...now].filter((u) => !was.has(u)), remove: [...was].filter((u) => !now.has(u)) };
     this.assemblyMotion = motion.attach.length || motion.remove.length ? { op, ...motion, version: this.version + 1 } : null;
+  }
+
+  /** Sleeves a design adds to a top that is on already slide up the arms: they are a piece of their own. */
+  slideSleeves(modules) {
+    const worn = new Set(this.modules.map((m) => m.kind)), attach = modules.filter((m) => m.kind === "sleeve").map((m) => m.uid);
+    this.assemblyMotion = attach.length && worn.has("bodice") && !worn.has("sleeve") ? { op: "design", attach, remove: [], fade: true, version: this.version + 1 } : null;
   }
 
   /**

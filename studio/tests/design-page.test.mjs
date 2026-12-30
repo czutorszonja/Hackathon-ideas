@@ -99,6 +99,20 @@ test("create replaces the outfit except keep; current lists {index, name} so kee
   assert.deepEqual(page.setAside, []);
 });
 
+test("(D37) sleeves designed for a top that is on tell the stage to slide them on; a whole new outfit just appears", () => {
+  const page = page0();
+  const top = { ...TOP, cut: { ...TOP.cut, neck: { style: "crew" }, shoulder: { style: "set" } } };
+  const first = page.makeDesign({ mode: "create", scope: "new", design: D({ pieces: [top] }) });
+  assert.equal(first.ok, true, first.reason);
+  assert.equal(page.assemblyMotion, null, "nothing was on for it to join");
+  const r = page.makeDesign({ mode: "create", scope: "new", design: D({ keep: page.modules.map((m, i) => i), pieces: [SLEEVE] }) });
+  assert.equal(r.ok, true, r.reason);
+  const sleeve = page.modules.find((m) => m.kind === "sleeve").uid;
+  assert.deepEqual([page.assemblyMotion.attach, page.assemblyMotion.remove, page.assemblyMotion.version], [[sleeve], [], page.version]);
+  assert.equal(page.makeDesign({ mode: "create", scope: "new", design: D({ keep: page.modules.flatMap((m, i) => (m.kind === "sleeve" ? [] : [i])), pieces: [SLEEVE] }) }).ok, true);
+  assert.equal(page.assemblyMotion, null, "a sleeve that only changes shape is not taken off and put on again");
+});
+
 test("a design that repeats an example look's outline is still made, with the sameOutline warning", () => {
   const page = page0();
   const orbit = LOOKS[0].modules.map((m) => ({ kind: m.kind, ...(m.cut ? { cut: m.cut } : {}), faces: F("black", "black"), ...(m.drape ? { drape: m.drape } : {}) }));

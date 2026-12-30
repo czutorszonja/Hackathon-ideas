@@ -833,15 +833,21 @@ const FIG_HEAD_MIN = 1.12;
 const FIG_DEPTH_SLOPE = 1;
 // The dressmaker's form: the whole figure is covered in linen canvas, always, with its seams (centre front and back,
 // princess lines, sides, armholes, neck) and a waist tape. szFormAt: waist, crotch, armhole line, neck seam (cm).
-function figureShader(mat) {
+const armTube = () => ({ szTubeO: { value: new THREE.Vector3() }, szTubeW: { value: new THREE.Vector3(0, -1, 0) }, szTubeS: { value: new THREE.Vector4(0, 0, 0, 0) }, szTubeU: { value: 0 } });
+/**
+ * tube: a sleeve being pulled on (origin and direction on the x > 0 side; along it, where it is as narrow as a hand and where
+ * it ends; which arms). The arm inside it is drawn thin there, so a hand never shows through a narrow cuff, and a little
+ * thinner (szTubeU) from its opening down. to = 0: no sleeve on its way.
+ */
+function figureShader(mat, tube = armTube()) {
   const form = mat.userData.form || (mat.userData.form = { szFormAt: { value: new THREE.Vector4(110, 83, 17.4, 147) } });
   mat.polygonOffset = true; mat.polygonOffsetFactor = FIG_DEPTH_SLOPE; mat.polygonOffsetUnits = 0;
   mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '', FIG_BOUNCE: FIG_BOUNCE.toFixed(3), FIG_HEAD_MIN: FIG_HEAD_MIN.toFixed(3) };
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, form);
+    Object.assign(shader.uniforms, form, tube);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSzNor;\nattribute float aoShade;\nattribute float ringShade;\nattribute float headLift;\nvarying float vSzAo;\nvarying float vSzHead;\nvarying vec3 vSzObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = mix( aoShade, 1.0, 0.45 ) * ringShade;\n  vSzHead = headLift;\n  vSzObj = position;\n  vSzNor = normal;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSzNor;\nattribute float aoShade;\nattribute float ringShade;\nattribute float headLift;\nvarying float vSzAo;\nvarying float vSzHead;\nvarying vec3 vSzObj;\nuniform vec3 szTubeO; uniform vec3 szTubeW; uniform vec4 szTubeS; uniform float szTubeU;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = mix( aoShade, 1.0, 0.45 ) * ringShade;\n  vSzHead = headLift;\n  vSzObj = position;\n  vSzNor = normal;\n  if ( szTubeS.y > 0.0 && ( position.x > 0.0 ? szTubeS.z : szTubeS.w ) > 0.5 ) { vec3 q = vec3( abs( position.x ), position.yz ) - szTubeO; float s = dot( q, szTubeW ); vec3 r = q - s * szTubeW; float d = length( r );\n    if ( d < 11.5 ) { r *= ( 1.0 - smoothstep( 9.5, 11.5, d ) ) * max( 0.65 * smoothstep( szTubeS.x, szTubeS.x + 3.0, s ), szTubeU * smoothstep( 1.0, 8.0, s ) ) * ( 1.0 - smoothstep( szTubeS.y - 0.5, szTubeS.y + 2.5, s ) ); transformed -= vec3( position.x < 0.0 ? - r.x : r.x, r.yz ); } }');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', [
         '#include <common>',
@@ -1110,7 +1116,8 @@ export function createPreview(container, opts = {}) {
   // ---- body -------------------------------------------------------------------
   // linen canvas: matte, with the faint fuzz of the cloth at grazing angles
   const mannequinMat = new THREE.MeshPhysicalMaterial({ color: MANNEQUIN_COLOR, roughness: 0.92, metalness: 0, sheen: 0.25, sheenRoughness: 0.9, sheenColor: new THREE.Color('#fff4ea'), specularIntensity: 0.25 });
-  figureShader(mannequinMat);
+  const tube = armTube();
+  figureShader(mannequinMat, tube);
   const scanMat = new THREE.MeshStandardMaterial({ color: SCAN_COLOR, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
   const mannequin = new THREE.Mesh(new THREE.BufferGeometry(), mannequinMat);
   let figRound = false; // (C4A) the figure drawn with the capsule's round shoulder line
@@ -2204,6 +2211,8 @@ export function createPreview(container, opts = {}) {
     const uidList = (x) => (Array.isArray(x) ? x : x == null ? [] : [x]).map(String);
     const attachUids = anim ? uidList(anim.attach) : [];
     const removeUids = anim ? uidList(anim.remove) : [];
+    // (a sleeve on its way when its colour changes goes on from where it was)
+    const going = new Map(anims.filter((a) => a.pull).map((a) => [a.pull.uid, a.pull.pulled || 0]));
     cancelAnims((a) => a.kind === 'move');
     const next = Array.isArray(drafts) ? drafts.filter((d) => d && d.shape3d) : [];
     const nextUids = new Set(moduleIds(next.map((d) => ({ kind: d.kind })), next).map((x) => x.uid));
@@ -2223,7 +2232,7 @@ export function createPreview(container, opts = {}) {
     // look (no piece in common, or drafts without uids) is framed as before, unless the user moved
     const kept = ids.some((x) => x.explicit && before.has(x.uid));
     holdCamera = !!o.keepCamera || kept || ghosts.length > 0;
-    if (!anim) startCrossFade();
+    if (!anim || anim.fade) startCrossFade();
     if (!holdCamera) framed = framed && userMoved;
     flushBody(false);
     updateLabel();
@@ -2235,6 +2244,8 @@ export function createPreview(container, opts = {}) {
       // drew with stale face light until the next re-face (a grey Ink leg through the whole swap)
       refreshFaces(outfitMeshes.filter((om) => attachUids.includes(om.uid)));
     }
+    for (const uid of [...going.keys()]) if (attachUids.includes(uid) || !nextUids.has(uid)) going.delete(uid);
+    if (going.size) playMoves([], [...going.keys()], going);
     return report;
   }
 
@@ -2436,6 +2447,7 @@ export function createPreview(container, opts = {}) {
     om.offset = (om.offset || new THREE.Vector3()).copy(v);
     om.front.position.copy(om.home).add(v);
     const sp = setSplit(om, v);
+    if (om.module && om.module.kind === 'sleeve') thinArm(om, v);
     for (const tm of trimMeshes) {
       const rs = (tm.userData.ranges || []).filter((r) => r.uid === om.uid);
       if (!rs.length) continue;
@@ -2455,8 +2467,10 @@ export function createPreview(container, opts = {}) {
    * and its trims). Returns the split (zero for any other piece).
    */
   const NO_SPLIT = new THREE.Vector3();
+  /** Which way a piece moves: off its zip, or (a sleeve being pulled on) over the hand and up the arm. */
+  const wayFor = (om) => { const e = om && om.module && om.module.explode; return e && om.pulling && e.pull ? { ...e, ...e.pull } : e; };
   function splitOf(om, v) {
-    const e = om && om.module && om.module.explode;
+    const e = wayFor(om);
     if (!e || !e.mirrorX || !Array.isArray(e.axisRight) || !Array.isArray(e.axis)) return NO_SPLIT;
     const a = new THREE.Vector3(...e.axis.map(Number)); const r = new THREE.Vector3(...e.axisRight.map(Number));
     if (!(a.lengthSq() > 1e-8) || !(r.lengthSq() > 1e-8) || ![a.x, a.y, a.z, r.x, r.y, r.z].every(Number.isFinite)) return NO_SPLIT;
@@ -2474,8 +2488,40 @@ export function createPreview(container, opts = {}) {
     placeTrims(om);
     return sp;
   }
+  /** A pair of sleeves along its pull (x > 0 side): its opening o, its way w, where it is as narrow as a hand (from, to), and which arms; or null. */
+  function tubeOf(om) {
+    if (om.tube !== undefined) return om.tube;
+    om.tube = null;
+    const e = om.module && om.module.explode; const P = om.mesh && om.mesh.positions;
+    if (!P || !e || !e.pull) return null;
+    const w = new THREE.Vector3(...e.pull.axisRight).normalize(); const q = new THREE.Vector3(); const rows = new Map(); let right = 0; let left = 0;
+    for (let i = 0; i < P.length; i += 3) {
+      if (P[i] > 0) right = 1; else left = 1;
+      q.set(Math.abs(P[i]), P[i + 1], P[i + 2]); const k = Math.round(q.dot(w) / 2);
+      const r = rows.get(k) || rows.set(k, { n: 0, c: new THREE.Vector3(), p: [] }).get(k); r.n++; r.c.add(q); r.p.push(q.clone());
+    }
+    const ks = [...rows.keys()].sort((a, b) => a - b); const wide = new THREE.Vector3();
+    for (const r of rows.values()) { r.c.divideScalar(r.n); r.r = r.p.map((x) => wide.copy(x).sub(r.c).addScaledVector(w, -wide.dot(w)).length()).sort((a, b) => a - b)[r.n >> 1]; }
+    // the narrow stretch nearest the hem (a cuff; above a bell's flare), well below the opening the arm is seen in
+    const side = new THREE.Vector3(0, 0, 1).cross(w).normalize(); const up = w.clone().cross(side);
+    const round = (r) => new Set(r.p.map((x) => Math.floor((Math.atan2(wide.copy(x).sub(r.c).dot(up), wide.dot(side)) / Math.PI + 1) * 3.999))).size >= 8;
+    const top = ks.findIndex((k) => round(rows.get(k))); if (top < 0) return null;
+    let b = ks.length - 1; while (b > top && rows.get(ks[b]).r > 6) b--;
+    let a = b; while (a > top + 5 && rows.get(ks[a - 1]).r <= 6) a--;
+    const o = rows.get(ks[top]).c; const w1 = rows.get(ks[b]).c.clone().sub(o); const to = w1.length();
+    if (to > 4) { w1.divideScalar(to); om.tube = { o, w: w1, from: a > top + 4 ? wide.copy(rows.get(ks[a]).c).sub(o).dot(w1) - 1 : to + 9, to: to + 1, right, left }; }
+    return om.tube;
+  }
+  /** The arm inside a sleeve on its way is drawn thin (figureShader); no sleeve on its way: as it is. */
+  function thinArm(om, v) {
+    const at = om && om.pulling && v.lengthSq() > 0 && outfitMeshes.includes(om) ? tubeOf(om) : null;
+    if (!at) { tube.szTubeS.value.set(0, 0, 0, 0); return; }
+    tube.szTubeO.value.copy(at.o).add(v).add(om.split || ZERO); tube.szTubeW.value.copy(at.w); tube.szTubeS.value.set(at.from, at.to, at.right, at.left);
+    tube.szTubeU.value = 0.35 * Math.min(1, Math.max(0, v.length() - 4) / 8); // (nothing left of it beside the body, when the sleeve is nearly home)
+  }
   /** Every piece back where it was built: positions and trim buffers copied back bit for bit. */
   function restoreOffsets(list = outfitMeshes) {
+    thinArm(null);
     for (const om of list) {
       if (om.home) om.front.position.copy(om.home);
       if (om.offset) om.offset.set(0, 0, 0);
@@ -2488,9 +2534,17 @@ export function createPreview(container, opts = {}) {
     }
     dirty = true;
   }
+  /** A still taken while a piece is on its way shows it in its place; the stage goes on as it was. */
+  function inPlace(take) {
+    const away = apart ? [] : outfitMeshes.filter((om) => om.offset && om.offset.lengthSq()).map((om) => [om, om.offset.clone(), om.front.visible]);
+    if (!away.length) return take();
+    restoreOffsets(away.map(([om]) => om));
+    for (const [om] of away) om.front.visible = true;
+    try { return take(); } finally { for (const [om, v, seen] of away) { setModuleOffset(om, v); om.front.visible = seen; } }
+  }
   /** A module's explode vector (K7 explode {axis, distCm}; world = figure axes), or null without data. */
   function explodeVec(om, distCm) {
-    const e = om && om.module && om.module.explode;
+    const e = wayFor(om);
     if (!e || !Array.isArray(e.axis) || e.axis.length < 3) return null;
     const v = new THREE.Vector3(Number(e.axis[0]), Number(e.axis[1]), Number(e.axis[2]));
     const d = distCm == null ? Number(e.distCm) : distCm;
@@ -2590,6 +2644,9 @@ export function createPreview(container, opts = {}) {
     const now = performance.now();
     for (const a of anims.slice()) {
       if (a.t0 == null) a.t0 = now + a.delay;
+      // (a sleeve on its way waits through a long frame, such as a fabric being drawn, and does not jump: 1.5 s at most in all)
+      if (a.pull && a.last && now - a.last > 100) { const late = Math.min(now - a.last - 60, 1500 - (a.waited || 0)); a.waited = (a.waited || 0) + late; a.t0 += late; }
+      a.last = now;
       const t = (now - a.t0) / a.dur;
       if (t < 0) continue;
       if (t >= 1) { clearTimeout(a.timer); a.finish(); } else { a.step(t); dirty = true; }
@@ -2649,6 +2706,7 @@ export function createPreview(container, opts = {}) {
   function explodeLook(on, o = {}) {
     if (disposed) return Promise.resolve([]);
     const open = !!on;
+    if (open && !apart) cancelAnims((a) => a.kind === 'move'); // (a sleeve still on its way up is home first)
     const movers = outfitMeshes.map((om) => [om, explodeVec(om)]).filter(([, v]) => v);
     if (!movers.length) { if (!open && apart) { apart = false; restoreOffsets(); hideFigureApart(false); } return Promise.resolve([]); }
     if (open === apart && !anims.some((a) => a.kind === 'apart')) return Promise.resolve(open && o.labels !== false ? labelAnchors(o) : []);
@@ -2708,7 +2766,10 @@ export function createPreview(container, opts = {}) {
   // (a marketplace piece lies closer to the figure than the capsule's: sliding, it would show skin
   // through the cloth, so it appears in its place)
   const slides = (om) => !!(om.module && om.module.puzzle);
-  function playMoves(ghosts, attachUids) {
+  // (a designed or marketplace sleeve goes on as in life: over the hand and up the arm, which is thinner than it all the way)
+  const SLEEVE_CM = 46, SLEEVE_S = 1.6;
+  const pulledOn = (om) => !!(om.module && !om.module.puzzle && om.module.kind === 'sleeve');
+  function playMoves(ghosts, attachUids, since = new Map()) {
     const reducedNow = prefersReduced();
     const att = outfitMeshes.filter((om) => attachUids.includes(om.uid));
     const swapDelay = ghosts.length && att.length ? 0.6 : 0;
@@ -2726,24 +2787,29 @@ export function createPreview(container, opts = {}) {
       a.kind = 'move';
     }
     for (const om of att) {
-      const v = slides(om) ? explodeVec(om, SLIDE_CM) : null;
+      const on = !apart && pulledOn(om);
+      om.pulling = on;
+      const v = slides(om) || on ? explodeVec(om, on ? SLEEVE_CM : SLIDE_CM) : null;
       const target = apart ? (explodeVec(om) || ZERO.clone()) : ZERO.clone();
-      if (reducedNow || !v) { pulse(om, swapDelay); continue; }
+      if (reducedNow || !v) { om.pulling = false; pulse(om, swapDelay); continue; }
       // held out of sight until its turn (a swap shows the old piece leave first)
+      const t0 = on ? Math.min(0.98, since.get(om.uid) || 0) : 0;
       if (swapDelay) { om.front.visible = false; setModuleOffset(om, tmp.set(0, -1e5, 0)); }
-      else setModuleOffset(om, tmp.copy(target).add(v));
-      const a = animate(0.45, (t) => {
+      else setModuleOffset(om, tmp.copy(target).addScaledVector(v, 1 - ease(t0)));
+      const a = animate((on ? SLEEVE_S : 0.45) * (1 - t0), (u) => {
+        const t = om.pulled = t0 + (1 - t0) * u;
         om.front.visible = true;
         setModuleOffset(om, tmp.copy(target).addScaledVector(v, 1 - ease(t)));
         setGlow(om, Math.sin(Math.PI * Math.min(1, 0.25 + 0.75 * t)));
-      }, () => { om.front.visible = true; setModuleOffset(om, target); if (!apart && target.lengthSq() === 0) restoreModule(om); pulseTail(om); }, swapDelay);
-      a.kind = 'move';
+      }, () => { om.front.visible = true; om.pulling = false; setModuleOffset(om, target); if (!apart && target.lengthSq() === 0) restoreModule(om); pulseTail(om); }, swapDelay);
+      a.kind = 'move'; if (on) a.pull = om;
     }
   }
   /** A ghost (no longer in the outfit, no trims) moves by its mesh alone. */
   function setGhostOffset(g, v) { if (!g.home) g.home = g.front.position.clone(); g.front.position.copy(g.home).add(v); dirty = true; }
   /** One piece back to its built transform and trim buffers, exactly. */
   function restoreModule(om) {
+    thinArm(null);
     if (om.home) om.front.position.copy(om.home);
     if (om.offset) om.offset.set(0, 0, 0);
     if (om.split) setSplit(om, ZERO);
@@ -3531,7 +3597,7 @@ export function createPreview(container, opts = {}) {
       for (const om of outfitMeshes) { const v = explodeVec(om); if (v) { setModuleOffset(om, v); setGlow(om, 1); } }
       if (!wasApart) hideFigureApart(true);
     }
-    try { return capture(sh, o, outfitMeshes); } finally {
+    try { return saved ? capture(sh, o, outfitMeshes) : inPlace(() => capture(sh, o, outfitMeshes)); } finally {
       if (saved) {
         restoreOffsets();
         if (!wasApart) hideFigureApart(false);
@@ -3560,11 +3626,11 @@ export function createPreview(container, opts = {}) {
       const variant = o.figure ? normalizeFigure(o.figure) : null;
       bodyBase = { ...bodyBase, ...poseParams(o.pose), ...(variant ? { figure: figureGeometryParam(variant) } : {}) };
       const savedMat = variant && variant !== 'standard' ? mannequinMat.clone() : null;
-      if (savedMat) { applyFigureSurface(mannequinMat, variant); figureShader(mannequinMat); } // (copy() resets a material's defines)
+      if (savedMat) { applyFigureSurface(mannequinMat, variant); figureShader(mannequinMat, tube); } // (copy() resets a material's defines)
       applyMannequin(false);
       try { return renderLookShots(drafts, shots, { ...o, pose: null, figure: null, mannequinTone: savedMat ? null : o.mannequinTone }); } finally {
         bodyBase = saved;
-        if (savedMat) { mannequinMat.copy(savedMat); figureShader(mannequinMat); mannequinMat.needsUpdate = true; savedMat.dispose(); }
+        if (savedMat) { mannequinMat.copy(savedMat); figureShader(mannequinMat, tube); mannequinMat.needsUpdate = true; savedMat.dispose(); }
         applyMannequin(false); updateFigureShade(); render();
       }
     }
@@ -3903,7 +3969,7 @@ export function createPreview(container, opts = {}) {
         if (disposed) return null;
         flushBody(true);
         const w = canvas.clientWidth || 480; const h = canvas.clientHeight || 720;
-        return capture(stageShotSpec(o), { w, h, type: 'image/png' }, outfitMeshes);
+        return inPlace(() => capture(stageShotSpec(o), { w, h, type: 'image/png' }, outfitMeshes));
       }).finally(() => { if (!disposed) render(); });
     }
     if (disposed) return null;

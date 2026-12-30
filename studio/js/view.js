@@ -1156,7 +1156,7 @@ export class PageView {
         ctl.setBodyChange(page.preview.bodyChangeCm);
         // an attach, remove or swap slides along its zip (K8); anything else changes as before
         const mo = page.assemblyMotion;
-        const animate = mo && mo.version === page.version && mo !== this.lastMotion ? { attach: [...mo.attach], remove: [...mo.remove] } : null;
+        const animate = mo && mo.version === page.version && mo !== this.lastMotion ? { attach: [...mo.attach], remove: [...mo.remove], fade: mo.fade === true } : null;
         if (mo) this.lastMotion = mo;
         if (animate) ctl.setOutfit(drafts, { animate });
         else ctl.setOutfit(drafts);
