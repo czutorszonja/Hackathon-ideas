@@ -1463,7 +1463,7 @@ function* front(steps, talk, text, buttons = false) {
 
     // the seamstress network: the fitting room looks and books, this passes on what it says
     * seamstress(s) {
-      if (s.join) return "Yes, please apply. Anyone who sews really well can: a professional, a student, a pensioner. Open the Seamstresses page and choose Apply as a seamstress, with your town, what you sew, your price and pictures of your work. A quality check comes before your profile appears. This is a demo: nobody reviews it, and it stays in your own browser.";
+      if (s.join) return "Yes, please join our network. Open the Seamstresses page and choose Join as a seamstress. Send your portfolio, your past work, and references if you have any. A quality check comes before your profile appears. This is a demo: nobody reviews it, and it stays in your own browser.";
       if (s.real) return "No. The seamstresses, their work and their ratings are made up for this demo. The towns and the distances are real. Nobody is contacted.";
       if (s.page) {
         yield ["website_set_preview", { page: "seamstresses" }];

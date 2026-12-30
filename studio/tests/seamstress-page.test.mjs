@@ -138,11 +138,12 @@ test("the page and a profile fit every screen", { skip, timeout: 90000 }, async 
 
 /** Three pictures somebody could send, from the site's own media. */
 const WORK = ["ruth", "vex", "joan"].map((id) => path.join(ROOT, `media/seamstresses/${id}.webp`));
-async function apply(page, name, files = WORK) {
+async function apply(page, name, files = WORK, refs = "") {
   await page.locator("#sm-join").click();
   assert.ok(await page.locator("#sm-sent").isHidden(), "it opens on the form");
   for (const [key, value] of [["name", name], ["town", "York"], ["says", "Linen, and nothing else."]]) await page.fill(`#sm-form [name=${key}]`, value);
   await page.locator("#sm-form [data-of=sews] label").first().click();
+  if (refs) await page.fill("#sm-form [name=refs]", refs);
   if (files.length) {
     await page.setInputFiles("#sm-form [name=photos]", files);
     await page.waitForFunction((n) => document.querySelectorAll("#sm-shots img").length === n, Math.min(6, files.length));
@@ -159,7 +160,7 @@ test("somebody applies with pictures, waits for a quality check, and has a profi
     await apply(page, "Test Person", []);
     assert.ok(await page.locator("#sm-sent").isHidden(), `${at}: pictures are needed`);
     await page.locator("#sm-new .mk-close").click();
-    await apply(page, "Test Person");
+    await apply(page, "Test Person", WORK, "The bridal shop on the corner");
     await page.waitForSelector("#sm-sent:not([hidden])");
     const d = await page.evaluate(() => {
       const box = document.getElementById("sm-new");
@@ -173,13 +174,15 @@ test("somebody applies with pictures, waits for a quality check, and has a profi
     await page.click("#sm-leave");
     await page.reload();
     await row.waitFor();
-    assert.match(await row.textContent(), /Test Person.*3 pictures of your work.*Waiting for a quality check.*Demo/);
+    assert.match(await row.textContent(), /Test Person.*3 pictures of your work · with references.*Waiting for a quality check.*Demo/);
     assert.equal(await mine.count(), 0, `${at}: no profile yet`);
     assert.equal(await page.evaluate(async () => (await import("/js/seamstresses.js")).named("Test Person")), null);
     // the yes opens the profile, with their own pictures and nobody else's
     await page.getByRole("button", { name: "Approve Test Person (demo)" }).click();
     await page.waitForFunction(() => document.getElementById("sm-profile").open);
     assert.equal(await page.textContent("#sm-name"), "Test Person");
+    assert.doesNotMatch(await page.textContent("#sm-profile"), /bridal shop/, "references are for the check, never on the profile");
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /bridal shop/, "and are not kept after it");
     assert.equal(await page.locator("#sm-profile .sm-album:not([hidden])").count(), 1);
     assert.deepEqual(await page.locator("#sm-other img").evaluateAll((l) => l.map((i) => i.src.slice(0, 11))), ["data:image/", "data:image/", "data:image/"]);
     assert.ok(await page.locator("#sm-book").isHidden(), "nobody books themselves");

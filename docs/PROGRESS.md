@@ -108,12 +108,15 @@ state is not read again at the next message.
 ### D33. Joining as a seamstress is an application
 
 Founder, 29 December: joining should "feel like an application": pictures of their work, then "waiting for a quality
-check" before the profile appears, clearly labelled as a demo. The pitch says "anyone who sews really well can apply".
+check" before the profile appears, clearly labelled as a demo. On 30 December they gave the words: "would you like to join
+as a seamstress? Send us your portfolio, past works, and references if you have, and join our network".
 
-- "Apply as a seamstress" (now beside the list's heading, not at the foot) asks for one to six pictures and ends on
+- "Join as a seamstress" (now beside the list's heading, not at the foot) asks for one to six pictures and ends on
   "Waiting for a quality check" (`#sm-sent`), in the same card, steps and Demo label as D32. The three checks are our wording.
 - Until the yes `applied()` has the person and `joined()` does not, so neither the page's list nor the agents' tools find
   them. A profile saved before this has no `review` and stays. The pictures never leave the browser.
+- References (optional) go with the application, show only as "with references", and are dropped at the yes: they name
+  other people, so they are never on a profile.
 - Nobody reviews: the visitor presses "Approve it (demo)" and the profile opens, with the pictures they sent.
 
 ### D32. A listed piece waits for review

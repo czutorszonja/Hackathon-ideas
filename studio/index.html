@@ -339,7 +339,7 @@
         <div class="sm-more">
           <h2 id="sm-more-h">Seamstresses in the collective</h2>
           <div id="sm-sort" role="group" aria-label="Order" hidden><button type="button" data-sort="near" aria-pressed="true">Closest first</button><button type="button" data-sort="match" aria-pressed="false">Best match first</button></div>
-          <button type="button" id="sm-join">Apply as a seamstress</button>
+          <button type="button" id="sm-join">Join as a seamstress</button>
         </div>
         <div id="sm-grid"></div>
         <button type="button" id="sm-all">Show everyone</button>
@@ -976,22 +976,23 @@
     <button type="button" class="mk-close" aria-label="Close the form">×</button>
     <form id="sm-form">
       <p class="mk-pen">Come and sew with us</p>
-      <h2 id="sm-new-h">Apply as a seamstress</h2>
-      <p>Anyone who sews really well can apply: a professional, a student, a pensioner. People near you find your profile. You get the pattern, the tech pack and the fabric, and you are paid for the sewing.</p>
+      <h2 id="sm-new-h">Would you like to join as a seamstress?</h2>
+      <p>Send us your portfolio, your past work, and references if you have any, and join our network. People near you find your profile. You get the pattern, the tech pack and the fabric, and you are paid for the sewing.</p>
       <div class="mk-pair">
         <label>Your name<input name="name" maxlength="40" required></label>
         <label>Your town or postcode<input name="town" maxlength="60" required></label>
       </div>
       <label>One line about you<input name="says" maxlength="110" placeholder="Bridal, alterations, and very straight seams" required></label>
-      <label>Pictures of your work, up to 6<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
+      <label>Your portfolio: pictures of your past work, up to 6<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
       <div id="sm-shots" role="status"></div>
+      <label>References, if you have any<textarea name="refs" rows="2" maxlength="300" placeholder="A shop, a studio or a customer you have sewn for"></textarea></label>
       <fieldset class="sm-skills" data-of="knows"><legend>What you are experienced in</legend></fieldset>
       <fieldset class="sm-skills" data-of="sews"><legend>Fabrics and handwork you take on</legend></fieldset>
       <div class="mk-pair">
         <label>Pounds an hour<input name="rate" type="number" min="5" max="90" step="1" value="16" required></label>
         <label class="sm-tick"><input name="post" type="checkbox"><span>I also sew by post</span></label>
       </div>
-      <p class="mk-caption">Every application waits for a quality check before the profile appears. This is a demo: your application and pictures stay in this browser, and nobody else sees them.</p>
+      <p class="mk-caption">Every application waits for a quality check before the profile appears. References never show on the profile. This is a demo: all of it stays in this browser, and nobody else sees it.</p>
       <p id="sm-form-msg" role="status"></p>
       <button type="submit" class="mk-fill">Send my application (demo)</button>
     </form>

@@ -328,7 +328,7 @@ form.elements.photos.addEventListener("change", async () => {
 function applicant(p) {
   const face = node("div", "mk-wait"), body = node("div"), n = p.photos.length;
   if (n) face.append(Object.assign(node("img"), { src: p.photos[0], alt: "" }));
-  body.append(node("strong", "", p.name), node("span", "", `${p.town} · ${n} ${n === 1 ? "picture" : "pictures"} of your work`));
+  body.append(node("strong", "", p.name), node("span", "", `${p.town} · ${n} ${n === 1 ? "picture" : "pictures"} of your work${p.refs ? " · with references" : ""}`));
   face.append(body);
   return face;
 }
@@ -383,7 +383,7 @@ form.addEventListener("submit", async (e) => {
     const at = await place(f.town.value);
     if (!at) throw Error("I don’t know that town. Try a bigger one close by, or the first half of a UK postcode.");
     const person = {
-      id: `own-${crypto.randomUUID().slice(0, 12)}`, name: f.name.value.trim(), town: placeWords(at), country: at.country, lat: at.lat, lon: at.lon, says: f.says.value.trim(), rate: Math.min(90, Math.max(5, Math.round(f.rate.valueAsNumber || 16))),
+      id: `own-${crypto.randomUUID().slice(0, 12)}`, name: f.name.value.trim(), town: placeWords(at), country: at.country, lat: at.lat, lon: at.lon, says: f.says.value.trim(), refs: f.refs.value.trim(), rate: Math.min(90, Math.max(5, Math.round(f.rate.valueAsNumber || 16))),
       ...Object.fromEntries(["knows", "sews"].map((key) => [key, [...form.querySelectorAll(`[name=${key}]:checked`)].map((b) => b.value)])), byPost: f.post.checked, photo: shots[0], photos: shots, review: "waiting",
     };
     if (!person.name || !person.says) throw Error("Fill in your name and a line about you.");
