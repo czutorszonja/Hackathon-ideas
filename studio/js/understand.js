@@ -500,6 +500,8 @@ const ORDINAL = { first: 1, second: 2, middle: 2, third: 3, one: 1, two: 2, thre
 
 // "put the second one on her", "I would like to try the second one, please", "the second is nice"
 const PICK = new Set("liked better prefer preferred skirt top sleeves trousers the one number no option put on her me it try wear fit pick choose take have see get give go for with want like love prefer let's lets do can could i i'd i'll would to please thanks is looks look it's so really very nice good cute lovely great pretty best again back yes ok and then now maybe think".split(" "));
+// "what percentage do designers get", "how much would I earn from my design": nobody has decided that yet (founder, 30 Dec 2026)
+const SHARE = /\b(?:commission|royalt(?:y|ies))\b|\b(?:percent(?:age)?|share|cut|how much|what|do|does|are|will|would)\b.*\b(?:designers?|makers?|creators?|sellers?)\b.*\b(?:earns?|gets?|paid|keeps?|receives?|make money)\b(?! (?:inspiration|ideas?|the idea|their))|\b(?:percent(?:age)?|share|how much(?: money)?) (?:do|does|can|could|would|will) (?:i|we) (?:get|earn|keep|receive)\b.*\b(?:designs?|patterns?|pieces?|sells?|sales?|sold|uploads?)\b|\b(?:earn|make)(?: \w+)? money\b|\bmoney\b.*\b(?:can|could|would|will|do) i (?:earn|make|get)\b|\b(?:cut|share) (?:do|does|would|will) (?:you|szugar|the studio)\b|\bpay (?:the |your )?(?:designers?|makers?)\b/;
 const SELLING = /\b(?:sell|upload|submit|publish|put up)\b.*\b(?:patterns?|designs?|pieces?)\b(?<!\b(?:show|see|find) .*)|\b(?:list|add) (?:my\b.*\b|our\b.*\b|an? )(?:patterns?|designs?|pieces?)\b|\blisting\b|\bcommission\b|\b(?:designers|makers)\b.*\bpaid\b/;
 /** What people dress for, as one whole look. */
 const OCCASION = /\b(?:wedding|office|work|job|interview|meeting|conference|presentation|party|date|dinner|holiday|graduation|christening|races|gala|prom|ball)\b/;
@@ -553,6 +555,7 @@ function clause(t, talk, before) {
   if (size || /\b(sizes?|sizing|size (?:range|chart|guide)|plus[- ]size|petites?|curvy|curve|fuller figure|fit bands?|tall (?:sizes?|women|range)|for tall|for short|inclusive)\b/.test(t)) return { do: "sizes", asked: size && size.uk, group: (/\b(plus[- ]size|petite|curvy|tall|short)\b/.exec(t) || [])[0] };
   if (/\b(looser|tighter|baggier|roomier|more (?:fitted|relaxed|room)|larger|smaller|bigger|too (?:tight|loose|big|small|baggy)|oversized)\b/.test(t) && !/\b(show|find|any)\b/.test(t) && !/\bprice\b/.test(t)) return { do: "recut" };
 
+  if (SHARE.test(t)) return { do: "answer", about: "designerpay" };
   const selling = SELLING.test(t) && !/\byou (?:only |just |also )?sell\b/.test(t);
   // "add the opera maxi to my basket": a design is a pattern, not cloth
   if (design && !cloths && /\b(?:basket|bag|buy|order|checkout|in stock)\b/.test(t)) return { do: "price", design: design.id };
@@ -576,7 +579,6 @@ function clause(t, talk, before) {
   }
   if (/\b(opening hours?|when are you open|address|returns? policy|refunds?|postage|shipping)\b/.test(t)) return { do: "shop", about: "hours" };
   if (/^(?:and |so |what(?:'s| is) )?(?:the )?total$|\bhow much|\bhow many metres|\bmetres?\b|\bmeters?\b|\byard(?:age|s)?\b(?! (?:cargos|trousers|ones?)\b)|\bprices?\b|\bcosts?\b|\bexpensive\b|\bcloth do i need|\bfabric do i need|\bhow much is\b/.test(t) && !/\bcheap|under|less than\b|\b(?:looks?|most) expensive\b|\bpriciest\b|\bdearest\b|\blet (?:it |them )?out\b|\btake(?:n)? (?:it |them )?in\b|^(?:show me |find |some |the )*expensive \w+$/.test(t)) {
-    if (/\b(?:designers?|makers?)\b.*\b(?:earn|get|paid|keep)\b/.test(t)) return { do: "answer", about: "sellhere" };
     if (/\b(?:site|website)\b/.test(t)) return { do: "answer", about: "payment" };
     if (selling) return { do: "answer", about: "sellhere" };
     if (/\b(?:key|ai)\b/.test(t)) return { do: "answer", about: "ai" };

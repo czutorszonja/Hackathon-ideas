@@ -1,4 +1,4 @@
-// The founder's two notes on the practice video, 30 December 2026: no number for the designer's share, and the Marketplace does
+// The founder's two notes on the practice video, 30 December 2026: nothing about the designer's share, and the Marketplace does
 // not open on whatever the chat last looked for. Run from the repository root: node --test studio/tests/market-visit.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -30,10 +30,12 @@ test("a fabric or a colour names no design: tops, sleeves and skirts or trousers
   assert.deepEqual([...new Set(first("gothic velvet skirt").map(familyOf))], ["skirt"]);
 });
 
-test("the designer's share is a percentage of every sale, with no number, wherever a visitor reads it", () => {
+test("nothing a visitor reads says what a designer earns: that is not decided", () => {
   const read = (f) => readFileSync(path.join(ROOT, f), "utf8");
-  for (const f of ["index.html", "js/market.js", "js/collective.js", "js/copy.js", "fallback/answers.mjs", "fallback/script-model.mjs", "szugar_studio.hocon"]) assert.doesNotMatch(read(f), /\b(?:keeps?|share|royalty|receives?|earns?)\b[^.\n]{0,40}\b\d+ ?%|\b\d+ ?% (?:share|of each pattern|for the designer)|royalty/i, f);
-  assert.match(read("index.html"), /Each designer gets a percentage of every sale\. In this demo the designers are fictional and nothing is really sold\./);
+  for (const f of ["index.html", "js/market.js", "js/collective.js", "js/seamstress-page.js", "fallback/answers.mjs", "fallback/script-model.mjs", "szugar_studio.hocon"]) assert.doesNotMatch(read(f), /\bpercentage of\b|royalt|\b\d+ ?% (?:share|of (?:each|every|the) (?:pattern|sale|price))|\b(?:keeps?|earns?|receives?) [^.\n]{0,30}\d+ ?%|who gets paid|the designer, for the pattern/i, f);
+  assert.match(read("index.html"), /The designers are fictional, and nothing is really sold in this demo\./);
+  // a visitor's own AI reads it with the prices
+  assert.match(read("js/copy.js"), /What a designer earns is not decided: say so, never a figure\./);
 });
 
 test("the menu opens the whole Marketplace; the chat opens its own search; the visitor's own search stays", { skip, timeout: 90000 }, async () => {

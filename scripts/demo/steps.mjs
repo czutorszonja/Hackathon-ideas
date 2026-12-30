@@ -70,7 +70,7 @@ export const STEPS = [
   },
   {
     name: "The marketplace", seconds: 13, note: "Anyone can upload a design",
-    shows: "Who it is for: every design has its designer's name and a price, and anyone can list their own and get a percentage of every sale.",
+    shows: "Who it is for: every design has its designer's name and a price, and anyone can list their own.",
     async run(k) {
       await k.click(k.page.locator('.site-nav a[href="#market"]').first());
       // past the first designs, each with its designer, to one that opens with its prices

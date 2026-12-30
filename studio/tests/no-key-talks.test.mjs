@@ -174,7 +174,12 @@ const TALKS = {
   "patterns, makers, data and keys": [
     ["do you sell patterns?", { offers: /\w/ }, PLAIN],
     ["do you have dress patterns", { offers: /skirt|maxi/ }, PLAIN],
-    ["can I sell my patterns here?", /Designers get a percentage of every sale/],
+    ["can I sell my patterns here?", /^Yes\. Open Marketplace and choose “List a piece”(?!.*(?:%|percent|share|earn))/],
+    // nobody has decided what a designer earns: no figure, and it says so (founder, 30 Dec 2026)
+    ["what percentage do designers get?", /isn’t decided yet/, PLAIN],
+    ["how much would I earn if I sell my design here?", /isn’t decided yet/, PLAIN],
+    ["what commission do you take", /isn’t decided yet/, PLAIN],
+    ["do designers get paid?", /isn’t decided yet/, PLAIN],
     ["does the pattern include seam allowance?", /dashed lines are cutting lines/],
     ["what happens to my measurements?", /small script on this site/, PLAIN],
     ["what size am I?", /small script, which keeps nothing/],

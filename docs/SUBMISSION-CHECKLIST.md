@@ -94,7 +94,7 @@ own words, which are kept on their computer and not in this public project.
 | 1:01 | "Does The Remnant Room have the fabric?", then **Allow** | A second website with its own agent, and only after your yes |
 | 1:10 | "Add 3.5 m of black silk to my bag", **Allow**, confirm in the shop's window | It can't buy behind your back; your key never goes to the shop |
 | 1:20 | "What can I make from the leftovers?", **Allow**, "Make the headband" | Useful in real life: less waste, made in your own fabric |
-| 1:29 | The marketplace: past several designers to one design with its prices, then **List a piece** | Who it is for: anyone can list a design here and get a percentage of every sale |
+| 1:29 | The marketplace: past several designers to one design with its prices, then **List a piece** | Who it is for: anyone can list a design here |
 | 1:42 | "Who can sew this near Manchester?", the map with the closest and the best match, "Book the best match", **Yes, book it**, then their profile | A third agent, for real life: a local seamstress, booked only after your yes. Sewing gets paid too |
 | 1:52 | The finished outfit | The last line, held still |
 

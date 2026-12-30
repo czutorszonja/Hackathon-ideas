@@ -253,17 +253,17 @@ function profile(id) {
   $("sm-jump").textContent = already ? `Booked: ${already.said}` : `Book a ${kind}`;
   $("sm-book").dataset.kind = kind;
 }
-/** Who gets paid for the outfit on the mannequin. */
+/** What the outfit on the mannequin costs, part by part. (Not who is paid what: a designer's share is not decided.) */
 function paid(p, o) {
   const s = o && sewing(p, o.pieces), box = $("sm-paid");
   box.replaceChildren();
   if (!s) { box.append(priceLine(p)); return; }
-  const rows = [[`${p.name}, about ${s.hours} hours of sewing`, s.pounds]];
-  if (o.made) rows.unshift(["The designer, for the pattern", o.made.patternsGBP], ["The Remnant Room, for the fabric", Math.round(o.made.clothGBP)]);
+  const rows = [[`The sewing, by ${p.name}, about ${s.hours} hours`, s.pounds]];
+  if (o.made) rows.unshift(["The sewing pattern", o.made.patternsGBP], ["The fabric, from The Remnant Room", Math.round(o.made.clothGBP)]);
   const list = node("dl");
   for (const [who, n] of rows) list.append(node("dt", "", who), node("dd", "", `£${n}`));
   if (rows.length > 1) list.append(node("dt", "sm-sum", "Your outfit, made for you"), node("dd", "sm-sum", `£${rows.reduce((t, [, n]) => t + n, 0)}`));
-  box.append(node("h3", "", "Who gets paid"), list);
+  box.append(node("h3", "", "What it costs"), list);
 }
 function open(id) {
   state.open = id;
