@@ -6,7 +6,7 @@ name: Deploy timeline
 
 on:
   push:
-    branches: [main, claude/project-thread-7nb8dx]
+    branches: [main]
     paths:
       - "docs/timeline/**"
       - "scripts/timeline/**"
