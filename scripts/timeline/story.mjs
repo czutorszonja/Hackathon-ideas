@@ -17,7 +17,7 @@ export const intro = {
     "This is how it was made, step by step: what was wrong, what the founder asked for, what changed, and what was thrown away.",
   ],
   first: { src: "01-bias-and-block.jpg", when: "28 Nov, 19:13", text: "The first version. It was called Bias & Block.", alt: "A page called Bias and Block with a form for body measurements" },
-  last: { src: "00-now.jpg", when: "30 Dec", text: "The version for the competition.", alt: "The SZUGAR studio: a velvet gown with gold embroidery and bell sleeves on a mannequin, and the chat beside it" },
+  last: { src: "00-now.jpg", when: "31 Dec", text: "The version for the competition.", alt: "The SZUGAR studio: a long velvet gown with bell sleeves on a mannequin, gold embroidery on its neckline, waist and side slits, and the chat beside it" },
 };
 
 // Where the idea came from, years before the website. It has no number and no commit, so it never looks like part of the build.
@@ -147,13 +147,16 @@ export const stages = [
     ],
   },
   {
-    id: "embroidery", from: "27 Dec", to: "28 Dec", title: "Embroidery that somebody could really stitch", commit: "94546c7",
+    id: "embroidery", from: "27 Dec", to: "31 Dec", title: "Embroidery that somebody could really stitch", commit: "94546c7", steps: [["5c435a3", "The embroidery goes round a slit, on the pattern too"]],
     quote: "it seems like a pretty basic design AI here",
-    text: "The founder asked a real AI for gold embroidery, and it had no tool for it. Now it can add embroidery, beads and lace. The artwork is drawn on the flat pattern at its real size, with files for an embroiderer or a fabric printer.",
+    text: "The founder asked a real AI for gold embroidery, and it had no tool for it. Now it can add embroidery, beads and lace. The artwork is drawn on the flat pattern at its real size, with files for an embroiderer or a fabric printer. Last came the slit: the mannequin showed gold beside it, but the pattern piece didn’t. Now both match.",
     pics: [
       { src: "14-plain-dress.jpg", when: "29 Dec", as: "Before", text: "Plain velvet", alt: "A green velvet dress with a full skirt" },
       { src: "14-gold-embroidery.jpg", when: "29 Dec", as: "Added", text: "Gold embroidery, asked for in the chat", alt: "The same dress in midnight blue velvet with gold embroidery on the neckline and the hem" },
       { src: "14-artwork.jpg", when: "30 Dec", as: "Added", text: "The same work on the pattern piece", alt: "Embroidery artwork placed on a flat pattern piece" },
+      { row: 240, src: "14-slit-pattern-before.jpg", when: "31 Dec, 01:43", as: "Before", text: "The pattern of a skirt with a slit. The gold stops at the corner", alt: "A dark blue skirt pattern piece with a line of gold leaves along the curved hem only" },
+      { src: "14-slit-pattern-after.jpg", when: "31 Dec", as: "After", text: "It turns the corner and goes up beside the slit", alt: "The same pattern piece, with the gold leaves along the hem and up the straight edge where the slit is" },
+      { src: "14-slit-worn.jpg", when: "31 Dec", as: "Kept", text: "The same skirt on the mannequin", alt: "A long dark blue velvet skirt with gold embroidery along the hem and all the way round the front slit" },
     ],
   },
   {
@@ -178,13 +181,15 @@ export const stages = [
     ],
   },
   {
-    id: "phone", from: "28 Dec", title: "The whole website, on a phone too", commit: "bc3588a",
+    id: "phone", from: "28 Dec", to: "31 Dec", title: "The whole website, on a phone too", commit: "bc3588a", steps: [["3443d11", "In a small window the chat stands beside the mannequin"]],
     quote: "portrait and landscape view on phone both works and looks good",
-    text: "On a phone the robots were cut off. Every page was checked upright and held sideways, and changed until it fitted.",
+    text: "On a phone the robots were cut off. Every page was checked upright and held sideways, and changed until it fitted. Then came a small window on a laptop, where the chat covered the mannequin completely.",
     pics: [
       { src: "17-phone-before.jpg", when: "28 Dec, 09:38", as: "Before", text: "The robots are cut off", alt: "The workshop on a phone, cut off at the side" },
       { src: "17-phone-after.jpg", when: "30 Dec", as: "After", text: "The whole workshop", alt: "The whole workshop on a phone" },
       { src: "17-phone-side.jpg", when: "30 Dec", as: "Added", text: "Held sideways", alt: "The studio on a phone held sideways" },
+      { row: 230, src: "17-small-window-before.jpg", when: "30 Dec, 13:44", as: "Before", text: "A small window: a new skirt, and you can’t see it", alt: "The studio in a small window, filled by the chat, with no mannequin to be seen" },
+      { src: "17-small-window-after.jpg", when: "31 Dec", as: "After", text: "The mannequin and the chat side by side", alt: "The same small window, with a green velvet skirt on the mannequin and the chat beside it" },
     ],
   },
   {
@@ -196,6 +201,18 @@ export const stages = [
       { src: "16-sleeve-slides-on.jpg", when: "30 Dec", as: "Added", text: "The whole sleeve slides on", alt: "The whole sleeve slides up the arm" },
       { src: "16-pieces-apart.jpg", when: "30 Dec", as: "Kept", text: "Every piece whole, with a tag to its pattern", alt: "The pieces apart on the mannequin, with a tag to each pattern" },
       { src: "16-with-its-pattern.jpg", when: "30 Dec", as: "Added", text: "The sleeve’s own pattern beside it", alt: "The pieces apart without the mannequin, and the sewing pattern of the sleeve beside them" },
+    ],
+  },
+  {
+    id: "outfits", from: "31 Dec", title: "Outfits that really go together", commit: "e105a82",
+    quote: "i want something better to come up without the key too",
+    text: "Without an AI key, a small script answers in the chat. Asked what goes with a gold evening skirt, it compared labels such as “straight” and “graphic”, and put on a white top and padded sleeves. The founder said they didn’t go with it at all. Now every design in the marketplace has matches picked by hand, and about 150 outfits were checked on the mannequin.",
+    pics: [
+      { row: 330, src: "20-deco-before.jpg", when: "31 Dec, 11:14", as: "Before", text: "“Find me the best matching pieces”", alt: "A long black skirt with gold fans, worn with a white knotted top and black padded sleeves" },
+      { src: "20-deco-after.jpg", when: "31 Dec", as: "After", text: "The same words now: one gown, in the skirt’s own black silk", alt: "The same skirt with a black silk bodice, a line of gold leaves on its neckline, and long black silk sleeves" },
+      { src: "20-deco-another.jpg", when: "31 Dec", as: "Added", text: "“Another one”: a plain square neck", alt: "The same skirt and sleeves with a plain black silk top with a square neck" },
+      { row: 330, src: "20-emerald-before.jpg", when: "31 Dec, 11:14", as: "Before", text: "A green velvet skirt for a UK 14, with a plain white top", alt: "A flared green velvet skirt with a white top and short white puff sleeves" },
+      { src: "20-emerald-after.jpg", when: "31 Dec", as: "After", text: "The same skirt now, as a velvet dress", alt: "The same skirt with a green velvet bodice, gold leaves on its neckline, and long green velvet sleeves" },
     ],
   },
 ];
@@ -241,6 +258,7 @@ export const dropped = [
   ["Fabric simulated in Blender", "it can’t run in your browser, so the garment is drawn from its pattern instead"],
   ["The grey rooms and the high heels", "a warm background and a plain dress form keep your eye on the clothes"],
   ["The page of buttons", "you can just say it"],
+  ["Matches found by their labels", "a label says what a piece is like, not what it looks good with"],
   ["Stock photos of sewing", "they looked bad, so the profiles show dresses"],
 ];
 

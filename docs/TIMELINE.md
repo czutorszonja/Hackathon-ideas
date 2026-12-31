@@ -1,6 +1,6 @@
 # How SZUGAR was made
 
-*From a skirt pattern tool to an agentic fashion studio, 28 November to 30 December 2026.*
+*From a skirt pattern tool to an agentic fashion studio, 28 November to 31 December 2026.*
 
 This is the story of the website in pictures: what was going on at each step, what the feedback was, why it mattered, what
 changed, and what was added or taken out. The feedback is the founder's (Szonja Czutor), and the lines in quotation marks are
@@ -25,9 +25,10 @@ their own words from the build chats.
 | [11](#11-every-piece-is-a-garment-of-its-own) | 24 – 25 Dec | Every piece can be worn and sold alone |
 | [12](#12-what-is-for-sale-and-what-is-not) | 25 – 26 Dec | What is not for sale looks locked |
 | [13](#13-a-calmer-chat) | 25 Dec | A calmer chat that does everything |
-| [14](#14-embroidery-and-a-real-undo) | 27 – 28 Dec | Embroidery that can be made |
+| [14](#14-embroidery-and-a-real-undo) | 27 – 31 Dec | Embroidery that can be made |
 | [15](#15-people-who-can-sew-it) | 28 – 30 Dec | Seamstresses near you |
 | [16](#16-a-real-sleeve-and-the-pieces-apart) | 30 Dec | A real sleeve, and the pieces apart |
+| [17](#17-outfits-that-really-go-together) | 31 Dec | Better matches without an AI key |
 
 ---
 
@@ -340,7 +341,7 @@ clothes and with this website, and says so when you ask for something else.
 
 ## 14. Embroidery, and a real undo
 
-**27 to 28 December**
+**27 to 31 December**
 
 **What was going on.** The founder tested the studio with a real AI and asked for gold embroidery on an emerald velvet dress. The
 agent had no tool for it, and said no.
@@ -352,12 +353,20 @@ agent had no tool for it, and said no.
 **What changed.** The agent can now add embroidery, beads, lace, pearls and more, and you choose where they go. The artwork is
 drawn on the flat pattern at its real size, so it can be sent to an embroiderer or a fabric printer. Undo goes back to the very first step.
 
+On 31 December the pattern caught up with the mannequin. Where a skirt has a slit, the gold went up beside it on the mannequin, but the
+pattern piece only had it along the hem. An embroiderer would have missed that part, and the stitch count was too low. Now both show the same.
+
 > **Added:** embroidery and trims, files for embroidery and printing, fabrics that come already embroidered, undo and redo for every step.<br>
 > **Taken out:** the one skirt shape that nearly every surprise dress ended in.
 
 <p>
 <img src="timeline/14-plain-dress.jpg" width="40%" alt="A green velvet dress with a full skirt, before decoration">
 <img src="timeline/14-gold-embroidery.jpg" width="40%" alt="The same dress in midnight blue velvet with gold embroidery on the neckline and the hem">
+</p>
+<p>
+<img src="timeline/14-slit-pattern-before.jpg" width="32%" alt="Before: a skirt pattern piece with gold leaves along the hem only">
+<img src="timeline/14-slit-pattern-after.jpg" width="32%" alt="After: the gold leaves turn the corner and go up beside the slit">
+<img src="timeline/14-slit-worn.jpg" width="32%" alt="The same skirt on the mannequin, with gold embroidery round the front slit">
 </p>
 
 ## 15. People who can sew it
@@ -412,6 +421,33 @@ that opens its own sewing pattern.
 </p>
 <p><img src="timeline/16-with-its-pattern.jpg" width="98%" alt="The pieces apart without the mannequin, and the sewing pattern of the sleeve beside them"></p>
 
+## 17. Outfits that really go together
+
+**31 December**
+
+**What was going on.** You can use the chat without an AI key. Then a small script answers instead of an AI. For the pictures of the
+competition form, it was asked what goes with a long black skirt with gold art deco embroidery. It chose a white knotted top and black padded sleeves.
+
+**The feedback.** The founder said they didn't go with it at all. Then: "i want something better to come up without the key too"
+
+**Why it mattered.** Anyone can try the website without a key. If the first outfit looks wrong, why trust the rest?
+
+**What changed.** The script used to compare labels, such as "straight" and "graphic". A label says what a piece is like, not what it
+looks good with. Now every design in the marketplace has matches picked by hand, and so has every fabric for what you design yourself. An evening
+skirt gets a top and sleeves in its own fabric, so it looks like one gown. A loud piece gets quiet partners. About 150 outfits were
+checked on the mannequin, one by one.
+
+> **Added:** matches picked by hand, and "another one" for a second idea.<br>
+> **Taken out:** matches found by comparing labels.
+
+<p>
+<img src="timeline/20-deco-before.jpg" width="32%" alt="Before: a long black skirt with gold fans, worn with a white knotted top and black padded sleeves">
+<img src="timeline/20-deco-after.jpg" width="32%" alt="After: the same skirt with a black silk bodice and long black silk sleeves">
+<img src="timeline/20-deco-another.jpg" width="32%" alt="Another one: the same skirt with a plain square-necked top in black silk">
+</p>
+
+The same day the studio also got better in a small window on a laptop. The chat used to cover the mannequin there, and now they stand side by side.
+
 ---
 
 ## What stayed the same
@@ -428,6 +464,7 @@ A lot was thrown away in these five weeks: three looks, two websites, a lot of p
 - **Who did what.** SZUGAR, its concept and every design decision are the founder's. The code was written by AI coding assistants under the founder's direction.
 - **The pictures.** Chapters 1 to 6 use screenshots taken at the time. For chapters 7 to 13, the saved version of that day was
   opened again on 30 December and photographed, because the first screenshots weren't kept. Chapter 11's hanger picture and
-  chapters 14 to 16 are from 29 and 30 December.
+  chapters 14 to 16 are from 29 and 30 December. Chapter 17 and the pictures of the slit are from 31 December, the "before" ones from
+  the version saved that morning.
 - **The details.** Every change is in the [commit history](https://github.com/czutorszonja/szugar-agentic-website/commits/main). The
   [build log](archive/BUILD-LOG.md) has the first three weeks hour by hour, and [PROGRESS.md](PROGRESS.md) has the decisions after that.
