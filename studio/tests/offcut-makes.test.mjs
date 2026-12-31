@@ -85,6 +85,16 @@ test("a real AI is told that it can make them: in its instructions, in the tool 
   assert.ok(made >= 6, `${made} made`);
 });
 
+test("the sentence the answer offers works: \"make the hair bow\" makes the bow from the leftovers, a bow on the neckline is sewn on", async () => {
+  // 31 December 2026: the no-key chat said "Say “make the hair bow”", then sewed a bow on the waistcoat
+  const { decorAsk } = await import("../js/decor-words.js"), { understand } = await import("../js/understand.js");
+  for (const m of OFFCUT_MAKES) for (const say of [`Make the ${m.short.toLowerCase()}`, `make the ${m.short.toLowerCase()} please`]) {
+    assert.equal(decorAsk(say), null, `${say}: not a decoration`);
+    assert.deepEqual(understand(say, { last: "leftovers" }).map((x) => [x.do, x.make]), [["make", m.id]], say);
+  }
+  for (const say of ["add a bow on the neckline", "put a big bow on the back", "make the bow silver"]) assert.ok((decorAsk(say) || { works: [] }).works.includes("bow"), say);
+});
+
 test("what does not fit is refused with what does, and a look in another colour keeps its make in that colour", () => {
   const p = page();
   const r = p.assemble({ do: "attach", piece: "tote" });
