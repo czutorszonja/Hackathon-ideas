@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { ORDER, matchFacts, orderFacts } from "../../scripts/home-blocks.mjs";
+import { MATCH, ORDER, matchFacts, orderFacts } from "../../scripts/home-blocks.mjs";
 import { pieces } from "../js/collective-data.js";
 import { heading, restAt } from "../js/page-by-page.js";
 import { MARKS } from "../js/piece-marks.js";
@@ -140,11 +140,11 @@ test("How it works shows two designers' pieces drawn to match, with the numbers 
   assert.notEqual(facts.top.maker, facts.sleeves.maker, "two designers");
   assert.ok(Math.abs(facts.ownCm - facts.zipCm) > 1, `the top was redrawn (${facts.ownCm} to ${facts.zipCm} cm)`);
   const said = /<!-- match:start -->([\s\S]*?)<!-- match:end -->/.exec(HTML)[1].replace(/&nbsp;/g, " ").replace(/<\/?b>/g, "");
-  assert.ok(said.includes(`A bodice by ${facts.top.maker}, sleeves by ${facts.sleeves.maker}.`));
+  assert.ok(said.includes(`A ${MATCH.word} by ${facts.top.maker}, sleeves by ${facts.sleeves.maker}.`));
   assert.ok(said.includes(`The armhole was ${Math.round(facts.ownCm * 10) / 10} cm round. Now one ${Math.round(facts.zipCm * 10) / 10} cm zip`), "the armhole before and after");
   // the homepage names the same two
   const mix = /<section class="spread spread-mix"[\s\S]*?<\/section>/.exec(HTML)[0].replace(/\s*<br>/g, " ");
-  assert.ok(mix.includes(`Bodice by ${facts.top.maker}`) && mix.includes(`Sleeves by ${facts.sleeves.maker}`));
+  assert.ok(mix.includes(`Waistcoat by ${facts.top.maker}`) && mix.includes(`Sleeves by ${facts.sleeves.maker}`));
 });
 
 test("the order on the page is the one the studio and The Remnant Room would make", async () => {

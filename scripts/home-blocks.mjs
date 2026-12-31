@@ -172,7 +172,7 @@ export function orderShop(facts) {
 }
 
 /** The two pieces of the match on How it works, the ones the homepage shows apart and together. */
-export const MATCH = { top: 'vow', sleeves: 'souffle' };
+export const MATCH = { top: 'margin', sleeves: 'quill', word: 'waistcoat' };
 
 /**
  * The top as its designer cut it, and the top and the sleeves drafted together (garments/bodice.js standardArmhole).
@@ -218,11 +218,11 @@ export function matchBlock({ top, sleeves, ownCm, zipCm, drafts }) {
     names.push(`<text x="${r1(x + w / 2)}" y="${r1(2 + h * 0.62)}">${name}</text>`);
     x += w + 7; tall = Math.max(tall, h);
   }
-  const [bodice, arms] = [top, sleeves].map((p) => p.maker);
-  return `<svg class="match-lines" viewBox="0 0 ${r1(x - 5)} ${r1(tall + 4)}" role="img" aria-label="Pattern pieces: the back and front of a bodice by ${bodice} and a sleeve by ${arms}. The edges that zip together, the armhole and the top of the sleeve, are drawn in red."><path class="cut" d="${cuts.join('')}"/><path class="meet" d="${red.join('')}"/>${names.join('')}</svg>
+  const [maker, arms] = [top, sleeves].map((p) => p.maker);
+  return `<svg class="match-lines" viewBox="0 0 ${r1(x - 5)} ${r1(tall + 4)}" role="img" aria-label="Pattern pieces: the back and front of a ${MATCH.word} by ${maker} and a sleeve by ${arms}. The edges that zip together, the armhole and the top of the sleeve, are drawn in red."><path class="cut" d="${cuts.join('')}"/><path class="meet" d="${red.join('')}"/>${names.join('')}</svg>
         <div class="match-words">
           <h2 id="match-h">Drawn to match</h2>
-          <p>A bodice by ${bodice}, sleeves by ${arms}. They were never made for each other.</p>
+          <p>A ${MATCH.word} by ${maker}, sleeves by ${arms}. They were never made for each other.</p>
           <p>Choose them together and the agent redraws the patterns. The armhole was <b>${r1(ownCm)}&nbsp;cm</b> round. Now one <b>${r1(zipCm)}&nbsp;cm</b> zip runs along the red lines on both.</p>
           <p>Your own designs are matched the same way, and so are skirt lengths and trouser legs.</p>
         </div>`;
