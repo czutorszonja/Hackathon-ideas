@@ -4,7 +4,7 @@
 // css/fitting.css (--chat, --sheet-height), so nothing here can hide either side.
 const KEY = "szugar-studio-split";
 /** When the mannequin and the chat stand side by side: a wide window, or a phone held sideways (css/fitting.css). */
-export const BESIDE = "(min-width: 1024px), (min-width: 560px) and (max-height: 500px)";
+export const BESIDE = "(min-width: 1024px), (min-width: 900px) and (max-height: 749px), (min-width: 560px) and (max-height: 500px)";
 const START = { side: 40, stack: 52 }; // the chat's share of the window, in percent
 
 export function installSplit(doc = document, win = window) {
