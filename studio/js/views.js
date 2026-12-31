@@ -397,5 +397,8 @@ function fillShopLinks() {
   }).catch(() => { /* the fallback address stays */ });
 }
 if (typeof window !== "undefined" && typeof document !== "undefined" && typeof window.addEventListener === "function") {
+  // Home: the mix and match pictures wait for the first screen (a phone's browser fetches 1,250 px ahead, before the page has loaded)
+  const fillMix = () => { for (const img of document.querySelectorAll("#mix img[data-src]")) { img.src = img.dataset.src; img.removeAttribute("data-src"); } };
+  if (document.readyState === "complete") fillMix(); else window.addEventListener("load", fillMix, { once: true });
   if (document.readyState === "complete") fillShopLinks(); else window.addEventListener("load", fillShopLinks, { once: true });
 }

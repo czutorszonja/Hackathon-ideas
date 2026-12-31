@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { ORDER, orderFacts } from "../../scripts/home-blocks.mjs";
+import { ORDER, matchFacts, orderFacts } from "../../scripts/home-blocks.mjs";
 import { pieces } from "../js/collective-data.js";
 import { heading, restAt } from "../js/page-by-page.js";
 import { MARKS } from "../js/piece-marks.js";
@@ -20,7 +20,7 @@ const STUDIO_DIR = path.join(ROOT, "studio");
 const STUDIO = "http://127.0.0.1:8297/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2", ".obj": "text/plain" };
 const HTML = await readFile(path.join(STUDIO_DIR, "index.html"), "utf8");
-const PAGES = ["paper-hero", "spread-story", "spread-makers", "spread-order"];
+const PAGES = ["paper-hero", "spread-story", "spread-mix", "spread-makers", "spread-order"];
 
 let chromium = null;
 try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not installed */ }
@@ -133,6 +133,18 @@ test("the wheel turns one page at a time and always gets to the footer; the arro
   await calm.page.waitForTimeout(900);
   assert.equal(await calm.page.evaluate(() => scrollY), 150, "with reduced motion the window stays where the wheel left it");
   await calm.context.close();
+});
+
+test("How it works shows two designers' pieces drawn to match, with the numbers the drafting code makes", async () => {
+  const facts = await matchFacts({ root: ROOT });
+  assert.notEqual(facts.top.maker, facts.sleeves.maker, "two designers");
+  assert.ok(Math.abs(facts.ownCm - facts.zipCm) > 1, `the top was redrawn (${facts.ownCm} to ${facts.zipCm} cm)`);
+  const said = /<!-- match:start -->([\s\S]*?)<!-- match:end -->/.exec(HTML)[1].replace(/&nbsp;/g, " ").replace(/<\/?b>/g, "");
+  assert.ok(said.includes(`A bodice by ${facts.top.maker}, sleeves by ${facts.sleeves.maker}.`));
+  assert.ok(said.includes(`The armhole was ${Math.round(facts.ownCm * 10) / 10} cm round. Now one ${Math.round(facts.zipCm * 10) / 10} cm zip`), "the armhole before and after");
+  // the homepage names the same two
+  const mix = /<section class="spread spread-mix"[\s\S]*?<\/section>/.exec(HTML)[0].replace(/\s*<br>/g, " ");
+  assert.ok(mix.includes(`Bodice by ${facts.top.maker}`) && mix.includes(`Sleeves by ${facts.sleeves.maker}`));
 });
 
 test("the order on the page is the one the studio and The Remnant Room would make", async () => {

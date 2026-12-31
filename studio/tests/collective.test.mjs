@@ -448,3 +448,17 @@ test("Pieces apart works on the marketplace's designs too: each piece knows its 
     }
   }
 });
+
+test("a top and sleeves that were not made for each other are redrawn to one armhole, and the answer says so", () => {
+  const says = / I redrew the patterns so the top and the sleeves fit each other, with one ([\d.]+) cm zip at each armhole\./;
+  const page = sample("tee-mini"), one = kind => pieces.filter(p=>p.parts[0].kind===kind);
+  assert.doesNotMatch(tryPiece(page,"vow").message, says, "a top alone: nothing to fit it to");
+  const zips = new Set();
+  for (const id of ["souffle","sonnet"]) {
+    zips.add(says.exec(tryPiece(page,id).message)?.[1]);
+    for (const top of one("bodice")) zips.add(says.exec(tryPiece(page,top.id).message)?.[1]); // the sleeves stay on
+  }
+  assert.deepEqual([...zips], ["41.5"], "the sample figure's one armhole, whoever designed the two");
+  // skirt lengths and legs say what stays in place instead
+  assert.doesNotMatch(tryPiece(page,one("skirt-length")[0].id).message, says);
+});

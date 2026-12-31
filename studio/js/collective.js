@@ -7,7 +7,7 @@ export { fabrics, everyFabric } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { draftModule, draftOutfit } from "./garments/index.js";
 import { isFittingTop } from "./fitting-set.js";
-import { joinSideFacts, claimLine } from "./join-facts.js";
+import { joinSideFacts, claimLine, pairFacts } from "./join-facts.js";
 import { pieces, zipPart, basePart } from "./collective-data.js";
 import { madeToOrder } from "./prices.js";
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS, saidAs } from "./themes.js";
@@ -96,7 +96,7 @@ export function joinText(item) {
   const kind = item.parts[0].kind;
   if (kind === "bodice" && item.parts[0].cut?.body?.length === "crop") return "Cropped top · sleeve zips";
   if (item.parts.length > 1) return kind === "skirt-base" ? "Mini base + zip-on length" : "Shorts + zip-on legs";
-  return {bodice:"Top · waist snaps", sleeve:"Fits a top with sleeve zips", "skirt-base":"Mini · waist snaps",
+  return {bodice:"Top · waist snaps", sleeve:"Zips onto any top with sleeve zips", "skirt-base":"Mini · waist snaps",
     "skirt-length":"Zips onto a mini", "trouser-leg":"Zips onto shorts", "shorts-base":"Shorts · waist snaps"}[kind];
 }
 const words = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").match(/[a-z0-9]+/g) || [];
@@ -446,6 +446,19 @@ export function compatibility(page,item) {
   if (!baseOf(first.kind) || page.baseFor?.(first.kind)) return {ok:true};
   return page.canAttachHere(first,{replacing:page.modules.find(m=>m.kind===first.kind)?.uid});
 }
+/**
+ * What the drafts did to make two designs one: a top and sleeves that were not made for each other are
+ * both redrawn to one armhole (js/garments/bodice.js: standardArmhole). Said only when the pair on the
+ * figure measures up (js/join-facts.js), with the zip it shares; "" for the parts of one design.
+ */
+export function redrawn(page,item) {
+  const at = kind => page.modules.findIndex(m=>m.kind===kind), drafts = page.derived?.drafts || [];
+  const top = at("bodice"), arm = at("sleeve");
+  if (!["bodice","sleeve"].includes(item.parts[0].kind) || !drafts[top] || !drafts[arm]) return "";
+  const pair = pairFacts(drafts[top],drafts[arm]);
+  if (!pair.ok || !pair.base.armhole) return "";
+  return " I redrew the patterns so the top and the sleeves fit each other, with one "+pair.base.armhole.armholeCm.toFixed(1).replace(/\.0$/,"")+" cm zip at each armhole.";
+}
 export function tryPiece(page,ref,key) {
   const {matches:hits=[],query} = recent.get(page) || {};
   const hit = /^[123]$/.test(ref) ? hits[Number(ref)-1] :
@@ -495,6 +508,6 @@ export function tryPiece(page,ref,key) {
     base && kind!=="sleeve" ? " I kept your "+baseName(page,base)+" in place." : "";
   // the reason, when the stylist or the brief chose the cloth (not the maker's own, not a cloth the visitor named)
   const styled = pick.why && pick.by!=="maker" && pick.key!==item.fabric ? ", "+pick.why : "";
-  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name+styled:"")+"."+keptBase+(result.said ? " "+result.said : ""),
+  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name+styled:"")+"."+(keptBase || redrawn(page,item))+(result.said ? " "+result.said : ""),
     changed:next.map(m=>m.uid), kind:"styling", by:pick.by, why:pick.why || undefined};
 }

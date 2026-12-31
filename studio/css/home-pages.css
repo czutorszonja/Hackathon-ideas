@@ -32,6 +32,22 @@
 #home .spread-story h2 { font-size: 3.1em; margin-bottom: 0.5em; }
 #home .story-words > p { max-width: 34em; margin-bottom: 1em; font-size: 1.05em; }
 
+/* ---- Mix and match: the same pieces apart, with who designed each, and zipped together ---- */
+#home .spread-mix { display: grid; align-content: center; background: #f6d7cc; color: #3b1a20; }
+#home .mix-words { padding: 2.6em 1.4em 0.6em; }
+#home .spread-mix h2 { font-size: 3.1em; margin-bottom: 0.5em; color: #542128; }
+#home .mix-words > p { max-width: 30em; margin-bottom: 0.8em; font-size: 1.05em; text-wrap: pretty; }
+#home .mix-look { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; padding: 0 0.4em 1.6em; }
+#home .mix-look figure { position: relative; margin: 0; }
+#home .mix-look img { width: 100%; height: auto; filter: drop-shadow(0.3em 0.4em 0.4em #7a35264d); }
+#home .mix-lines { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--red); }
+#home .mix-look figcaption span { position: absolute; width: max-content; font: 600 1.3em/0.95 hand, cursive; color: var(--red); }
+#home .mix-bodice { left: 0; top: 5.4%; }
+#home .mix-look figcaption .mix-sleeves { left: 0; top: 65%; width: 2.9em; }
+#home .mix-sleeves br { display: none; }
+#home .mix-skirt { left: 82%; top: 71%; }
+#home .mix-arrow { position: absolute; left: 50%; top: 12%; width: 3.6em; translate: -50% 0; color: var(--red); }
+
 /* ---- Meet the makers: the workshop is the page ---- */
 #home .spread-makers { display: flex; flex-direction: column; background: #f5dfbd; color: #2e202a; }
 #home .room-view { order: 2; overflow: hidden; }
@@ -92,6 +108,18 @@
 #home .order-links a { display: inline-flex; align-items: center; min-height: 44px; }
 #home .order-links .btn { width: 100%; justify-content: center; margin-bottom: 0.5em; }
 
+/* ---- How it works: a top and sleeves by two designers, drawn to one zip ---- */
+.how-match { background: #f6d7cc; color: #3b1a20; padding-block: var(--space-7); scroll-margin-top: calc(var(--head-h) + 8px); }
+.how-match .wrap { display: grid; gap: var(--space-6); }
+.how-match h2 { margin: 0 0 var(--space-4); font: 400 clamp(2rem, 3.4vw, 3.6rem)/1.05 pattern, Georgia, serif; letter-spacing: -0.035em; color: #542128; }
+.how-match p { margin: 0 0 var(--space-3); max-width: 36ch; font-size: var(--fs-sub); line-height: 1.5; text-wrap: pretty; }
+.how-match b { font: 600 1.5em/0.9 hand, cursive; color: #952316; white-space: nowrap; }
+.match-lines { display: block; width: 100%; height: auto; }
+.match-lines .cut { fill: #fbeede; stroke: #6d4a38; stroke-width: 0.35; }
+.match-lines .meet { fill: none; stroke: #b3261a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.match-lines text { font: 600 5.6px hand, cursive; text-anchor: middle; fill: #4a2c1c; }
+@media (min-width: 900px) { .how-match .wrap { grid-template-columns: 58fr 42fr; align-items: center; gap: var(--space-7); } }
+
 /* ---- the basics on How it works ---- */
 .how-pieces { padding-block: var(--space-6) var(--space-7); scroll-margin-top: calc(var(--head-h) + 8px); }
 .how-pieces h2 { margin: 0 0 var(--space-2); font: 400 clamp(2rem, 3.4vw, 3.6rem)/1.05 pattern, Georgia, serif; letter-spacing: -0.035em; color: #542128; }
@@ -115,6 +143,18 @@
   #home .story-words { align-self: center; padding: 0 3.4em 0 6em; }
   #home .spread-story h2 { font-size: 5.5em; margin-bottom: 0.4em; }
   #home .story-words > p { font-size: 1.5em; max-width: 21em; }
+
+  #home .spread-mix { grid-template-columns: 38fr 62fr; align-content: stretch; }
+  #home .mix-words { align-self: center; padding: 0 0 0 3.4em; }
+  #home .spread-mix h2 { font-size: 5em; margin-bottom: 0.45em; }
+  #home .mix-words > p { font-size: 1.5em; max-width: 20em; }
+  #home .mix-look { grid-template-columns: auto auto; justify-content: center; gap: 0; align-items: center; padding: 0; }
+  #home .mix-look img { width: auto; height: 53em; }
+  #home .mix-look figcaption span { font-size: 2.1em; }
+  #home .mix-bodice { left: 3%; top: 7.6%; }
+  #home .mix-look figcaption .mix-sleeves { left: 1%; width: max-content; }
+  #home .mix-sleeves br { display: inline; }
+  #home .mix-arrow { width: 6em; top: 13%; }
 
   #home .spread-makers { display: block; }
   #home .room-view { position: absolute; inset: 0; }

@@ -932,6 +932,7 @@ const ABOUT = [
   ["marketplace", /\b(what is|what's|explain|tell me about|how does|about)\b.*\b(marketplace|collective)\b|\bwhat do (?:people|you|they) sell\b/],
   ["remnant", /\b(what is|what's|who (?:is|are)|explain|tell me about)\b.*\b(?:remnant room|partner (?:site|shop))\b|\bremnant room\b/],
   ["agents", /^(?!.*\bremnant room\b).*\bagents?\b|\bagentic\b|^(?:what|who|how|tell|explain)\b.*\bcutting room\b/],
+  ["different", /^(?:so |and )?what(?:'s| is| makes)(?: so)? (?:(?:this|it|you|szugar|puzzleware|(?:the|your) (?:site|website))(?: (?:site|website|brand|shop|project))? (?:so )?(?:different|special|unique)|(?:different|special|unique) (?:about|with) (?:this|it|you|szugar|puzzleware|(?:the|your) (?:site|website))(?: (?:site|website|brand|shop|project))?)\b|^how (?:is|are) (?:this|it|you|szugar)(?: (?:site|website|brand|shop|project))? (?:any )?(?:different|special|unique)\b/],
   ["szugar", /\b(what is|what's|who (?:is|are|made|built|runs|founded)|explain|tell me about|about)\b.*\b(szugar|puzzleware|(?:this|the) (?:site|website|brand|company|place|page|shop|project|demo)|you)\b(?!.*\b(?:can|do)\b)|^about(?: us| you)?$|\bpuzzleware\b|^what(?:'s| is) this(?: all)?(?: about)?$|^what makes (?:this|it|you)\b|^what problem\b|^who built (?:this|it)$/],
   ["count", /\bhow many (?:pieces|garments|designs|outfits|looks|combinations)\b|\b(?:12|twelve) pieces\b|\b(?:all|the) 47\b/],
   ["saving", /^how (?:do|can) i save\b/],
@@ -1167,6 +1168,15 @@ export const noSleeves = (x) => {
 const putOn = (x) => (x.here ? [] : x.design ? [{ do: "fit", ref: x.design, cloths: null, kind: kindOf(x) }] : x.piece ? [{ do: "wear", piece: x.piece, kind: kindOf(x), cloths: null, quiet: true }] : [{ do: "plain", kind: x.kind }]);
 const JOIN = "(?:fits?|zips?|attach(?:es)?|goe?s?|clips?|joins?|snaps?|works?|compatible)";
 const BECOMES = /^what(?: else)? (?:can|could|does|will|would) (?:(?:i|you|we) (?:turn|change|transform|make|convert) (.+?) (?:in)?to(?: be)?|(?:i|you|we) (?:make|get|do) (?:out of|from|with) (.+?)|(.+?) (?:turns?|changes?|transforms?|converts?) (?:in)?to|(.+?) (?:become|be(?: turned (?:in)?to)?))(?: else)?$/;
+/** "Can I mix and match?", "do sleeves by one designer fit a top by another?", "what if the sleeve doesn't fit the armhole?": how pieces are made to fit each other. */
+const DESIGNERS = /\b(?:different|other|another|two|one) (?:designers?|makers?|brands?)\b|\b(?:someone|somebody|anyone|anybody) else\b/;
+function mixing(s) {
+  if (!/^(?:can|could|do|does|will|would|is|are|how|what if|what happens)\b/.test(s) || /^how (?:many|much)\b|\bmy own (?:jeans|leggings|clothes|wardrobe)\b/.test(s)) return false;
+  if (/\bmix(?:ing|ed)?(?:,|,? and| &| n'?)? match/.test(s)) return true;
+  if (DESIGNERS.test(s) && /\b(?:mix|combine|match|put|fit|join|zip|work|go|add|use|wear)(?:s|es|ing)?\b/.test(s)) return true;
+  if (/^how\b.*\b(?:fit|match)(?:s|es|ing)? (?:each other|together|the (?:top|bodice|armhole))\b/.test(s)) return true;
+  return /^what (?:if|happens)\b.*\b(?:sleeves?|top|bodice|armhole|pieces?|patterns?|skirt|panel|legs|they|these)\b.*(?:n't|\bnot) (?:\w+ )?(?:fit|match)\b(?! (?:me|my)\b)/.test(s);
+}
 /** "Do the Soufflé sleeves fit the waistcoat?", "which sleeves fit this top?", "what can the mini become?" */
 function joining(t, talk) {
   const s = t.replace(/^(?:(?:and|but|so|ok(?:ay)?|then|also|hi|hello|hey|please|yes),? )+/, "");
@@ -1179,6 +1189,7 @@ function joining(t, talk) {
     if (other && a && b) return [{ do: "takes", ...(kindOf(other) === kindOf(a) && kindOf(a) !== kindOf(b) ? { a: other, b } : { a, b: other }) }];
   }
   if (coloursIn(t).length || fabricIn(t)) return null;
+  if (mixing(s)) return [{ do: "answer", about: "everyjoin" }];
   if ((m = BECOMES.exec(s))) {
     const words = m[1] || m[2] || m[3] || m[4];
     const of = thingOf(words, talk);
