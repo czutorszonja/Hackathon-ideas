@@ -2,19 +2,34 @@
 // (docs/timeline/index.html) and the short version GitHub shows (docs/timeline/README.md).
 //
 // Rules: only feedback about the website. A quote is the founder's own words from the build chats, never tidied
-// up; "..." marks a cut. Times are UTC. `as` says what happened to what is in the picture.
+// up; "..." marks a cut. `before` is older than the website: its quote is from the founder's 2023 portfolio, and its
+// pictures are pages of their university work. Times are UTC. `as` says what happened to what is in the picture.
 
 export const REPO = "https://github.com/czutorszonja/szugar-agentic-website";
 export const SITE = "https://szugar-studio.pages.dev/";
 
 export const intro = {
-  title: "It started as a skirt pattern.",
+  title: "The website started as a skirt pattern.",
   text: [
     "SZUGAR is a website where you design clothes by talking to agents, and every piece zips on and off.",
     "This is how it was made, step by step: what was wrong, what the founder asked for, what changed, and what was thrown away.",
   ],
   first: { src: "01-bias-and-block.jpg", when: "28 Nov, 19:13", text: "The first version. It was called Bias & Block.", alt: "A page called Bias and Block with a form for body measurements" },
   last: { src: "00-now.jpg", when: "30 Dec", text: "The version for the competition.", alt: "The SZUGAR studio: a velvet gown with gold embroidery and bell sleeves on a mannequin, and the chat beside it" },
+};
+
+// Where the idea came from, years before the website. It has no number and no commit, so it never looks like part of the build.
+export const before = {
+  id: "idea", from: "2020", to: "2023", title: "Before the website: where the idea came from",
+  quote: "It is like Lego for the Fashionista!",
+  text: "SZUGAR is older than this website. The founder had the idea in 2020 and worked on it at university until 2023: clothes made like a puzzle, so one top can have many sleeves and shorts can become trousers. These are pages from that work. The website is new. It was started on 28 November 2026, for the Open Agentic Web Challenge.",
+  pics: [
+    { src: "00-idea-puzzle.jpg", when: "June 2021", text: "“Puzzle garments”, sketched on a jigsaw", alt: "A portfolio page called Main concept drive, puzzle garments: three outfits sketched over a jigsaw, and two samples in white fabric" },
+    { src: "00-idea-sleeves.jpg", when: "June 2021", text: "One top, many sleeves", alt: "A portfolio page called Endless variations of ways to mix and match: six drawings of a poppy print top, each with different sleeves" },
+    { src: "00-idea-legs.jpg", when: "May 2022", text: "Shorts with legs that come off", alt: "Technical drawings of shorts, and of the same shorts with two different pairs of attachable legs" },
+    { src: "00-idea-sewn.jpg", when: "May 2023", text: "Sewn for real: a reversible top, laced together at the sides", alt: "Four photos of a dark red corduroy top on a dress form, with a close-up of the lacing" },
+    { src: "00-idea-build.jpg", when: "May 2023", text: "“How to build your SZUGAR wardrobe?” Choose a top, sleeves and a skirt, as you do on the website now", alt: "A page with six steps around a drawing of a top, sleeves and a skirt: choose zips, buttons or lacing, then each piece" },
+  ],
 };
 
 export const stages = [
@@ -28,7 +43,7 @@ export const stages = [
   },
   {
     id: "szugar", from: "29 Nov", to: "1 Dec", title: "It became SZUGAR: clothes made of pieces", commit: "ef0ebbb",
-    text: "The skirt tool could have been anybody’s. The founder brought in SZUGAR, their own idea: pieces that zip on and off and follow one fit standard, so a sleeve by one designer fits a top by another. Four websites went online on 1 December.",
+    text: "The skirt tool could have been anybody’s. The founder brought in SZUGAR, their own idea from 2020: pieces that zip on and off and follow one fit standard, so a sleeve by one designer fits a top by another. Four websites went online on 1 December.",
     pics: [
       { src: "02-szugar-home.jpg", when: "29 Nov, 23:37", as: "Kept", text: "The idea: “piece by piece”", alt: "The first SZUGAR home page: Clothes that grow with you, piece by piece" },
       { src: "02-gingham.jpg", when: "29 Nov, 18:27", as: "Dropped later", text: "Folk prints", alt: "A red gingham dress with bell sleeves on the 3D figure" },
@@ -240,4 +255,4 @@ export const stayed = [
   "The sewing pattern comes first, and the picture is drawn from it.",
 ];
 
-export const honest = "Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the clothes or the small things yet: they are drafted and tested on the computer.";
+export const honest = "Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the website’s clothes or the small things yet: they are drafted and tested on the computer.";
