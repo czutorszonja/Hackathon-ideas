@@ -189,6 +189,19 @@ doesn't fill up with bad ones"; a simple "waiting for review" step, clearly labe
 - It is a demo and says so on the heading, in a sentence and on the button: nobody reviews, the visitor presses
   "Approve it (demo)". Nothing is approved by itself after a while, which would look like a review.
 
+### D33. Whole outfits for an occasion are put together by hand
+
+From D32, for "something for a party", "a gothic look" and "Surprise me", which guessed the same way: a party got
+black shorts with garnet velvet legs, an art deco look got grey nylon.
+
+- **`js/occasions.js`** holds 55 looks and the occasions and styles that wear them. All 55 were drawn on the
+  mannequin and judged by eye. `occasions.test.mjs` checks that each can be worn and is in the shop's fabrics.
+- **A theme that is not there** starts from the design whose tags fit it best and is finished by `js/goes-with.js`.
+- **What the visitor rules out still holds** for "another one": trousers, sleeves, a length, a colour.
+- **"Something for my birthday", "for the beach", "for a festival"** and the like now dress the mannequin too. Before,
+  they listed three loose pieces.
+- A guest at a wedding is never dressed in white or ivory.
+
 ### D32. What goes with it is paired by hand
 
 Founder, 31 December: without a key, "Find me the best matching pieces" "gives something that doesn't go with it at

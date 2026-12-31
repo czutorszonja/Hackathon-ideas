@@ -237,8 +237,8 @@ test("follow-ups use what was said before", async () => {
   assert.match((await talk("a fairy tale outfit", "in white")).wearing, /^([^+]+=[\w-]+\/white( \+ )?)+$/, "the whole outfit");
   assert.match((await talk("trousers please", "make them velvet", "wider")).wearing, /Wide legs=cotton-velvet/, "new legs keep the cloth");
   assert.match((await talk("navy trousers", "give me shorts")).wearing, /Shorts=[\w-]+\/navy$/);
-  assert.match((await talk("something for halloween", "who made the first one")).last.reply, /Vesper sleeves by Nocturne Lane, £23/);
-  assert.match((await talk("something for halloween", "wear it")).wearing, /Vesper sleeves/);
+  assert.match((await talk("show me something for halloween", "who made the first one")).last.reply, /Vesper sleeves by Nocturne Lane, £23/);
+  assert.match((await talk("show me something for halloween", "wear it")).wearing, /Vesper sleeves/);
   assert.match((await talk("do you have baby clothes?", "for a wedding", "cheaper", "the second one")).wearing, /sleeves|top|skirt/i);
   assert.match((await talk("add the long sleeves", "black and white outfit")).wearing, /Crew top=[\w-]+\/white \+ Mini=[\w-]+\/ink \+ Long sleeves=[\w-]+\/white/);
   // one "undo" takes back all a message did
