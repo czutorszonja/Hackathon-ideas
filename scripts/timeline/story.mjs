@@ -183,6 +183,38 @@ export const stages = [
   },
 ];
 
+/** Two things that grew all the way through, from the first days to the last: shown after the steps, with letters. */
+export const threads = [
+  {
+    id: "patterns", from: "28 Nov", to: "30 Dec", title: "The flat pattern",
+    text: "Everything on the mannequin is drawn from a flat pattern: the shapes you cut out of the fabric. The first one was a plain skirt. After that, most of the work went into the places where two pieces zip together.",
+    steps: [["55f8173", "The first flat pattern, a skirt"], ["1ab6045", "The pattern as a PDF for the seamstress"]],
+    pics: [
+      { row: 170, src: "18-first-pattern.jpg", when: "28 Nov, 18:51", as: "Added", text: "The first pattern: a skirt front, a back and a waistband", alt: "The flat pattern of an A-line skirt: the front, the back and the waistband" },
+      { src: "18-join-before.jpg", when: "30 Nov, 05:15", as: "Before", text: "At the rings the side edges reach the zip at a slant, so the sleeve bends there", alt: "The flat pattern of a bell sleeve with straight, slanted side edges, ringed where they reach the zip" },
+      { src: "18-join-after.jpg", when: "30 Nov, 05:23", as: "After", text: "Now they turn and meet it straight, so the sleeve runs on smoothly", alt: "The same sleeve pattern, with side edges that curve to meet the zip straight" },
+      { row: 300, src: "18-hem-before.jpg", when: "23 Dec", as: "Before", text: "The shorts stop at the zip, like something cut in half", alt: "The flat pattern of the shorts, which ends at the zip, and of the leg that zips to it" },
+      { src: "18-hem-after.jpg", when: "24 Dec", as: "After", text: "The shorts have a hem of their own, and it hides the zip", alt: "The flat pattern of the shorts with 4 cm more for a hem of their own, and of the leg" },
+      { row: 250, src: "18-sleeve-before.jpg", when: "30 Dec, 10:57", as: "Before", text: "The sleeve is cut in two, and its top stays behind", alt: "The flat pattern of a sleeve in two pieces: a short head and the sleeve below it" },
+      { src: "18-sleeve-after.jpg", when: "30 Dec, 13:07", as: "After", text: "One whole sleeve, with holes for the lacing under the arm", alt: "The flat pattern of the same sleeve in one whole piece with a rounded top" },
+      { src: "18-in-the-pdf.jpg", when: "30 Dec", as: "Added", text: "Every piece of the outfit in one PDF for the seamstress", alt: "A page of the PDF for the seamstress: the flat pattern pieces of a gown, with their names and how many to cut" },
+    ],
+  },
+  {
+    id: "leftovers", from: "30 Nov", to: "30 Dec", title: "The leftovers",
+    text: "Clothes have curves and fabric has straight edges, so something is always left. At first the website only told you how much. Now it looks for small things that fit on what is left, shows you where each one lies, and makes the one you pick. On 29 December a real AI offered a purse and then said it could only make clothes. Now it knows that it can.",
+    steps: [["74d1831", "The fabric shop’s agent suggests small things from the leftovers"], ["ce35960", "What fits, shown on the fabric that is left"]],
+    pics: [
+      { row: 290, src: "19-one-line.jpg", when: "30 Nov, 18:41", as: "Added", text: "The pieces laid out on the fabric, and one note: enough is left for a scrunchie", alt: "The pattern pieces laid out on the fabric, with a note about the leftovers below" },
+      { src: "19-only-words.jpg", when: "23 Dec", as: "Before", text: "Ask what the leftovers can make, and you get a block of text", alt: "A long answer in the chat about leftovers, without any pictures" },
+      { row: 240, src: "19-nine-things.jpg", when: "25 Dec", as: "Added", text: "Nine small things to choose from", alt: "A tote bag, a scarf, a headband, a purse, a bow, a scrunchie, a fruit bag, a belt and a pocket square" },
+      { src: "19-cut-sew-done.jpg", when: "25 Dec", as: "Added", text: "Each one shown cut, sewn and finished", alt: "A bow in three steps: the fabric cut out, the parts sewn, and the finished bow" },
+      { row: 380, src: "19-on-the-fabric.jpg", when: "30 Dec", as: "After", text: "The same question: what fits, and where it lies on your fabric", alt: "The answer in the chat now: the leftover fabric with a scarf and a bow marked on it, and a picture of each" },
+      { src: "19-worn.jpg", when: "30 Dec", as: "Kept", text: "Pick the scarf, and it goes on with the outfit", alt: "A mannequin in green velvet trousers and a cream waistcoat, with a camel scarf made from the leftovers" },
+    ],
+  },
+];
+
 export const dropped = [
   ["Bias & Block", "it could have been anybody’s"],
   ["Folk prints", "not the style SZUGAR should have"],
@@ -208,4 +240,4 @@ export const stayed = [
   "The sewing pattern comes first, and the picture is drawn from it.",
 ];
 
-export const honest = "Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again on 29 or 30 December and photographed. Nobody has sewn the clothes yet: they are drafted and tested on the computer.";
+export const honest = "Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the clothes or the small things yet: they are drafted and tested on the computer.";

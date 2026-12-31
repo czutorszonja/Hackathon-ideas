@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { stages, intro } from "../timeline/story.mjs";
+import { stages, threads, intro } from "../timeline/story.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), DIR = path.join(ROOT, "docs/timeline");
 const read = (f) => fs.readFileSync(path.join(DIR, f), "utf8");
@@ -17,10 +17,11 @@ test("the timeline's page and README are what the story says", (t) => {
 });
 
 test("every picture and file the timeline shows is there, with words for people who can't see it", () => {
-  for (const p of [intro.first, intro.last, ...stages.flatMap((s) => s.pics)]) {
+  for (const p of [intro.first, intro.last, ...[...stages, ...threads].flatMap((s) => s.pics)]) {
     assert.ok(fs.existsSync(path.join(DIR, p.src)), p.src);
     assert.ok(p.alt.length > 20, `${p.src} says what it shows`);
   }
+  for (const t of threads) assert.match(read("index.html"), new RegExp(`href="#${t.id}"[\\s\\S]*id="${t.id}"`), `${t.id} is in the list of steps and on the page`);
   for (const f of ["index.html", "README.md"]) for (const [, u] of read(f).matchAll(/(?:src|href)="(?!https?:|#|data:)([^"]+)"/g)) assert.ok(fs.existsSync(path.join(DIR, u)), `${f}: ${u}`);
 });
 

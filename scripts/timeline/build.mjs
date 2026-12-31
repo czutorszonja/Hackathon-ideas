@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { REPO, SITE, intro, stages, dropped, bugs, stayed, honest } from "./story.mjs";
+import { REPO, SITE, intro, stages, threads, dropped, bugs, stayed, honest } from "./story.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIR = path.join(ROOT, "docs/timeline");
@@ -30,7 +30,7 @@ function size(file) {
   }
   throw new Error(`no size: ${file}`);
 }
-const all = [intro.first, intro.last, ...stages.flatMap((s) => s.pics)];
+const all = [intro.first, intro.last, ...[...stages, ...threads].flatMap((s) => s.pics)];
 for (const p of all) {
   const f = path.join(DIR, p.src);
   if (!fs.existsSync(f)) { problems.push(`missing picture: ${p.src}`); p.w = 4; p.h = 3; continue; }
@@ -57,12 +57,15 @@ const factRow = [[facts.days, "days"], [facts.commits, "saved steps (commits)"],
 const kind = (as) => (/^Kept|^After/.test(as) ? "kept" : /^Rejected|^Before|^Dropped/.test(as) ? "out" : "try");
 const fig = (p) => `<figure style="--r:${(p.w / p.h).toFixed(3)}"><a href="${p.src}" data-big><img src="${p.src}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}" loading="lazy" decoding="async"></a>
 <figcaption>${p.as ? `<b class="as ${kind(p.as)}">${esc(p.as)}</b> ` : ""}<span>${esc(p.text)}</span> <time>${esc(p.when)}</time></figcaption></figure>`;
-const stage = (s, i) => `<li class="stage" id="${s.id}"><span class="dot" aria-hidden="true">${i + 1}</span>
+/** A picture with `row` starts a row of that height, so a before and its after stand side by side. */
+const rowsOf = (pics) => pics.reduce((rows, p) => { if (p.row || !rows.length) rows.push([]); rows[rows.length - 1].push(p); return rows; }, []);
+const letter = (i) => "AB"[i];
+const stage = (s, mark, h = "h2") => `<li class="stage" id="${s.id}"><span class="dot" aria-hidden="true">${mark}</span>
 <p class="when">${esc(span(s))}</p>
-<h2>${esc(s.title)}</h2>
+<${h}>${esc(s.title)}</${h}>
 ${s.quote ? `<blockquote><p>“${esc(s.quote)}”</p></blockquote>\n` : ""}<p class="what">${esc(s.text)}</p>
-<div class="pics">${s.pics.map(fig).join("\n")}</div></li>`;
-const steps = stages.map((s) => ({ title: s.title, ...commit(s.commit) })).sort((a, b) => a.at - b.at);
+${rowsOf(s.pics).map((row) => `<div class="pics"${row[0].row ? ` style="--wide:${row[0].row}px;--cap:1.15"` : ""}>${row.map(fig).join("\n")}</div>`).join("\n")}</li>`;
+const steps = [...stages.map((s) => [s.commit, s.title]), ...threads.flatMap((t) => t.steps)].map(([sha, title]) => ({ title, ...commit(sha) })).sort((a, b) => a.at - b.at);
 const proof = steps.map((c) => `<tr><td>${esc(c.when)}</td><td>${esc(c.title)}</td><td><a href="${REPO}/commit/${c.h}">${c.h}</a></td></tr>`).join("\n");
 const css = fs.readFileSync(path.join(ROOT, "scripts/timeline/page.css"), "utf8");
 const js = fs.readFileSync(path.join(ROOT, "scripts/timeline/page.js"), "utf8");
@@ -93,10 +96,17 @@ ${fig({ ...intro.last, as: "Now" })}</div>
 </section>
 <nav class="steps" aria-label="The steps"><ol>
 ${stages.map((s, i) => `<li><a href="#${s.id}"><b>${i + 1}</b> <span>${esc(s.title)}</span> <time>${esc(span(s))}</time></a></li>`).join("\n")}
+${threads.map((s, i) => `<li><a href="#${s.id}"><b>${letter(i)}</b> <span>${esc(s.title)}</span> <time>${esc(span(s))}</time></a></li>`).join("\n")}
 </ol></nav>
 <ol class="line">
-${stages.map(stage).join("\n")}
+${stages.map((s, i) => stage(s, i + 1)).join("\n")}
 </ol>
+<section class="threads">
+<h2>Two things that got better all the way through</h2>
+<ol class="line">
+${threads.map((s, i) => stage(s, letter(i), "h3")).join("\n")}
+</ol>
+</section>
 <section class="end">
 <h2>What was thrown away, and why</h2>
 <ul class="dropped">${dropped.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}.</li>`).join("\n")}</ul>
@@ -146,6 +156,16 @@ ${s.text}
 
 ${table(s.pics)}
 `).join("\n")}
+## Two things that got better all the way through
+
+${threads.map((s, i) => `### ${letter(i)}. ${s.title}
+
+**${span(s)}**
+
+${s.text}
+
+${rowsOf(s.pics).map(table).join("\n\n")}
+`).join("\n")}
 ## What was thrown away, and why
 
 ${dropped.map(([a, b]) => `- **${a}**: ${b}.`).join("\n")}
@@ -170,6 +190,6 @@ ${honest} Lines in quotation marks are the founder’s own words from the build 
 const out = [[path.join(DIR, "index.html"), page], [path.join(DIR, "README.md"), md], [FACTS, JSON.stringify(facts) + "\n"]];
 if (check) for (const [f, t] of out) if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== t) problems.push(`out of date: ${path.relative(ROOT, f)} (run node scripts/timeline/build.mjs)`);
 if (!check) for (const [f, t] of out) fs.writeFileSync(f, t);
-console.log(`${stages.length} steps, ${all.length} pictures, ${JSON.stringify(facts)}; ${problems.length ? problems.length + " problem(s)" : "OK"}`);
+console.log(`${stages.length} steps and ${threads.length} threads, ${all.length} pictures, ${JSON.stringify(facts)}; ${problems.length ? problems.length + " problem(s)" : "OK"}`);
 for (const p of problems) console.log("  " + p);
 process.exit(problems.length ? 1 : 0);
