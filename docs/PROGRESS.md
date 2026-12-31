@@ -846,6 +846,8 @@ attacked by a second reader. 27 findings stood (3 were refuted). All 27 are fixe
   Not timed with a real AI yet: the 90 seconds a message gets are the runtime's own.
   Without a key, “make the hair bow” makes the bow from the leftovers instead of sewing one on the top. The logo's outline is
   written as steps (same shape, 10 KB lighter packed), which brings a phone's first load of the home page back under 450 KB.
+- Create in a low window (900 to 1023 px wide, at most 749 px tall: a zoomed-in browser on a small laptop) has the mannequin
+  beside the chat, as on any computer; below 900 px the chat stays under it. An older rule had let the chat cover it.
 - A designed top with a cap, sharp, standing or pleated shoulder still joins its sleeves 10 cm down the arm (D38).
 - A straight length is drawn about 100 cm round where its pattern has 104 cm (it hangs from the hip's own line). The
   pattern is right; the drawing is 4% slim.

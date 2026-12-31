@@ -72,6 +72,26 @@ for (const [way, sizes] of [["sideways", SIDEWAYS], ["upright", UPRIGHT]]) {
   });
 }
 
+test("Create in a low window (a zoomed-in browser on a small laptop): the chat is under or beside the mannequin, never over it", { skip, timeout: 90000 }, async () => {
+  for (const size of [[600, 700], [768, 640], [899, 749], [900, 560], [1000, 700], [1023, 749], [1000, 751]]) {
+    const at = size.join("x"), { context, page } = await open("studio", "#create", size), beside = size[0] >= 900 && size[1] <= 749;
+    await page.waitForSelector("#assistant.is-mounted #ns-send", { state: "visible", timeout: 30000 });
+    await page.waitForTimeout(300);
+    const stage = await box(page, ".ws-stage"), chat = await box(page, "#assistant"), split = await box(page, "#studio-split");
+    if (beside) {
+      assert.ok(stage.width >= 400 && stage.height >= size[1] - 90, `${at}: the mannequin has the left side (${stage.width} by ${stage.height})`);
+      assert.ok(stage.right <= chat.left + 1, `${at}: the chat starts where the mannequin's side ends (${stage.right}, ${chat.left})`);
+      assert.ok(Math.abs((split.left + split.right) / 2 - chat.left) <= 3, `${at}: the divider lies between them (${split.left} to ${split.right}, ${chat.left})`);
+    } else {
+      assert.ok(stage.height >= 125 && stage.bottom <= chat.top + 5, `${at}: the mannequin has room above the chat (${stage.height} high, to ${stage.bottom}; the chat from ${chat.top})`);
+      assert.ok(Math.abs((split.top + split.bottom) / 2 - chat.top) <= 3, `${at}: the divider lies on the line between them (${split.top} to ${split.bottom}, ${chat.top})`);
+    }
+    inside(await box(page, "#ns-input"), size, `${at}: the message box`);
+    inside(await box(page, "#ns-send"), size, `${at}: Send`);
+    await context.close();
+  }
+});
+
 test("Change colour on a phone leaves the outfit you are colouring in view", { skip, timeout: 90000 }, async () => {
   for (const size of [[844, 390], [390, 664], [390, 844]]) {
     const at = size.join("x"), { context, page } = await open("studio", "?sample=capsule#create", size);

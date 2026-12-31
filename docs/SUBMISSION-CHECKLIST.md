@@ -16,7 +16,7 @@ Live sites:
 | Runtime that runs the network in the browser | Done: nsDeploy runtime |
 | Interface to talk to the agents | Done: the Ask panel |
 | LLM and key settings (optional) | Done: Otari by default; the visitor brings their own key |
-| Agents work with the website | Done: 12 actions on the page, plus one read-only action for The Remnant Room (design, change the outfit, set the fabric, estimate fabric, ...) |
+| Agents work with the website | Done: 13 actions on the page, plus one read-only action for The Remnant Room (design, change the outfit, set the fabric, estimate fabric, ...) |
 | Agents work with another agentic site | Done: Studio asks The Remnant Room, after the visitor agrees |
 | Can be called by other agentic sites | Done: the action bridge shares the fabric estimate |
 | Text description | Done (22 Dec): [DEVPOST-FORM.md](DEVPOST-FORM.md), except two lines in the founder's own words |
