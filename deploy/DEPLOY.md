@@ -64,6 +64,16 @@ secret**:
 To change the token later, make or roll a new one in Cloudflare and paste it into the
 same secret (**Update**). Nothing in the repository changes.
 
+## The timeline
+
+The timeline (`docs/timeline`) is a third Cloudflare Pages project, `szugar-timeline`, at
+https://szugar-timeline.pages.dev. `.github/workflows/deploy-timeline.yml` updates it after every
+push to `main` that changes it, with the same two secrets. `scripts/timeline/public.mjs` writes
+the uploaded copy: the same page without links to this repository, so it keeps working when the
+repository is private. The older copy on GitHub Pages
+(`https://czutorszonja.github.io/szugar-agentic-website/timeline/`) goes offline at that point
+on a free GitHub plan.
+
 ## Branch previews (feature/** branches)
 
 A push to a branch whose name starts with `feature/` (for example `feature/hero-puzzleware`)

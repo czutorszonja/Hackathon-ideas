@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -30,6 +31,17 @@ test("the timeline keeps to the site's words and asks nothing of another website
     const t = read(f);
     assert.doesNotMatch(t.replace(/<style>[\s\S]*?<\/style>/g, ""), /\bcloth\b|\bmakers\b|\d ?% of/i, f);
   }
-  assert.doesNotMatch(read("index.html"), /<(?:script|link|img)[^>]+(?:src|href)="https?:/, "no file from elsewhere");
+  assert.doesNotMatch(read("index.html"), /<(?:script|link(?! rel="canonical")|img)[^>]+(?:src|href)="https?:/, "no file from elsewhere (a canonical link loads nothing)");
   assert.doesNotMatch(read("index.html"), /text-transform|letter-spacing/);
+});
+
+test("the shared copy has no link to the repository, and every file it uses", (t) => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "timeline-"));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  execFileSync("node", [path.join(ROOT, "scripts/timeline/public.mjs"), out], { stdio: "pipe" });
+  const page = fs.readFileSync(path.join(out, "index.html"), "utf8");
+  assert.doesNotMatch(page, /github/i);
+  for (const p of [intro.first, intro.last, ...[...stages, ...threads].flatMap((s) => s.pics)]) assert.ok(fs.existsSync(path.join(out, p.src)), p.src);
+  for (const [, u] of page.matchAll(/url\("([^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(out, u)), u);
+  assert.match(page, /property="og:image" content="https:\/\/[^"]+\.jpg"/);
 });

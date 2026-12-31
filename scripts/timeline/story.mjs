@@ -6,6 +6,8 @@
 // pictures are pages of their university work. Times are UTC. `as` says what happened to what is in the picture.
 
 export const REPO = "https://github.com/czutorszonja/szugar-agentic-website";
+// Where the page is shared from (Cloudflare). GitHub Pages has it too, until the repository is private.
+export const TIMELINE = "https://szugar-timeline.pages.dev/";
 export const SITE = "https://szugar-studio.pages.dev/";
 
 export const intro = {
