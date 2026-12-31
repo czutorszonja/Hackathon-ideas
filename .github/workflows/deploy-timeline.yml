@@ -60,16 +60,16 @@ jobs:
           exit 1
 
       - name: Check it is live
+        # A new address, or a new version, can take a minute to answer everywhere: each file is tried again.
         run: |
           set -e
-          for attempt in 1 2 3 4 5 6; do
-            if curl -fsS https://szugar-timeline.pages.dev/ -o "$RUNNER_TEMP/live.html" && cmp "$RUNNER_TEMP/live.html" deploy/dist/timeline/index.html; then
-              for f in $(cd deploy/dist/timeline && find . -type f ! -name '*.html' | sed 's|^\./||'); do
-                curl -fsS "https://szugar-timeline.pages.dev/$f" | cmp - "deploy/dist/timeline/$f"
-              done
-              echo "The page and every file it uses are live."
-              exit 0
-            fi
-            sleep 10
+          cd deploy/dist/timeline
+          cat > "$RUNNER_TEMP/same.sh" <<'EOF'
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS --max-time 20 "https://szugar-timeline.pages.dev/${1#index.html}" 2>/dev/null | cmp -s - "$1"; then exit 0; fi
+            sleep 6
           done
-          exit 1
+          echo "::error::Not live, or not the new version: $1"; exit 1
+          EOF
+          find . -type f ! -name 404.html | sed 's|^\./||' | xargs -P 8 -I{} bash "$RUNNER_TEMP/same.sh" {}
+          echo "The page and every file it uses are live."
