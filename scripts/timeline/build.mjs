@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { REPO, SITE, intro, stages, threads, dropped, bugs, stayed, honest } from "./story.mjs";
+import { REPO, SITE, intro, before, stages, threads, dropped, bugs, stayed, honest } from "./story.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIR = path.join(ROOT, "docs/timeline");
@@ -30,7 +30,7 @@ function size(file) {
   }
   throw new Error(`no size: ${file}`);
 }
-const all = [intro.first, intro.last, ...[...stages, ...threads].flatMap((s) => s.pics)];
+const all = [intro.first, intro.last, ...[before, ...stages, ...threads].flatMap((s) => s.pics)];
 for (const p of all) {
   const f = path.join(DIR, p.src);
   if (!fs.existsSync(f)) { problems.push(`missing picture: ${p.src}`); p.w = 4; p.h = 3; continue; }
@@ -95,10 +95,12 @@ ${intro.text.map((t) => `<p class="lead">${esc(t)}</p>`).join("\n")}
 ${fig({ ...intro.last, as: "Now" })}</div>
 </section>
 <nav class="steps" aria-label="The steps"><ol>
+<li><a href="#${before.id}"><b>★</b> <span>${esc(before.title)}</span> <time>${esc(span(before))}</time></a></li>
 ${stages.map((s, i) => `<li><a href="#${s.id}"><b>${i + 1}</b> <span>${esc(s.title)}</span> <time>${esc(span(s))}</time></a></li>`).join("\n")}
 ${threads.map((s, i) => `<li><a href="#${s.id}"><b>${letter(i)}</b> <span>${esc(s.title)}</span> <time>${esc(span(s))}</time></a></li>`).join("\n")}
 </ol></nav>
 <ol class="line">
+${stage(before, "★")}
 ${stages.map((s, i) => stage(s, i + 1)).join("\n")}
 </ol>
 <section class="threads">
@@ -119,7 +121,7 @@ ${threads.map((s, i) => stage(s, letter(i), "h3")).join("\n")}
 ${proof}
 </tbody></table></div>
 <p class="small">${esc(honest)}</p>
-<p class="small">SZUGAR, its idea and every design decision are the founder’s, Szonja Czutor. The code was written by AI coding assistants under the founder’s direction. Lines in quotation marks are the founder’s own words from the build chats.</p>
+<p class="small">SZUGAR, its idea and every design decision are the founder’s, Szonja Czutor. The code was written by AI coding assistants under the founder’s direction. Lines in quotation marks are the founder’s own words from the build chats, and in the first part from their 2023 portfolio.</p>
 <p class="more"><a href="${REPO}/blob/main/docs/TIMELINE.md">The longer story</a> <a href="${REPO}/commits/main">Every saved step</a> <a href="${SITE}">Open the website</a></p>
 </section>
 </main>
@@ -147,6 +149,14 @@ const md = `# How SZUGAR was made
 ${factRow.map(([x, w]) => `**${n(x)}** ${w}`).join(" · ")}
 
 ${table([{ ...intro.first, as: "First" }, { ...intro.last, as: "Now" }])}
+
+## ${before.title}
+
+**${span(before)}** · “${before.quote}”
+
+${before.text}
+
+${table(before.pics)}
 
 ${stages.map((s, i) => `## ${i + 1}. ${s.title}
 
@@ -184,7 +194,7 @@ ${stayed.map((s) => `- ${s}`).join("\n")}
 | --- | --- | --- |
 ${steps.map((c) => `| ${c.when} | ${c.title} | [${c.h}](${REPO}/commit/${c.h}) |`).join("\n")}
 
-${honest} Lines in quotation marks are the founder’s own words from the build chats.
+${honest} Lines in quotation marks are the founder’s own words from the build chats, and in the first part from their 2023 portfolio.
 `;
 
 const out = [[path.join(DIR, "index.html"), page], [path.join(DIR, "README.md"), md], [FACTS, JSON.stringify(facts) + "\n"]];
