@@ -173,7 +173,7 @@
         <div class="print">
           <p class="home-eyebrow">An open agentic website</p>
           <h1 id="hero-h" data-view-heading>A few pieces. Endless&nbsp;outfits.</h1>
-          <p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other designers’ pieces</a> or ask the studio to design something.</p>
+          <p class="home-line">Design clothes by talking to AI agents, and mix in <a href="#market" class="mk-home">other designers’ pieces</a>. The agents redraw the patterns to fit.</p>
           <div class="hero-actions">
             <a class="btn primary home-sample" href="?sample=capsule#create">Try the sample</a>
             <a class="btn ghost home-all" href="#agents">What the agents do</a>
@@ -193,6 +193,26 @@
         </div>
       </section>
 
+      <section class="spread spread-mix" id="mix" aria-labelledby="mix-h">
+        <div class="mix-words">
+          <h2 id="mix-h">Mix and match, made to&nbsp;fit.</h2>
+          <p>Put someone else’s sleeves on your own design, or bring two designers together.</p>
+          <p>An AI agent redraws the patterns so the pieces fit each other, and you. Later you can change one and keep the rest.</p>
+          <p class="spread-go"><a href="#market">Find a piece to mix <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a></p>
+        </div>
+        <div class="mix-look">
+          <figure class="mix-apart">
+            <img data-src="media/paper/mix-apart.webp" width="870" height="1500" loading="lazy" decoding="async" alt="An outfit taken apart: a camel pinstripe waistcoat, two long camel sleeves, and wide black trousers unzipped into shorts and legs.">
+            <svg class="mix-lines" viewBox="0 0 870 1500" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M318 176C350 190 372 214 380 268M392 246l-12 24-20-18"/><path d="M128 962C112 920 112 890 124 850M106 870l19-21 14 25"/><path d="M704 1128C664 1140 634 1132 602 1110M612 1136l-12-27 28-3"/></svg>
+            <figcaption><span class="mix-top">Waistcoat by Lin Tóth</span><span class="mix-sleeves">Sleeves by <br>SZUGAR</span><span class="mix-own">The trousers <br>you designed</span></figcaption>
+          </figure>
+          <svg class="mix-arrow" viewBox="0 0 90 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26C26 10 54 10 84 22M71 11l14 11-17 7"/></svg>
+          <figure class="mix-on">
+            <img data-src="media/paper/mix-on.webp" width="870" height="1500" loading="lazy" decoding="async" alt="The same pieces zipped together on the mannequin.">
+          </figure>
+        </div>
+      </section>
+
       <section class="spread spread-makers" aria-labelledby="makers">
         <div class="room-view"><canvas width="240" height="134" id="room" role="img" aria-label="Pixel workshop with a stylist, a fitter, a pattern cutter and a fabric shopkeeper at work"></canvas></div>
         <div class="makers-words">
@@ -203,7 +223,7 @@
         <p class="shop-sign" aria-hidden="true">The Remnant Room</p>
         <div class="makers-tags" role="group" aria-label="The agents">
           <button type="button" data-agent="stylist"><b>The stylist</b><span>Dresses the mannequin and picks the colours.</span></button>
-          <button type="button" data-agent="cutter"><b>The cutter</b><span>Drafts the pattern, measures the fabric and adds up the price.</span></button>
+          <button type="button" data-agent="cutter"><b>The cutter</b><span>Drafts the patterns, redraws them so pieces fit each other, and adds up the price.</span></button>
           <button type="button" data-agent="shop"><b>The shopkeeper</b><span>Runs The Remnant Room, a separate website, and finds a use for offcuts.</span></button>
           <button type="button" data-agent="fitter"><b>The fitter</b><span>Finds a seamstress near you, or the best one for the style, and books a fitting.</span></button>
         </div>
@@ -263,7 +283,7 @@
             <button type="submit" class="mk-fill">Find pieces</button>
             <button type="button" id="mk-ask" class="ask-btn">Ask the studio</button>
           </div>
-          <p class="mk-how"><b>Find pieces</b> searches the designs on this page. <b>Ask the studio</b> opens the AI stylist, who can put a whole outfit together with you.</p>
+          <p class="mk-how"><b>Find pieces</b> searches the designs on this page. <b>Ask the studio</b> opens the AI stylist, who can put a whole outfit together with you. Mix any designers you like: the patterns are redrawn to fit each other.</p>
           <div class="mk-examples">
             <span>Try</span>
             <button type="button">Purple Gothic, modern metallic</button>
@@ -769,6 +789,19 @@
           <li class="frame"><figure><div class="frame-pair"><picture><source type="image/avif" srcset="media/hero/stills/how-tabs-400.avif 400w, media/hero/stills/how-tabs-780.avif 780w, media/hero/stills/how-tabs-1200.avif 1200w" sizes="(min-width: 820px) 30vw, 100vw"><img src="media/hero/stills/how-tabs-400.webp" srcset="media/hero/stills/how-tabs-400.webp 400w, media/hero/stills/how-tabs-780.webp 780w, media/hero/stills/how-tabs-1200.webp 1200w" sizes="(min-width: 820px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top."></picture><picture><source type="image/avif" srcset="media/hero/stills/how-lacing-400.avif 400w, media/hero/stills/how-lacing-780.avif 780w, media/hero/stills/how-lacing-1200.avif 1200w" sizes="(min-width: 820px) 30vw, 100vw"><img src="media/hero/stills/how-lacing-400.webp" srcset="media/hero/stills/how-lacing-400.webp 400w, media/hero/stills/how-lacing-780.webp 780w, media/hero/stills/how-lacing-1200.webp 1200w" sizes="(min-width: 820px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets."></picture></div><figcaption><h2 class="frame-h"><span class="frame-n">5</span> Grows with you</h2><p>Each side takes in or lets out 5 cm: waist tabs on the mini and the shorts, side lacing on the tops.</p></figcaption></figure></li>
         </ol>
         <p class="how-go"><a class="btn primary" href="?sample=capsule#create">Try the sample</a></p>
+      </section>
+      <section class="how-match" id="match" aria-labelledby="match-h">
+        <div class="wrap">
+        <!-- match:start -->
+    <svg class="match-lines" viewBox="0 0 104.2 59" role="img" aria-label="Pattern pieces: the back and front of a waistcoat by Lin Tóth and a sleeve by SZUGAR. The edges that zip together, the armhole and the top of the sleeve, are drawn in red."><path class="cut" d="M2 5.6L4.24 5.53L5.73 5.39L6.63 5.25L7.45 5.06L8.52 4.69L9.13 4.38L9.4 4.2L9.88 3.81L10.08 3.59L10.41 3.11L10.55 2.85L10.84 2L22.22 5.7L21.68 7.5L21.42 8.58L21.22 9.62L21.02 11.16L20.95 12.23L20.9 14.02L20.91 15.95L20.99 18.21L21.16 20.11L21.29 20.93L21.44 21.68L21.62 22.35L21.84 22.94L22.45 24.14L22.85 24.74L23.33 25.23L23.33 25.23L23.7 25.48L23.9 25.57L24.34 25.67L22.15 47L22.12 47.99L22.2 49.5L22.2 50.99L19.49 50.89L18.08 50.9L15.49 51.06L13.16 51.31L10.94 51.15L8.45 51.05L5.96 51.01L2 51L2 5.6ZM31.34 28.11L32.2 25.57L33.01 22.96L36.12 12.37L37.3 8.52L38.54 4.86L39.65 2L50.1 6.22L49.64 7.38L49.26 8.46L48.97 9.49L48.77 10.49L48.69 11.5L48.72 12.55L48.88 13.65L49.01 14.23L49.88 17.06L50.53 18.89L51.17 20.34L51.49 20.94L51.82 21.45L52.16 21.89L52.51 22.25L53 22.62L53.42 22.88L53.86 23.07L54.33 23.19L54.82 23.24L55.3 23.19L59.29 43.74L59.5 44.72L59.82 45.67L59.82 45.67L60.16 46.62L60.59 48.05L57.54 48.88L56.03 49.35L53.78 50.14L51.47 51.03L46.7 51.99L41.75 53.05L41.32 53.09L38.31 54.22L34.41 55.75L32.4 56.75L32.05 56.87L31.7 56.94L31.34 56.97L31.34 28.11ZM67.59 13.01L68.65 12.96L69.61 12.8L70.48 12.54L71.22 12.21L71.96 11.78L72.61 11.29L73.2 10.75L73.75 10.16L74.27 9.53L76.24 6.82L77.32 5.48L77.91 4.86L78.56 4.26L79.28 3.72L80.07 3.23L80.94 2.82L81.91 2.47L82.99 2.22L84.18 2.06L85.5 2L86.3 2.06L87.04 2.22L87.72 2.47L88.35 2.82L88.95 3.23L89.51 3.72L90.04 4.26L91.06 5.48L92.58 7.51L93.66 8.87L94.25 9.53L94.87 10.16L95.55 10.75L96.27 11.29L97.06 11.78L97.91 12.2L98.84 12.54L99.85 12.8L100.95 12.96L102.15 13.01L102.15 18.1L101.91 21L101.27 30L101.27 30L100.83 35L100.41 38.64L96.25 54.56L94.85 54.22L93.44 53.92L92.03 53.67L90.6 53.47L89.18 53.31L87.74 53.19L86.31 53.12L84.87 53.1L83.43 53.12L82 53.19L80.56 53.31L79.14 53.47L77.71 53.67L76.3 53.92L74.89 54.22L73.5 54.56L69.34 38.64L68.91 35L68.63 32L67.6 18.2L67.59 13.01Z"/><path class="meet" d="M22.22 5.7L21.84 6.93L21.54 8.05L21.22 9.62L21.02 11.16L20.91 13.4L20.91 15.95L20.94 17.13L21.06 19.2L21.29 20.93L21.44 21.68L21.62 22.35L21.89 23.06M21.89 23.06L22.45 24.14L22.71 24.55L23 24.92L23.33 25.23L23.7 25.48L24.12 25.63L24.34 25.67M50.1 6.22L49.64 7.38L49.26 8.46L48.97 9.49L48.86 9.99L48.72 11L48.69 11.5L48.72 12.55L48.78 13.09L49.01 14.23L49.54 16L50.21 18.02L50.85 19.66L51.17 20.34L51.49 20.94L51.82 21.45L52.16 21.89L52.51 22.25L52.86 22.52M52.86 22.52L53.42 22.88L54.02 23.12L54.65 23.23L54.98 23.23L55.3 23.19M67.59 13.01L68.65 12.96L69.61 12.8L70.48 12.54L71.22 12.21M71.22 12.21L71.96 11.78L72.61 11.29L73.2 10.75L73.75 10.16L74.27 9.53L76.24 6.82L77.32 5.48L77.91 4.86L78.56 4.26L79.28 3.72L80.07 3.23L80.94 2.82L81.91 2.47L82.99 2.22L84.18 2.06L85.5 2M85.5 2L86.3 2.06L87.04 2.22L87.72 2.47L88.35 2.82L88.95 3.23L89.51 3.72L90.04 4.26L90.56 4.86L93.11 8.19L94.25 9.53L94.87 10.16L95.55 10.75L96.27 11.29L97.06 11.78L97.91 12.2L98.84 12.54L99.56 12.72M99.56 12.72L99.85 12.8L100.95 12.96L102.15 13.01"/><text x="13.2" y="32.6">Back</text><text x="46" y="36.1">Front</text><text x="84.9" y="34.6">Sleeve</text></svg>
+        <div class="match-words">
+          <h2 id="match-h">Drawn to match</h2>
+          <p>A waistcoat by Lin Tóth, sleeves by SZUGAR. They were never made for each other.</p>
+          <p>Choose them together and the agent redraws the patterns. The armhole was <b>35&nbsp;cm</b> round. Now one <b>41.5&nbsp;cm</b> zip runs along the red lines on both.</p>
+          <p>Your own designs are matched the same way, and so are skirt lengths and trouser legs.</p>
+        </div>
+    <!-- match:end -->
+        </div>
       </section>
       <section class="how-pieces wrap" id="basics" aria-labelledby="pieces-flat-h">
         <h2 id="pieces-flat-h">The basics</h2>

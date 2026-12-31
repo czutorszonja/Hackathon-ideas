@@ -35,7 +35,7 @@ export const MODEL = "szugar-no-key-script";
 
 export const NOTE = "(No AI key, so a small script on this site chose these steps.)";
 /** A long answer reads in short paragraphs: what was done, what to know about it, what to do next. */
-const airy = (text) => (text.length < 220 ? text : text.split("\n\n").map((p) => (/^- /m.test(p) ? p : p.replace(/(?<=[.”?]) (?=(?:The pattern is drafted|To change (?:it|them), try|Change any part|Now ask for|Drawn on the figure only|Every piece uses the same zips)\b)/g, "\n\n"))).join("\n\n"));
+const airy = (text) => (text.length < 220 ? text : text.split("\n\n").map((p) => (/^- /m.test(p) ? p : p.replace(/(?<=[.”?]) (?=(?:The pattern is drafted|To change (?:it|them), try|Change any part|Now ask for|Drawn on the figure only|I redrew the patterns so|Any piece can change)\b)/g, "\n\n"))).join("\n\n"));
 
 const HELP = "Without an AI key I can follow simple requests, such as “make the top emerald”, “I’d like trousers”, “something for a wedding”, “I’m a size 14” or “how much fabric do I need?”. Say “help” for more.";
 
@@ -408,6 +408,12 @@ function* front(steps, talk, text, buttons = false) {
   ].filter(Boolean).join(" ");
   const worn = () => (w.assembly && w.assembly.pieces) || [];
   const modules = () => (w.state && w.state.outfit && w.state.outfit.modules) || [];
+  /** The patterns were drawn to meet: said with the zip the top and the sleeves share, where both are on and measure up. */
+  const redrawn = () => {
+    const arm = worn().find((p) => p.kind === "sleeve");
+    const zip = arm && arm.pairing && arm.pairing.ok && (arm.construction || []).find((c) => c.at === "armhole");
+    return `I redrew the patterns so the pieces fit each other, and you${zip && zip.zipLengthCm ? `: one ${zip.zipLengthCm} cm zip joins each sleeve to the top` : ""}.`;
+  };
   let last = null; // the kind the latest step was about
   let stepAt = 0; // the step being taken
   const told = new Set(); // what the shop has not got is said once in an answer
@@ -1020,7 +1026,7 @@ function* front(steps, talk, text, buttons = false) {
       if (s.same && key && !s.cloths) return yield* search({ query: { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind] || "", page: 1, key, lead: `To match, each of these is in your ${lower(cloth(key).name)}.` });
       const goes = key ? [...new Map(outer.filter((f) => f.stock && f.key !== key && f.label !== cloth(key).label && harmony(f.key, key)).map((f) => [f.label, f])).values()] : [];
       const some = goes.filter((_, i) => i % Math.max(1, Math.floor(goes.length / 4)) === 0).slice(0, 4).map((f) => f.label.toLowerCase());
-      const lead = `Every piece here uses the same zips and snaps.${some.length ? ` With ${cloth(key).label.toLowerCase()}, try ${list(some).replace(/ and ([^ ]+(?: [^ ]+)?)$/, " or $1")}.` : ""}`;
+      const lead = `Every piece here uses the same zips and snaps, and the patterns are redrawn to fit each other.${some.length ? ` With ${cloth(key).label.toLowerCase()}, try ${list(some).replace(/ and ([^ ]+(?: [^ ]+)?)$/, " or $1")}.` : ""}`;
       return yield* search({ query: { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind] || "", page: 1, lead });
     },
     /**
@@ -1060,7 +1066,7 @@ function* front(steps, talk, text, buttons = false) {
       const cloths = [...new Set(modules().filter((m) => fitted.some((p) => String(m.uid || "").startsWith(`mk-${p.id}-`))).map(keyOf).filter(Boolean))].map((k) => lower(cloth(k).name));
       last = "bodice";
       const one = !on.lower || !on.lower.legs ? new Set(modules().map(keyOf)).size === 1 : false;
-      return `To go with your ${names}: ${list(fitted.map((p) => `${p.name} by ${p.maker}`))}, in ${list(cloths)}. ${one ? "All of it is in one fabric, so it reads as one dress. " : ""}Every piece uses the same zips, so any of them can change: try “another one” for a different match, “show me other ${fitted.some((p) => p.parts[0].kind === "sleeve") ? "sleeves" : "tops"}”, or a colour.`;
+      return `To go with your ${names}: ${list(fitted.map((p) => `${p.name} by ${p.maker}`))}, in ${list(cloths)}. ${one ? "All of it is in one fabric, so it reads as one dress. " : ""}${redrawn()} Any piece can change: try “another one” for a different match, “show me other ${fitted.some((p) => p.parts[0].kind === "sleeve") ? "sleeves" : "tops"}”, or a colour.`;
     },
     * shape(s) {
       if (s.want === "any" && !s.kind) return yield* suited(s);
@@ -1166,7 +1172,7 @@ function* front(steps, talk, text, buttons = false) {
       const train = /\btrains?\b/i.test(text) ? "No design here has a train. " : "";
       const two = bride ? "A dress here is a top and a skirt in one fabric that join at the waist. " : "";
       const drawn = drawnOnly([look.base, look.lower, look.top, look.sleeves].filter((x) => x && fitted.some((f) => f.startsWith(x.item.name))).map((x) => x.item)).trim();
-      return `${lead}${why}${who} ${train}${two}${without ? `${without} ` : ""}${money}${drawn ? `${drawn} ` : ""}Change any part, such as “make it ${(topNow === low && /^(Black|Ink)$/.test(cloth(low).label)) || ruledOut("wool-crepe/ink", ban) ? "emerald" : "black"}”, or say “start again”.`;
+      return `${lead}${why}${who} ${train}${two}${without ? `${without} ` : ""}${money}${drawn ? `${drawn} ` : ""}${fitted.length > 1 ? "I redrew their patterns to fit each other, and you. " : ""}Change any part, such as “make it ${(topNow === low && /^(Black|Ink)$/.test(cloth(low).label)) || ruledOut("wool-crepe/ink", ban) ? "emerald" : "black"}”, or say “start again”.`;
     },
 
     /** "Do the Soufflé sleeves fit the waistcoat?", "which sleeves fit this top?": said, never put on. */
@@ -1202,7 +1208,7 @@ function* front(steps, talk, text, buttons = false) {
       if (pair("sleeve", "bodice")) {
         const [arm, top] = pa === "sleeve" ? [a, b] : [b, a];
         if (noSleeves(top)) return `No. The ${name(top)} has no sleeve zip, so no sleeves go on it. ${crew}`;
-        return `Yes. The ${name(arm)} zip onto the ${name(top)} at the armhole. Say “put them on” to see it.`;
+        return `Yes. The ${name(arm)} zip onto the ${name(top)} at the armhole, and I redraw the patterns so they fit each other. Say “put them on” to see it.`;
       }
       if ((pa === "bodice" && low(pb)) || (pb === "bodice" && low(pa))) return `Yes. Every top here snaps to every skirt, shorts or trousers at the waist. Say “put ${them} on” to see it.`;
       if (pair("skirt-length", "skirt-base") && (design(a) || a.panel || a.piece || design(b) || b.panel || b.piece)) return `Yes. Any skirt panel zips onto any mini, about 36 cm below the waist. Say “put ${them} on” to see it.`;

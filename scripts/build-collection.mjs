@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { orderFacts, orderLay, orderShop } from './home-blocks.mjs';
+import { matchBlock, matchFacts, orderFacts, orderLay, orderShop } from './home-blocks.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STUDIO = join(ROOT, 'studio');
@@ -246,6 +246,7 @@ export async function buildHome({ root = ROOT } = {}) {
     'capsule-pieces': flatMarkup(C, { h: flat.h }),
     'order-lay': await orderLay({ root }, facts),
     'order-shop': orderShop(facts),
+    match: matchBlock(await matchFacts({ root })),
   };
   return Object.entries(blocks).reduce((page, [name, body]) => putBlock(page, name, body), html);
 }

@@ -615,7 +615,7 @@ async function openPiece(item,choice,manual=false) {
     "The pattern gives you the cut.";
   // what the pattern earns about the join (js/join-facts.js), for the wearer's own fit once the studio is up
   const built = stage ? constructionOf(item,stage) : "";
-  $("mk-join").textContent=item.set ? "From "+set.name+" by "+set.maker : joinText(item);
+  $("mk-join").textContent=item.set ? "From "+set.name+" by "+set.maker : joinText(item)+(["sleeve","bodice"].includes(item.parts[0].kind) ? " · redrawn to fit your other pieces" : "");
   $("mk-build").textContent=built ? built[0].toUpperCase()+built.slice(1)+"." : "";
   $("mk-msg").textContent="";
   $("mk-remove").hidden=!item.photo;
