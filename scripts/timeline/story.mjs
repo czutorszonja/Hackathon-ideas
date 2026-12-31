@@ -204,15 +204,17 @@ export const stages = [
     ],
   },
   {
-    id: "outfits", from: "31 Dec", title: "Outfits that really go together", commit: "e105a82",
+    id: "outfits", from: "31 Dec", title: "Outfits that really go together", commit: "e105a82", steps: [["3255bb9", "Whole outfits for an occasion, put together by hand"]],
     quote: "i want something better to come up without the key too",
-    text: "Without an AI key, a small script answers in the chat. Asked what goes with a gold evening skirt, it compared labels such as “straight” and “graphic”, and put on a white top and padded sleeves. The founder said they didn’t go with it at all. Now every design in the marketplace has matches picked by hand, and about 150 outfits were checked on the mannequin.",
+    text: "Without an AI key, a small script answers in the chat. Asked what goes with a gold evening skirt, it compared labels such as “straight” and “graphic”, and put on a white top and padded sleeves. The founder said they didn’t go with it at all. Now every design in the marketplace has matches picked by hand, and about 150 outfits were checked on the mannequin. Whole outfits for an occasion, such as a party or a wedding, were put together the same way.",
     pics: [
       { row: 330, src: "20-deco-before.jpg", when: "31 Dec, 11:14", as: "Before", text: "“Find me the best matching pieces”", alt: "A long black skirt with gold fans, worn with a white knotted top and black padded sleeves" },
       { src: "20-deco-after.jpg", when: "31 Dec", as: "After", text: "The same words now: one gown, in the skirt’s own black silk", alt: "The same skirt with a black silk bodice, a line of gold leaves on its neckline, and long black silk sleeves" },
       { src: "20-deco-another.jpg", when: "31 Dec", as: "Added", text: "“Another one”: a plain square neck", alt: "The same skirt and sleeves with a plain black silk top with a square neck" },
       { row: 330, src: "20-emerald-before.jpg", when: "31 Dec, 11:14", as: "Before", text: "A green velvet skirt for a UK 14, with a plain white top", alt: "A flared green velvet skirt with a white top and short white puff sleeves" },
       { src: "20-emerald-after.jpg", when: "31 Dec", as: "After", text: "The same skirt now, as a velvet dress", alt: "The same skirt with a green velvet bodice, gold leaves on its neckline, and long green velvet sleeves" },
+      { row: 330, src: "20-wedding-before.jpg", when: "31 Dec, 14:46", as: "Before", text: "“Something for a summer wedding”: a sailor in teal", alt: "Wide teal trousers with a sailor blouse and striped sleeves with red cuffs" },
+      { src: "20-wedding-after.jpg", when: "31 Dec", as: "After", text: "The same words now: a dress in rose silk", alt: "A rose silk dress with a laced bodice, a full skirt, and long sleeves with small buttons" },
     ],
   },
 ];

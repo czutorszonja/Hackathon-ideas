@@ -435,15 +435,20 @@ competition form, it was asked what goes with a long black skirt with gold art d
 **What changed.** The script used to compare labels, such as "straight" and "graphic". A label says what a piece is like, not what it
 looks good with. Now every design in the marketplace has matches picked by hand, and so has every fabric for what you design yourself. An evening
 skirt gets a top and sleeves in its own fabric, so it looks like one gown. A loud piece gets quiet partners. About 150 outfits were
-checked on the mannequin, one by one.
+checked on the mannequin, one by one. Then came whole outfits for an occasion or a style, put together the same way. "Something for a
+summer wedding" used to give a teal sailor suit, and now it gives a dress in rose silk.
 
-> **Added:** matches picked by hand, and "another one" for a second idea.<br>
+> **Added:** matches picked by hand, whole outfits for an occasion, and "another one" for a second idea.<br>
 > **Taken out:** matches found by comparing labels.
 
 <p>
 <img src="timeline/20-deco-before.jpg" width="32%" alt="Before: a long black skirt with gold fans, worn with a white knotted top and black padded sleeves">
 <img src="timeline/20-deco-after.jpg" width="32%" alt="After: the same skirt with a black silk bodice and long black silk sleeves">
 <img src="timeline/20-deco-another.jpg" width="32%" alt="Another one: the same skirt with a plain square-necked top in black silk">
+</p>
+<p>
+<img src="timeline/20-wedding-before.jpg" width="32%" alt="Before, something for a summer wedding: wide teal trousers with a sailor blouse and striped sleeves">
+<img src="timeline/20-wedding-after.jpg" width="32%" alt="After: a rose silk dress with a laced bodice and a full skirt">
 </p>
 
 The same day the studio also got better in a small window on a laptop. The chat used to cover the mannequin there, and now they stand side by side.
@@ -465,6 +470,6 @@ A lot was thrown away in these five weeks: three looks, two websites, a lot of p
 - **The pictures.** Chapters 1 to 6 use screenshots taken at the time. For chapters 7 to 13, the saved version of that day was
   opened again on 30 December and photographed, because the first screenshots weren't kept. Chapter 11's hanger picture and
   chapters 14 to 16 are from 29 and 30 December. Chapter 17 and the pictures of the slit are from 31 December, the "before" ones from
-  the version saved that morning.
+  the versions saved earlier that day.
 - **The details.** Every change is in the [commit history](https://github.com/czutorszonja/szugar-agentic-website/commits/main). The
   [build log](archive/BUILD-LOG.md) has the first three weeks hour by hour, and [PROGRESS.md](PROGRESS.md) has the decisions after that.

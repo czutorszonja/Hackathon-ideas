@@ -165,7 +165,7 @@ ${stages.map((s, i) => `## ${i + 1}. ${s.title}
 
 ${s.text}
 
-${table(s.pics)}
+${rowsOf(s.pics).map(table).join("\n\n")}
 `).join("\n")}
 ## Two things that got better all the way through
 
