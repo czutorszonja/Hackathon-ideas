@@ -8,8 +8,8 @@ to the Studio's patterns, through consent-gated calls and the shop's own basket 
 SZUGAR makes modular, reversible **Puzzleware** that grows with your body: bases (bodice, skirt
 base, shorts base) and pieces that zip on (sleeves, skirt lengths, trouser legs), each two full
 layers in two colours. Every piece follows the **SZUGAR Fit Standard** (`js/standard.js`, a copy
-of `standard/szugar-fit-standard.js`), so the pieces join and fit. The standard is public, so
-any maker can cut to it.
+of `standard/szugar-fit-standard.js`), so the pieces join and fit. The standard is
+shared by every maker in the collective; it is not free to reuse (see `LICENSE` at the top of the repository).
 
 ## The collective
 

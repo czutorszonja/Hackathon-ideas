@@ -22,9 +22,9 @@ The 35 seamstresses are made up; the towns and the distances are real.
 **SZUGAR** makes modular, reversible **Puzzleware** that grows with your body: bases and zip-on
 pieces, each two full layers in two colours. The pieces join because they follow the **SZUGAR
 Fit Standard** (`standard/szugar-fit-standard.js`): fit bands A–F (or made to measure), adjusters
-that take a piece in by up to 10 cm, and fixed join circumferences per band. The standard is
-public, so any designer can cut to it; the demo shows the Studio, a marketplace of fictional designers and
-one supplier.
+that take a piece in by up to 10 cm, and fixed join circumferences per band. The
+standard is shared by every designer in the collective, so their pieces fit together; the demo
+shows the Studio, a marketplace of fictional designers and one supplier.
 
 **The basics.** Every outfit can start from twelve reversible everyday pieces in matte wool crepe
 (Ink, Pearl, Camel, and Oxblood inside the waistcoat). Between them they make 47 garments, before
@@ -195,6 +195,9 @@ Standard (`studio/js/garments/`). Always make a toile first. The first plan and 
 standard are in `docs/archive/PLAN.md`.
 
 ## Credits and licences
+
+SZUGAR's own work is all rights reserved, see [`LICENSE`](../LICENSE). The sources below stay under
+their own licences.
 
 The design knowledge, vocabulary and methods are original summaries, written in new words and with
 changes, of open sources. The authors of these sources do not endorse SZUGAR.

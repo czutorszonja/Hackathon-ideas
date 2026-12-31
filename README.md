@@ -11,7 +11,7 @@ Made for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.c
 ## The idea
 
 Most clothes are finished on the day you buy them. SZUGAR clothes are made of pieces. A sleeve, a longer skirt or a pair of legs
-zips on, comes off, and goes on something else. All pieces follow one public fit standard, so a sleeve by one designer fits a top
+zips on, comes off, and goes on something else. All pieces follow one shared fit standard, so a sleeve by one designer fits a top
 by another.
 
 You don't need to draw or sew to use it. You tell the assistant what you want, and it designs the piece on the mannequin in your
@@ -144,4 +144,12 @@ SZUGAR is the idea and brand of Szonja Czutor, who made every design decision. T
 Szonja's direction. [The timeline](https://szugar-timeline.pages.dev/) shows how it went, step by step, and
 [the longer story](docs/TIMELINE.md) tells why.
 
-The project uses open knowledge and tools by other people, listed in [Credits and licences](docs/TECHNICAL.md#credits-and-licences).
+## Licence
+
+This project is **not open source**. Copyright © 2026 Szonja Czutor, all rights reserved. The repository is public so that it can be
+judged in the challenge. Please do not copy it, build on it, or release something that closely imitates it, even if renamed or
+changed in minor ways, without written permission. See [`LICENSE`](LICENSE) for the full terms, including the permissions for the
+challenge's judges.
+
+The project also uses open knowledge and tools by other people, which stay under their own licences. They are listed in
+[Credits and licences](docs/TECHNICAL.md#credits-and-licences).
