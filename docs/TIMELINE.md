@@ -6,7 +6,7 @@ This is the story of the website in pictures: what was going on at each step, wh
 changed, and what was added or taken out. The feedback is the founder's (Szonja Czutor), and the lines in quotation marks are
 their own words from the build chats.
 
-**[Open the website](https://szugar-studio.pages.dev/)** · [The short version, mostly pictures](timeline/README.md) ·
+**[Open the website](https://szugar-studio.pages.dev/)** · [The short version, one page to scroll](https://czutorszonja.github.io/szugar-agentic-website/) ·
 [About the project](../README.md) ·
 [The detailed build log, 28 November to 18 December](archive/BUILD-LOG.md)
 
