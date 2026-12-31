@@ -1027,7 +1027,7 @@ const colouredIn = (answer) => {
 };
 
 export function talkSoFar(messages = []) {
-  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, which: null, last: null, theme: null, step: null, tried: null, dye: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false, created: [], design: null };
+  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, which: null, last: null, theme: null, step: null, tried: null, dye: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false, created: [], design: null, matched: [] };
   let said = null;
   for (const m of messages) {
     if (m.role === "user") { said = m.text; talk.turns += 1; continue; }
@@ -1046,6 +1046,10 @@ export function talkSoFar(messages = []) {
     }
     const tried = /\bI fitted (.+?) by /.exec(m.text);
     if (tried || /look for that|start again/i.test(m.text)) talk.tried = tried ? tried[1] : null;
+    // what the best matches were the last time: the next ones take their place
+    const matches = /\bTo go with your .+?: (.+? by .+?), in /.exec(m.text);
+    if (matches) talk.matched = pieces.filter((p) => matches[1].includes(`${p.name} by ${p.maker}`)).map((p) => p.name);
+    else if (tried) talk.matched = talk.matched.filter((name) => name !== tried[1]);
     talk.list = /^From the collective|\n1 · |Pick (?:one|a piece)\b.*try/m.test(m.text) || Boolean(talk.list && end && end.do === "listed");
     if (end) {
       talk.which = end.do === "which" ? end : null; // asked, and not answered yet
@@ -1438,7 +1442,7 @@ function pickIn(t) {
   if (new RegExp(`^${ask}(?:complete|finish|round off) (?:the|my|this) (?:look|outfit|rest)$|^${ask}(?:what|which)(?: ${things})?(?: else)? (?:would |will |could |should )?(?:goes?|works?|match(?:es)?|pairs?)(?: well| best| nicely)? (?:with )?(?:it|this|that|them|these)$|^${ask}(?:find|show|give|pick|get)(?: me)? something (?:that |to )?(?:goes? with|match(?:es)?)(?: with)?(?: (?:it|this|that|them|these))?$`).test(t)) return "look";
   if (new RegExp(`^${ask}(?:find|show|give|pick|get)(?: me)?(?: (?:some|the|any|more|other))? ${things} (?:that |which |to )?(?:will |would |could )?(?:match(?:es)?|goe?s?|works?|pairs?|fits?)(?: (?:well|best|nicely|together))?(?: with)?(?: (?:it|this|that|them|these|what i(?:'m| am) wearing|what i have on|my (?:look|outfit)))?$`).test(t)) return "look";
   if (/^(?:what|which(?: \w+)?)(?: (?:do|would|can) you)? recommend(?: for me)?$|^what (?:would|will|looks?|might) (?:look )?(?:good|best|great|nice) on me$/.test(t)) return "me";
-  const m = new RegExp(`^${ask}(?:find|show|get|give|pick|choose|suggest|recommend)(?: me)?(?: (?:the|some|a few|a|an|my))?((?: (?:very |really |most |more )?(?:best|good|perfect|right|matching|suitable|fitting|flattering|coordinating|suited))+)(?: and (?:the )?(?:very |most |best )?(?:matching|suitable|flattering))? ${things}(?: (.+))?$`).exec(t);
+  const m = new RegExp(`^${ask}(?:find|show|get|give|pick|choose|suggest|recommend)(?: me)?(?: (?:the|some|a few|a|an|my))?(?: (?:other|more|different|new|another))?((?: (?:very |really |most |more )?(?:best|good|perfect|right|matching|suitable|fitting|flattering|coordinating|suited))+)(?: and (?:the )?(?:very |most |best )?(?:matching|suitable|flattering))? ${things}(?: (.+))?$`).exec(t);
   if (!m) return null;
   return /\b(?:me|my (?:body|figure|shape|size|type)|us)\b/.test(m[2] || "") || !/match|coordinat/.test(m[1]) ? "me" : "look";
 }
@@ -1497,6 +1501,7 @@ function understood(text, talk = talkSoFar(), again = false) {
   if (small) return small;
   // a new piece to design, another one, or a change to the one just designed (designer.js)
   const cloths = () => { const c = { colours: coloursIn(t), fabric: fabricIn(t) }; return c.colours.length || c.fabric ? c : null; };
+  if (talk.last === "complete" && anotherAsk(t)) return [{ do: "complete" }];
   if (talk.created.length && anotherAsk(t)) return [{ ...talk.design, turn: talk.design.turn + 1 }];
   const fresh = !designIn(t) && designAsk(t);
   if (fresh) return [{ ...fresh, turn: 0, cloths: cloths() }];
@@ -1649,6 +1654,7 @@ function understood(text, talk = talkSoFar(), again = false) {
   if (/^(?:i )?(?:really )?(?:don't|do not) (?:really |quite )?(?:like|love) (?:it|this|that|them|these|those|any(?: of (?:them|these|those))?|(?:this|the|that) (?:look|outfit|one|design))(?: at all| much)?(?:,? (?:so )?change it)?$|^none of (?:these|those|them)$|^(?:i'm )?not feeling (?:it|this|that|them|these)$|^(?:i )?(?:really )?hate (?:it|this|that|them|these|those|(?:this|the|that) (?:look|outfit|one|design))$|^(?:it|this|that|they)(?:'s|'re| is| are| looks?)? (?:so |really |too |a bit |just )?(?:ugly|hideous|not nice|not me|not for me|not my (?:style|thing|taste|colour))$|^not (?:my (?:style|thing|taste|colour)|for me|me|a fan|keen|sure)$|^(?:yuck|ew+|ugh|no way)$|\banything but (?:this|that|it|these)$|^not the .+ one$/.test(t)) {
     if (talk.last === "browse" && talk.browse) return [{ do: "browse", query: talk.browse, page: talk.page + 1 }];
     if (talk.last === "outfit") return [{ do: "outfit", theme: talk.theme || "", surprise: !talk.theme, again: true }];
+    if (talk.last === "complete") return [{ do: "complete" }];
     if (talk.last === "fit" && talk.browse) return [{ do: "browse", query: talk.browse, page: talk.page, lead: "Here are the others again." }];
     return [["colour", "shade", "palette", "mood"].includes(talk.last) ? { do: "recolour" } : { do: "wrong" }];
   }

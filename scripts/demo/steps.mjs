@@ -53,7 +53,7 @@ export const STEPS = [
     name: "The bag", seconds: 10, note: "Nothing goes in the bag without my yes",
     shows: "An agent can't buy behind your back: the shop opens its own window, and the visitor confirms there.",
     async run(k) {
-      await k.ask("Add 3.5 m of black silk to my bag"); await k.wait(0.8); await k.allow();
+      await k.ask("Add 5 m of black silk to my bag"); await k.wait(0.8); await k.allow();
       const w = await k.shopWindow(); await w.waitForTimeout(2200); await k.click(w.getByRole("button", { name: "Add to my bag" }), w);
       await w.waitForTimeout(1500); await k.click(w.getByRole("button", { name: /^Back to the chat/ }), w).catch(() => {}); return k.answered();
     },

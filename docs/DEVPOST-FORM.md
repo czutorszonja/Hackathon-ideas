@@ -62,7 +62,7 @@ You can watch the agents work: “See your agents at work” opens a panel besid
 3. Change it, one message at a time: Make it floor length with a slit. Now in black silk. Add gold art deco embroidery.
 4. Type: Find me the best matching pieces
 5. Type: Does The Remnant Room have the fabric? Then choose **Allow**.
-6. Type: Add 3.5 m of black silk to my bag. Choose **Allow**, then confirm in the shop's window.
+6. Type: Add 5 m of black silk to my bag. Choose **Allow**, then confirm in the shop's window.
 7. Type: What can I make from the leftovers? Choose **Allow**, look at the cut fabric, then type: Make the headband
 8. Type: Who can sew this near Leeds? Then: Book the closest one, and choose **Yes, book it**
 
