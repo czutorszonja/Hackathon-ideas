@@ -37,8 +37,8 @@ h1 { margin-top: 10px; color: var(--chestnut); font-size: clamp(2.5rem, 7vw, 4.7
 .facts dd { margin: 0; color: var(--wine); font: 400 2rem/1.1 pattern, Georgia, serif; }
 
 /* a row of pictures of one height; it breaks into more rows when the screen is narrow */
-.pics { --h: 188px; display: flex; flex-wrap: wrap; gap: 18px 14px; }
-figure { flex: var(--r) 1 calc(var(--r) * var(--h)); min-width: 0; max-width: calc(var(--r) * var(--h) * 1.6); margin: 0; }
+.pics { --h: var(--wide, 188px); display: flex; flex-wrap: wrap; gap: 18px 14px; }
+figure { flex: var(--r) 1 calc(var(--r) * var(--h)); min-width: 0; max-width: calc(var(--r) * var(--h) * var(--cap, 1.6)); margin: 0; }
 figure a { display: block; padding: 6px; background: var(--paper); box-shadow: 0 1px 4px #4f281e33; }
 figure a:hover { box-shadow: 0 3px 14px #4f281e4d; }
 figure img { display: block; width: 100%; height: auto; }
@@ -47,6 +47,7 @@ figcaption time { display: block; color: var(--ink-2); font-size: .85rem; }
 .as { display: inline-block; margin-right: 4px; padding: 1px 8px 2px; border: 1px solid var(--wine); border-radius: 2px; color: var(--wine); font-size: .84rem; font-weight: 600; }
 .as.kept { background: var(--wine); color: #fff9ec; }
 .as.out { border-style: dashed; }
+.pics + .pics { margin-top: 24px; }
 .pair { --h: 300px; }
 .pair figcaption { margin-top: 0; padding: 4px 12px 10px; background: var(--paper); box-shadow: 0 3px 4px #4f281e33; }
 
@@ -63,9 +64,15 @@ figcaption time { display: block; color: var(--ink-2); font-size: .85rem; }
 .stage::before { content: ""; position: absolute; left: 18px; top: 44px; bottom: 8px; border-left: 2px dashed #a3252b99; }
 .dot { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--wine); color: #fff9ec; font: 400 1.15rem/1 pattern, Georgia, serif; }
 .when { padding-top: 7px; color: var(--ink-2); font-size: .95rem; font-weight: 600; }
-.stage h2 { margin-top: 4px; font-size: clamp(1.65rem, 3.4vw, 2.5rem); }
+.stage h2, .stage h3 { margin-top: 4px; font-size: clamp(1.65rem, 3.4vw, 2.5rem); }
 blockquote { margin: 12px 0 0; color: #a3252b; font: 600 clamp(1.5rem, 2.5vw, 1.8rem)/1.12 hand, cursive; max-width: 46rem; }
 .what { max-width: 44rem; margin: 12px 0 20px; }
+
+/* the two threads: the same stitched line, on the darker paper, with letters */
+.threads { padding-top: clamp(32px, 4vw, 52px); background: var(--light); }
+.threads > h2 { max-width: 1184px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); font-size: clamp(1.8rem, 4vw, 2.9rem); }
+.threads .line { padding-top: clamp(26px, 3vw, 40px); }
+.threads .stage:last-child { padding-bottom: clamp(36px, 5vw, 60px); }
 
 .end { max-width: 1184px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 32px) 72px; }
 .end h2 { margin: 48px 0 16px; font-size: clamp(1.6rem, 3vw, 2.2rem); }
@@ -108,7 +115,7 @@ td:first-child { color: var(--ink-2); white-space: nowrap; font-variant-numeric:
   #big [data-step="-1"] { grid-area: 3 / 1; justify-self: end; } #big [data-step="1"] { grid-area: 3 / 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-@media print { .top, .steps, #big { display: none; } figure, .stage h2 { break-inside: avoid; } }
+@media print { .top, .steps, #big { display: none; } figure, .stage h2, .stage h3 { break-inside: avoid; } }
 </style>
 </head>
 <body>
@@ -122,7 +129,7 @@ td:first-child { color: var(--ink-2); white-space: nowrap; font-variant-numeric:
 <h1>It started as a skirt pattern.</h1>
 <p class="lead">SZUGAR is a website where you design clothes by talking to agents, and every piece zips on and off.</p>
 <p class="lead">This is how it was made, step by step: what was wrong, what the founder asked for, what changed, and what was thrown away.</p>
-<dl class="facts"><div><dt>days</dt><dd>33</dd></div><div><dt>saved steps (commits)</dt><dd>412</dd></div><div><dt>pictures kept</dt><dd>156</dd></div><div><dt>automatic tests</dt><dd>1,315</dd></div></dl>
+<dl class="facts"><div><dt>days</dt><dd>34</dd></div><div><dt>saved steps (commits)</dt><dd>413</dd></div><div><dt>pictures kept</dt><dd>170</dd></div><div><dt>automatic tests</dt><dd>1,315</dd></div></dl>
 <div class="pics pair"><figure style="--r:1.333"><a href="01-bias-and-block.jpg" data-big><img src="01-bias-and-block.jpg" width="1200" height="900" alt="A page called Bias and Block with a form for body measurements" loading="lazy" decoding="async"></a>
 <figcaption><b class="as try">First</b> <span>The first version. It was called Bias &amp; Block.</span> <time>28 Nov, 19:13</time></figcaption></figure>
 <figure style="--r:1.777"><a href="00-now.jpg" data-big><img src="00-now.jpg" width="1400" height="788" alt="The SZUGAR studio: a velvet gown with gold embroidery and bell sleeves on a mannequin, and the chat beside it" loading="lazy" decoding="async"></a>
@@ -145,6 +152,8 @@ td:first-child { color: var(--ink-2); white-space: nowrap; font-variant-numeric:
 <li><a href="#seamstresses"><b>14</b> <span>Seamstresses near you</span> <time>28 Dec – 30 Dec</time></a></li>
 <li><a href="#phone"><b>15</b> <span>The whole website, on a phone too</span> <time>28 Dec</time></a></li>
 <li><a href="#sleeve"><b>16</b> <span>A real sleeve, not a cut-off one</span> <time>30 Dec</time></a></li>
+<li><a href="#patterns"><b>A</b> <span>The flat pattern</span> <time>28 Nov – 30 Dec</time></a></li>
+<li><a href="#leftovers"><b>B</b> <span>The leftovers</span> <time>30 Nov – 30 Dec</time></a></li>
 </ol></nav>
 <ol class="line">
 <li class="stage" id="skirt"><span class="dot" aria-hidden="true">1</span>
@@ -334,6 +343,47 @@ td:first-child { color: var(--ink-2); white-space: nowrap; font-variant-numeric:
 <figure style="--r:1.775"><a href="16-with-its-pattern.jpg" data-big><img src="16-with-its-pattern.jpg" width="1200" height="676" alt="The pieces apart without the mannequin, and the sewing pattern of the sleeve beside them" loading="lazy" decoding="async"></a>
 <figcaption><b class="as try">Added</b> <span>The sleeve’s own pattern beside it</span> <time>30 Dec</time></figcaption></figure></div></li>
 </ol>
+<section class="threads">
+<h2>Two things that got better all the way through</h2>
+<ol class="line">
+<li class="stage" id="patterns"><span class="dot" aria-hidden="true">A</span>
+<p class="when">28 Nov – 30 Dec</p>
+<h3>The flat pattern</h3>
+<p class="what">Everything on the mannequin is drawn from a flat pattern: the shapes you cut out of the fabric. The first one was a plain skirt. After that, most of the work went into the places where two pieces zip together.</p>
+<div class="pics" style="--wide:170px;--cap:1.15"><figure style="--r:1.108"><a href="18-first-pattern.jpg" data-big><img src="18-first-pattern.jpg" width="900" height="812" alt="The flat pattern of an A-line skirt: the front, the back and the waistband" loading="lazy" decoding="async"></a>
+<figcaption><b class="as try">Added</b> <span>The first pattern: a skirt front, a back and a waistband</span> <time>28 Nov, 18:51</time></figcaption></figure>
+<figure style="--r:2.326"><a href="18-join-before.jpg" data-big><img src="18-join-before.jpg" width="800" height="344" alt="The flat pattern of a bell sleeve with straight, slanted side edges, ringed where they reach the zip" loading="lazy" decoding="async"></a>
+<figcaption><b class="as out">Before</b> <span>At the rings the side edges reach the zip at a slant, so the sleeve bends there</span> <time>30 Nov, 05:15</time></figcaption></figure>
+<figure style="--r:2.374"><a href="18-join-after.jpg" data-big><img src="18-join-after.jpg" width="800" height="337" alt="The same sleeve pattern, with side edges that curve to meet the zip straight" loading="lazy" decoding="async"></a>
+<figcaption><b class="as kept">After</b> <span>Now they turn and meet it straight, so the sleeve runs on smoothly</span> <time>30 Nov, 05:23</time></figcaption></figure></div>
+<div class="pics" style="--wide:300px;--cap:1.15"><figure style="--r:1.436"><a href="18-hem-before.jpg" data-big><img src="18-hem-before.jpg" width="800" height="557" alt="The flat pattern of the shorts, which ends at the zip, and of the leg that zips to it" loading="lazy" decoding="async"></a>
+<figcaption><b class="as out">Before</b> <span>The shorts stop at the zip, like something cut in half</span> <time>23 Dec</time></figcaption></figure>
+<figure style="--r:1.436"><a href="18-hem-after.jpg" data-big><img src="18-hem-after.jpg" width="800" height="557" alt="The flat pattern of the shorts with 4 cm more for a hem of their own, and of the leg" loading="lazy" decoding="async"></a>
+<figcaption><b class="as kept">After</b> <span>The shorts have a hem of their own, and it hides the zip</span> <time>24 Dec</time></figcaption></figure></div>
+<div class="pics" style="--wide:250px;--cap:1.15"><figure style="--r:1.436"><a href="18-sleeve-before.jpg" data-big><img src="18-sleeve-before.jpg" width="800" height="557" alt="The flat pattern of a sleeve in two pieces: a short head and the sleeve below it" loading="lazy" decoding="async"></a>
+<figcaption><b class="as out">Before</b> <span>The sleeve is cut in two, and its top stays behind</span> <time>30 Dec, 10:57</time></figcaption></figure>
+<figure style="--r:1.436"><a href="18-sleeve-after.jpg" data-big><img src="18-sleeve-after.jpg" width="800" height="557" alt="The flat pattern of the same sleeve in one whole piece with a rounded top" loading="lazy" decoding="async"></a>
+<figcaption><b class="as kept">After</b> <span>One whole sleeve, with holes for the lacing under the arm</span> <time>30 Dec, 13:07</time></figcaption></figure>
+<figure style="--r:0.735"><a href="18-in-the-pdf.jpg" data-big><img src="18-in-the-pdf.jpg" width="760" height="1034" alt="A page of the PDF for the seamstress: the flat pattern pieces of a gown, with their names and how many to cut" loading="lazy" decoding="async"></a>
+<figcaption><b class="as try">Added</b> <span>Every piece of the outfit in one PDF for the seamstress</span> <time>30 Dec</time></figcaption></figure></div></li>
+<li class="stage" id="leftovers"><span class="dot" aria-hidden="true">B</span>
+<p class="when">30 Nov – 30 Dec</p>
+<h3>The leftovers</h3>
+<p class="what">Clothes have curves and fabric has straight edges, so something is always left. At first the website only told you how much. Now it looks for small things that fit on what is left, shows you where each one lies, and makes the one you pick. On 29 December a real AI offered a purse and then said it could only make clothes. Now it knows that it can.</p>
+<div class="pics" style="--wide:290px;--cap:1.15"><figure style="--r:1.359"><a href="19-one-line.jpg" data-big><img src="19-one-line.jpg" width="870" height="640" alt="The pattern pieces laid out on the fabric, with a note about the leftovers below" loading="lazy" decoding="async"></a>
+<figcaption><b class="as try">Added</b> <span>The pieces laid out on the fabric, and one note: enough is left for a scrunchie</span> <time>30 Nov, 18:41</time></figcaption></figure>
+<figure style="--r:1.504"><a href="19-only-words.jpg" data-big><img src="19-only-words.jpg" width="734" height="488" alt="A long answer in the chat about leftovers, without any pictures" loading="lazy" decoding="async"></a>
+<figcaption><b class="as out">Before</b> <span>Ask what the leftovers can make, and you get a block of text</span> <time>23 Dec</time></figcaption></figure></div>
+<div class="pics" style="--wide:240px;--cap:1.15"><figure style="--r:1.000"><a href="19-nine-things.jpg" data-big><img src="19-nine-things.jpg" width="800" height="800" alt="A tote bag, a scarf, a headband, a purse, a bow, a scrunchie, a fruit bag, a belt and a pocket square" loading="lazy" decoding="async"></a>
+<figcaption><b class="as try">Added</b> <span>Nine small things to choose from</span> <time>25 Dec</time></figcaption></figure>
+<figure style="--r:3.051"><a href="19-cut-sew-done.jpg" data-big><img src="19-cut-sew-done.jpg" width="1080" height="354" alt="A bow in three steps: the fabric cut out, the parts sewn, and the finished bow" loading="lazy" decoding="async"></a>
+<figcaption><b class="as try">Added</b> <span>Each one shown cut, sewn and finished</span> <time>25 Dec</time></figcaption></figure></div>
+<div class="pics" style="--wide:380px;--cap:1.15"><figure style="--r:0.922"><a href="19-on-the-fabric.jpg" data-big><img src="19-on-the-fabric.jpg" width="734" height="796" alt="The answer in the chat now: the leftover fabric with a scarf and a bow marked on it, and a picture of each" loading="lazy" decoding="async"></a>
+<figcaption><b class="as kept">After</b> <span>The same question: what fits, and where it lies on your fabric</span> <time>30 Dec</time></figcaption></figure>
+<figure style="--r:0.734"><a href="19-worn.jpg" data-big><img src="19-worn.jpg" width="620" height="845" alt="A mannequin in green velvet trousers and a cream waistcoat, with a camel scarf made from the leftovers" loading="lazy" decoding="async"></a>
+<figcaption><b class="as kept">Kept</b> <span>Pick the scarf, and it goes on with the outfit</span> <time>30 Dec</time></figcaption></figure></div></li>
+</ol>
+</section>
 <section class="end">
 <h2>What was thrown away, and why</h2>
 <ul class="dropped"><li><b>Bias &amp; Block</b> it could have been anybody’s.</li>
@@ -356,24 +406,28 @@ td:first-child { color: var(--ink-2); white-space: nowrap; font-variant-numeric:
 <li>The sewing pattern comes first, and the picture is drawn from it.</li></ul>
 <h2>Proof that it was built</h2>
 <div class="wide"><table><thead><tr><th>When (UTC)</th><th>What</th><th>Saved step</th></tr></thead><tbody>
+<tr><td>28 Nov, 18:51</td><td>The first flat pattern, a skirt</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/55f8173">55f8173</a></td></tr>
 <tr><td>28 Nov, 19:12</td><td>A skirt pattern from your own measurements</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/2fb90d0">2fb90d0</a></td></tr>
 <tr><td>29 Nov, 17:28</td><td>It became SZUGAR: clothes made of pieces</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/ef0ebbb">ef0ebbb</a></td></tr>
 <tr><td>2 Dec, 03:21</td><td>A drawing with labels became a film</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/993ed7c">993ed7c</a></td></tr>
 <tr><td>2 Dec, 09:35</td><td>From folk prints to chrome</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/8b2c80f">8b2c80f</a></td></tr>
 <tr><td>5 Dec, 04:08</td><td>Twelve everyday pieces instead of one showpiece</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/94e9ffe">94e9ffe</a></td></tr>
+<tr><td>20 Dec, 10:24</td><td>The fabric shop’s agent suggests small things from the leftovers</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/74d1831">74d1831</a></td></tr>
 <tr><td>20 Dec, 22:38</td><td>The agents came to the front</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/ea8ab32">ea8ab32</a></td></tr>
 <tr><td>23 Dec, 04:03</td><td>AI pictures out, real garments in</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/3eb4ded">3eb4ded</a></td></tr>
 <tr><td>24 Dec, 12:09</td><td>One mannequin, in your own size</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/2c86256">2c86256</a></td></tr>
 <tr><td>24 Dec, 23:55</td><td>Every piece is finished on its own</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/dad75ff">dad75ff</a></td></tr>
+<tr><td>25 Dec, 06:50</td><td>What fits, shown on the fabric that is left</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/ce35960">ce35960</a></td></tr>
 <tr><td>25 Dec, 19:44</td><td>One message box instead of three rows of buttons</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/badc211">badc211</a></td></tr>
 <tr><td>26 Dec, 10:45</td><td>What is not for sale looks like pattern paper</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/d9e7243">d9e7243</a></td></tr>
 <tr><td>28 Dec, 09:14</td><td>“Surprise me” stopped making the same skirt</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/22b5fc7">22b5fc7</a></td></tr>
 <tr><td>28 Dec, 09:38</td><td>Embroidery that somebody could really stitch</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/94546c7">94546c7</a></td></tr>
 <tr><td>28 Dec, 11:31</td><td>The whole website, on a phone too</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/bc3588a">bc3588a</a></td></tr>
+<tr><td>28 Dec, 19:02</td><td>The pattern as a PDF for the seamstress</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/1ab6045">1ab6045</a></td></tr>
 <tr><td>28 Dec, 19:43</td><td>Seamstresses near you</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/f5792d8">f5792d8</a></td></tr>
 <tr><td>30 Dec, 11:30</td><td>A real sleeve, not a cut-off one</td><td><a href="https://github.com/czutorszonja/szugar-agentic-website/commit/7c501e0">7c501e0</a></td></tr>
 </tbody></table></div>
-<p class="small">Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again on 29 or 30 December and photographed. Nobody has sewn the clothes yet: they are drafted and tested on the computer.</p>
+<p class="small">Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the clothes or the small things yet: they are drafted and tested on the computer.</p>
 <p class="small">SZUGAR, its idea and every design decision are the founder’s, Szonja Czutor. The code was written by AI coding assistants under the founder’s direction. Lines in quotation marks are the founder’s own words from the build chats.</p>
 <p class="more"><a href="https://github.com/czutorszonja/szugar-agentic-website/blob/main/docs/TIMELINE.md">The longer story</a> <a href="https://github.com/czutorszonja/szugar-agentic-website/commits/main">Every saved step</a> <a href="https://szugar-studio.pages.dev/">Open the website</a></p>
 </section>

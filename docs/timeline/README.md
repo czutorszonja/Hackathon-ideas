@@ -6,7 +6,7 @@
 
 [Open the website](https://szugar-studio.pages.dev/) · [See this as one page to scroll](https://czutorszonja.github.io/szugar-agentic-website/) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
 
-**33** days · **412** saved steps (commits) · **156** pictures kept · **1,315** automatic tests
+**34** days · **413** saved steps (commits) · **170** pictures kept · **1,315** automatic tests
 
 <table><tr><td valign="top" width="50%"><a href="01-bias-and-block.jpg"><img src="01-bias-and-block.jpg" alt="A page called Bias and Block with a form for body measurements"></a><br><b>First</b> · The first version. It was called Bias &amp; Block.<br><sub>28 Nov, 19:13</sub></td><td valign="top" width="50%"><a href="00-now.jpg"><img src="00-now.jpg" alt="The SZUGAR studio: a velvet gown with gold embroidery and bell sleeves on a mannequin, and the chat beside it"></a><br><b>Now</b> · The version for the competition.<br><sub>30 Dec</sub></td></tr></table>
 
@@ -148,6 +148,32 @@ With the pieces apart you could see it: the top kept a short cap and the sleeve 
 
 <table><tr><td valign="top" width="50%"><a href="16-pieces-apart.jpg"><img src="16-pieces-apart.jpg" alt="The pieces apart on the mannequin, with a tag to each pattern"></a><br><b>Kept</b> · Every piece whole, with a tag to its pattern<br><sub>30 Dec</sub></td><td valign="top" width="50%"><a href="16-with-its-pattern.jpg"><img src="16-with-its-pattern.jpg" alt="The pieces apart without the mannequin, and the sewing pattern of the sleeve beside them"></a><br><b>Added</b> · The sleeve’s own pattern beside it<br><sub>30 Dec</sub></td></tr></table>
 
+## Two things that got better all the way through
+
+### A. The flat pattern
+
+**28 Nov – 30 Dec**
+
+Everything on the mannequin is drawn from a flat pattern: the shapes you cut out of the fabric. The first one was a plain skirt. After that, most of the work went into the places where two pieces zip together.
+
+<table><tr><td valign="top" width="33%"><a href="18-first-pattern.jpg"><img src="18-first-pattern.jpg" alt="The flat pattern of an A-line skirt: the front, the back and the waistband"></a><br><b>Added</b> · The first pattern: a skirt front, a back and a waistband<br><sub>28 Nov, 18:51</sub></td><td valign="top" width="33%"><a href="18-join-before.jpg"><img src="18-join-before.jpg" alt="The flat pattern of a bell sleeve with straight, slanted side edges, ringed where they reach the zip"></a><br><b>Before</b> · At the rings the side edges reach the zip at a slant, so the sleeve bends there<br><sub>30 Nov, 05:15</sub></td><td valign="top" width="33%"><a href="18-join-after.jpg"><img src="18-join-after.jpg" alt="The same sleeve pattern, with side edges that curve to meet the zip straight"></a><br><b>After</b> · Now they turn and meet it straight, so the sleeve runs on smoothly<br><sub>30 Nov, 05:23</sub></td></tr></table>
+
+<table><tr><td valign="top" width="50%"><a href="18-hem-before.jpg"><img src="18-hem-before.jpg" alt="The flat pattern of the shorts, which ends at the zip, and of the leg that zips to it"></a><br><b>Before</b> · The shorts stop at the zip, like something cut in half<br><sub>23 Dec</sub></td><td valign="top" width="50%"><a href="18-hem-after.jpg"><img src="18-hem-after.jpg" alt="The flat pattern of the shorts with 4 cm more for a hem of their own, and of the leg"></a><br><b>After</b> · The shorts have a hem of their own, and it hides the zip<br><sub>24 Dec</sub></td></tr></table>
+
+<table><tr><td valign="top" width="33%"><a href="18-sleeve-before.jpg"><img src="18-sleeve-before.jpg" alt="The flat pattern of a sleeve in two pieces: a short head and the sleeve below it"></a><br><b>Before</b> · The sleeve is cut in two, and its top stays behind<br><sub>30 Dec, 10:57</sub></td><td valign="top" width="33%"><a href="18-sleeve-after.jpg"><img src="18-sleeve-after.jpg" alt="The flat pattern of the same sleeve in one whole piece with a rounded top"></a><br><b>After</b> · One whole sleeve, with holes for the lacing under the arm<br><sub>30 Dec, 13:07</sub></td><td valign="top" width="25%"><a href="18-in-the-pdf.jpg"><img src="18-in-the-pdf.jpg" alt="A page of the PDF for the seamstress: the flat pattern pieces of a gown, with their names and how many to cut"></a><br><b>Added</b> · Every piece of the outfit in one PDF for the seamstress<br><sub>30 Dec</sub></td></tr></table>
+
+### B. The leftovers
+
+**30 Nov – 30 Dec**
+
+Clothes have curves and fabric has straight edges, so something is always left. At first the website only told you how much. Now it looks for small things that fit on what is left, shows you where each one lies, and makes the one you pick. On 29 December a real AI offered a purse and then said it could only make clothes. Now it knows that it can.
+
+<table><tr><td valign="top" width="50%"><a href="19-one-line.jpg"><img src="19-one-line.jpg" alt="The pattern pieces laid out on the fabric, with a note about the leftovers below"></a><br><b>Added</b> · The pieces laid out on the fabric, and one note: enough is left for a scrunchie<br><sub>30 Nov, 18:41</sub></td><td valign="top" width="50%"><a href="19-only-words.jpg"><img src="19-only-words.jpg" alt="A long answer in the chat about leftovers, without any pictures"></a><br><b>Before</b> · Ask what the leftovers can make, and you get a block of text<br><sub>23 Dec</sub></td></tr></table>
+
+<table><tr><td valign="top" width="50%"><a href="19-nine-things.jpg"><img src="19-nine-things.jpg" alt="A tote bag, a scarf, a headband, a purse, a bow, a scrunchie, a fruit bag, a belt and a pocket square"></a><br><b>Added</b> · Nine small things to choose from<br><sub>25 Dec</sub></td><td valign="top" width="50%"><a href="19-cut-sew-done.jpg"><img src="19-cut-sew-done.jpg" alt="A bow in three steps: the fabric cut out, the parts sewn, and the finished bow"></a><br><b>Added</b> · Each one shown cut, sewn and finished<br><sub>25 Dec</sub></td></tr></table>
+
+<table><tr><td valign="top" width="50%"><a href="19-on-the-fabric.jpg"><img src="19-on-the-fabric.jpg" alt="The answer in the chat now: the leftover fabric with a scarf and a bow marked on it, and a picture of each"></a><br><b>After</b> · The same question: what fits, and where it lies on your fabric<br><sub>30 Dec</sub></td><td valign="top" width="25%"><a href="19-worn.jpg"><img src="19-worn.jpg" alt="A mannequin in green velvet trousers and a cream waistcoat, with a camel scarf made from the leftovers"></a><br><b>Kept</b> · Pick the scarf, and it goes on with the outfit<br><sub>30 Dec</sub></td></tr></table>
+
 ## What was thrown away, and why
 
 - **Bias & Block**: it could have been anybody’s.
@@ -177,21 +203,25 @@ With the pieces apart you could see it: the top kept a short cap and the sleeve 
 
 | When (UTC) | What | Saved step |
 | --- | --- | --- |
+| 28 Nov, 18:51 | The first flat pattern, a skirt | [55f8173](https://github.com/czutorszonja/szugar-agentic-website/commit/55f8173) |
 | 28 Nov, 19:12 | A skirt pattern from your own measurements | [2fb90d0](https://github.com/czutorszonja/szugar-agentic-website/commit/2fb90d0) |
 | 29 Nov, 17:28 | It became SZUGAR: clothes made of pieces | [ef0ebbb](https://github.com/czutorszonja/szugar-agentic-website/commit/ef0ebbb) |
 | 2 Dec, 03:21 | A drawing with labels became a film | [993ed7c](https://github.com/czutorszonja/szugar-agentic-website/commit/993ed7c) |
 | 2 Dec, 09:35 | From folk prints to chrome | [8b2c80f](https://github.com/czutorszonja/szugar-agentic-website/commit/8b2c80f) |
 | 5 Dec, 04:08 | Twelve everyday pieces instead of one showpiece | [94e9ffe](https://github.com/czutorszonja/szugar-agentic-website/commit/94e9ffe) |
+| 20 Dec, 10:24 | The fabric shop’s agent suggests small things from the leftovers | [74d1831](https://github.com/czutorszonja/szugar-agentic-website/commit/74d1831) |
 | 20 Dec, 22:38 | The agents came to the front | [ea8ab32](https://github.com/czutorszonja/szugar-agentic-website/commit/ea8ab32) |
 | 23 Dec, 04:03 | AI pictures out, real garments in | [3eb4ded](https://github.com/czutorszonja/szugar-agentic-website/commit/3eb4ded) |
 | 24 Dec, 12:09 | One mannequin, in your own size | [2c86256](https://github.com/czutorszonja/szugar-agentic-website/commit/2c86256) |
 | 24 Dec, 23:55 | Every piece is finished on its own | [dad75ff](https://github.com/czutorszonja/szugar-agentic-website/commit/dad75ff) |
+| 25 Dec, 06:50 | What fits, shown on the fabric that is left | [ce35960](https://github.com/czutorszonja/szugar-agentic-website/commit/ce35960) |
 | 25 Dec, 19:44 | One message box instead of three rows of buttons | [badc211](https://github.com/czutorszonja/szugar-agentic-website/commit/badc211) |
 | 26 Dec, 10:45 | What is not for sale looks like pattern paper | [d9e7243](https://github.com/czutorszonja/szugar-agentic-website/commit/d9e7243) |
 | 28 Dec, 09:14 | “Surprise me” stopped making the same skirt | [22b5fc7](https://github.com/czutorszonja/szugar-agentic-website/commit/22b5fc7) |
 | 28 Dec, 09:38 | Embroidery that somebody could really stitch | [94546c7](https://github.com/czutorszonja/szugar-agentic-website/commit/94546c7) |
 | 28 Dec, 11:31 | The whole website, on a phone too | [bc3588a](https://github.com/czutorszonja/szugar-agentic-website/commit/bc3588a) |
+| 28 Dec, 19:02 | The pattern as a PDF for the seamstress | [1ab6045](https://github.com/czutorszonja/szugar-agentic-website/commit/1ab6045) |
 | 28 Dec, 19:43 | Seamstresses near you | [f5792d8](https://github.com/czutorszonja/szugar-agentic-website/commit/f5792d8) |
 | 30 Dec, 11:30 | A real sleeve, not a cut-off one | [7c501e0](https://github.com/czutorszonja/szugar-agentic-website/commit/7c501e0) |
 
-Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again on 29 or 30 December and photographed. Nobody has sewn the clothes yet: they are drafted and tested on the computer. Lines in quotation marks are the founder’s own words from the build chats.
+Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the clothes or the small things yet: they are drafted and tested on the computer. Lines in quotation marks are the founder’s own words from the build chats.
