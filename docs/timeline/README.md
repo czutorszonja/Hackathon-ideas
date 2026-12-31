@@ -6,9 +6,9 @@
 
 [Open the website](https://szugar-studio.pages.dev/) · [See this as one page to scroll](https://szugar-timeline.pages.dev/) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
 
-**34** days · **427** saved steps (commits) · **175** pictures kept · **1,315** automatic tests
+**34** days · **436** saved steps (commits) · **185** pictures kept · **1,326** automatic tests
 
-<table><tr><td valign="top" width="50%"><a href="01-bias-and-block.jpg"><img src="01-bias-and-block.jpg" alt="A page called Bias and Block with a form for body measurements"></a><br><b>First</b> · The first version. It was called Bias &amp; Block.<br><sub>28 Nov, 19:13</sub></td><td valign="top" width="50%"><a href="00-now.jpg"><img src="00-now.jpg" alt="The SZUGAR studio: a velvet gown with gold embroidery and bell sleeves on a mannequin, and the chat beside it"></a><br><b>Now</b> · The version for the competition.<br><sub>30 Dec</sub></td></tr></table>
+<table><tr><td valign="top" width="50%"><a href="01-bias-and-block.jpg"><img src="01-bias-and-block.jpg" alt="A page called Bias and Block with a form for body measurements"></a><br><b>First</b> · The first version. It was called Bias &amp; Block.<br><sub>28 Nov, 19:13</sub></td><td valign="top" width="50%"><a href="00-now.jpg"><img src="00-now.jpg" alt="The SZUGAR studio: a long velvet gown with bell sleeves on a mannequin, gold embroidery on its neckline, waist and side slits, and the chat beside it"></a><br><b>Now</b> · The version for the competition.<br><sub>31 Dec</sub></td></tr></table>
 
 ## Before the website: where the idea came from
 
@@ -118,11 +118,13 @@ The chat could already do everything, so the page of buttons went. Your talks ar
 
 ## 12. Embroidery that somebody could really stitch
 
-**27 Dec – 28 Dec** · “it seems like a pretty basic design AI here”
+**27 Dec – 31 Dec** · “it seems like a pretty basic design AI here”
 
-The founder asked a real AI for gold embroidery, and it had no tool for it. Now it can add embroidery, beads and lace. The artwork is drawn on the flat pattern at its real size, with files for an embroiderer or a fabric printer.
+The founder asked a real AI for gold embroidery, and it had no tool for it. Now it can add embroidery, beads and lace. The artwork is drawn on the flat pattern at its real size, with files for an embroiderer or a fabric printer. Last came the slit: the mannequin showed gold beside it, but the pattern piece didn’t. Now both match.
 
 <table><tr><td valign="top" width="33%"><a href="14-plain-dress.jpg"><img src="14-plain-dress.jpg" alt="A green velvet dress with a full skirt"></a><br><b>Before</b> · Plain velvet<br><sub>29 Dec</sub></td><td valign="top" width="33%"><a href="14-gold-embroidery.jpg"><img src="14-gold-embroidery.jpg" alt="The same dress in midnight blue velvet with gold embroidery on the neckline and the hem"></a><br><b>Added</b> · Gold embroidery, asked for in the chat<br><sub>29 Dec</sub></td><td valign="top" width="33%"><a href="14-artwork.jpg"><img src="14-artwork.jpg" alt="Embroidery artwork placed on a flat pattern piece"></a><br><b>Added</b> · The same work on the pattern piece<br><sub>30 Dec</sub></td></tr></table>
+
+<table><tr><td valign="top" width="33%"><a href="14-slit-pattern-before.jpg"><img src="14-slit-pattern-before.jpg" alt="A dark blue skirt pattern piece with a line of gold leaves along the curved hem only"></a><br><b>Before</b> · The pattern of a skirt with a slit. The gold stops at the corner<br><sub>31 Dec, 01:43</sub></td><td valign="top" width="33%"><a href="14-slit-pattern-after.jpg"><img src="14-slit-pattern-after.jpg" alt="The same pattern piece, with the gold leaves along the hem and up the straight edge where the slit is"></a><br><b>After</b> · It turns the corner and goes up beside the slit<br><sub>31 Dec</sub></td><td valign="top" width="33%"><a href="14-slit-worn.jpg"><img src="14-slit-worn.jpg" alt="A long dark blue velvet skirt with gold embroidery along the hem and all the way round the front slit"></a><br><b>Kept</b> · The same skirt on the mannequin<br><sub>31 Dec</sub></td></tr></table>
 
 ## 13. “Surprise me” stopped making the same skirt
 
@@ -142,11 +144,13 @@ You could download a pattern, but most people can’t sew it. A new agent finds 
 
 ## 15. The whole website, on a phone too
 
-**28 Dec** · “portrait and landscape view on phone both works and looks good”
+**28 Dec – 31 Dec** · “portrait and landscape view on phone both works and looks good”
 
-On a phone the robots were cut off. Every page was checked upright and held sideways, and changed until it fitted.
+On a phone the robots were cut off. Every page was checked upright and held sideways, and changed until it fitted. Then came a small window on a laptop, where the chat covered the mannequin completely.
 
 <table><tr><td valign="top" width="25%"><a href="17-phone-before.jpg"><img src="17-phone-before.jpg" alt="The workshop on a phone, cut off at the side"></a><br><b>Before</b> · The robots are cut off<br><sub>28 Dec, 09:38</sub></td><td valign="top" width="25%"><a href="17-phone-after.jpg"><img src="17-phone-after.jpg" alt="The whole workshop on a phone"></a><br><b>After</b> · The whole workshop<br><sub>30 Dec</sub></td><td valign="top" width="33%"><a href="17-phone-side.jpg"><img src="17-phone-side.jpg" alt="The studio on a phone held sideways"></a><br><b>Added</b> · Held sideways<br><sub>30 Dec</sub></td></tr></table>
+
+<table><tr><td valign="top" width="33%"><a href="17-small-window-before.jpg"><img src="17-small-window-before.jpg" alt="The studio in a small window, filled by the chat, with no mannequin to be seen"></a><br><b>Before</b> · A small window: a new skirt, and you can’t see it<br><sub>30 Dec, 13:44</sub></td><td valign="top" width="33%"><a href="17-small-window-after.jpg"><img src="17-small-window-after.jpg" alt="The same small window, with a green velvet skirt on the mannequin and the chat beside it"></a><br><b>After</b> · The mannequin and the chat side by side<br><sub>31 Dec</sub></td></tr></table>
 
 ## 16. A real sleeve, not a cut-off one
 
@@ -157,6 +161,16 @@ With the pieces apart you could see it: the top kept a short cap and the sleeve 
 <table><tr><td valign="top" width="50%"><a href="16-old-sleeve.jpg"><img src="16-old-sleeve.jpg" alt="The pieces apart, with a short cap on the top and the sleeve cut off below it"></a><br><b>Before</b> · A cap stays on the top<br><sub>30 Dec, 10:57</sub></td><td valign="top" width="50%"><a href="16-sleeve-slides-on.jpg"><img src="16-sleeve-slides-on.jpg" alt="The whole sleeve slides up the arm"></a><br><b>Added</b> · The whole sleeve slides on<br><sub>30 Dec</sub></td></tr></table>
 
 <table><tr><td valign="top" width="50%"><a href="16-pieces-apart.jpg"><img src="16-pieces-apart.jpg" alt="The pieces apart on the mannequin, with a tag to each pattern"></a><br><b>Kept</b> · Every piece whole, with a tag to its pattern<br><sub>30 Dec</sub></td><td valign="top" width="50%"><a href="16-with-its-pattern.jpg"><img src="16-with-its-pattern.jpg" alt="The pieces apart without the mannequin, and the sewing pattern of the sleeve beside them"></a><br><b>Added</b> · The sleeve’s own pattern beside it<br><sub>30 Dec</sub></td></tr></table>
+
+## 17. Outfits that really go together
+
+**31 Dec** · “i want something better to come up without the key too”
+
+Without an AI key, a small script answers in the chat. Asked what goes with a gold evening skirt, it compared labels such as “straight” and “graphic”, and put on a white top and padded sleeves. The founder said they didn’t go with it at all. Now every design in the marketplace has matches picked by hand, and about 150 outfits were checked on the mannequin.
+
+<table><tr><td valign="top" width="25%"><a href="20-deco-before.jpg"><img src="20-deco-before.jpg" alt="A long black skirt with gold fans, worn with a white knotted top and black padded sleeves"></a><br><b>Before</b> · “Find me the best matching pieces”<br><sub>31 Dec, 11:14</sub></td><td valign="top" width="25%"><a href="20-deco-after.jpg"><img src="20-deco-after.jpg" alt="The same skirt with a black silk bodice, a line of gold leaves on its neckline, and long black silk sleeves"></a><br><b>After</b> · The same words now: one gown, in the skirt’s own black silk<br><sub>31 Dec</sub></td><td valign="top" width="25%"><a href="20-deco-another.jpg"><img src="20-deco-another.jpg" alt="The same skirt and sleeves with a plain black silk top with a square neck"></a><br><b>Added</b> · “Another one”: a plain square neck<br><sub>31 Dec</sub></td></tr></table>
+
+<table><tr><td valign="top" width="25%"><a href="20-emerald-before.jpg"><img src="20-emerald-before.jpg" alt="A flared green velvet skirt with a white top and short white puff sleeves"></a><br><b>Before</b> · A green velvet skirt for a UK 14, with a plain white top<br><sub>31 Dec, 11:14</sub></td><td valign="top" width="25%"><a href="20-emerald-after.jpg"><img src="20-emerald-after.jpg" alt="The same skirt with a green velvet bodice, gold leaves on its neckline, and long green velvet sleeves"></a><br><b>After</b> · The same skirt now, as a velvet dress<br><sub>31 Dec</sub></td></tr></table>
 
 ## Two things that got better all the way through
 
@@ -194,6 +208,7 @@ Clothes have curves and fabric has straight edges, so something is always left. 
 - **Fabric simulated in Blender**: it can’t run in your browser, so the garment is drawn from its pattern instead.
 - **The grey rooms and the high heels**: a warm background and a plain dress form keep your eye on the clothes.
 - **The page of buttons**: you can just say it.
+- **Matches found by their labels**: a label says what a piece is like, not what it looks good with.
 - **Stock photos of sewing**: they looked bad, so the profiles show dresses.
 
 ## The bugs that took the longest
@@ -233,5 +248,8 @@ Clothes have curves and fabric has straight edges, so something is always left. 
 | 28 Dec, 19:02 | The pattern as a PDF for the seamstress | [1ab6045](https://github.com/czutorszonja/szugar-agentic-website/commit/1ab6045) |
 | 28 Dec, 19:43 | Seamstresses near you | [f5792d8](https://github.com/czutorszonja/szugar-agentic-website/commit/f5792d8) |
 | 30 Dec, 11:30 | A real sleeve, not a cut-off one | [7c501e0](https://github.com/czutorszonja/szugar-agentic-website/commit/7c501e0) |
+| 30 Dec, 14:05 | The embroidery goes round a slit, on the pattern too | [5c435a3](https://github.com/czutorszonja/szugar-agentic-website/commit/5c435a3) |
+| 31 Dec, 01:43 | In a small window the chat stands beside the mannequin | [3443d11](https://github.com/czutorszonja/szugar-agentic-website/commit/3443d11) |
+| 31 Dec, 14:22 | Outfits that really go together | [e105a82](https://github.com/czutorszonja/szugar-agentic-website/commit/e105a82) |
 
 Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the website’s clothes or the small things yet: they are drafted and tested on the computer. Lines in quotation marks are the founder’s own words from the build chats, and in the first part from their 2023 portfolio.

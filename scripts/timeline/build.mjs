@@ -65,7 +65,7 @@ const stage = (s, mark, h = "h2") => `<li class="stage" id="${s.id}"><span class
 <${h}>${esc(s.title)}</${h}>
 ${s.quote ? `<blockquote><p>“${esc(s.quote)}”</p></blockquote>\n` : ""}<p class="what">${esc(s.text)}</p>
 ${rowsOf(s.pics).map((row) => `<div class="pics"${row[0].row ? ` style="--wide:${row[0].row}px;--cap:1.15"` : ""}>${row.map(fig).join("\n")}</div>`).join("\n")}</li>`;
-const steps = [...stages.map((s) => [s.commit, s.title]), ...threads.flatMap((t) => t.steps)].map(([sha, title]) => ({ title, ...commit(sha) })).sort((a, b) => a.at - b.at);
+const steps = [...stages.flatMap((s) => [[s.commit, s.title], ...(s.steps || [])]), ...threads.flatMap((t) => t.steps)].map(([sha, title]) => ({ title, ...commit(sha) })).sort((a, b) => a.at - b.at);
 const proof = steps.map((c) => `<tr><td>${esc(c.when)}</td><td>${esc(c.title)}</td><td><a href="${REPO}/commit/${c.h}">${c.h}</a></td></tr>`).join("\n");
 const css = fs.readFileSync(path.join(ROOT, "scripts/timeline/page.css"), "utf8");
 const js = fs.readFileSync(path.join(ROOT, "scripts/timeline/page.js"), "utf8");
@@ -75,7 +75,7 @@ const page = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How SZUGAR was made</title>
-<meta name="description" content="How the SZUGAR website was made, from 28 November to 30 December 2026: what was tried, what was thrown away, and why.">
+<meta name="description" content="How the SZUGAR website was made, from 28 November to 31 December 2026: what was tried, what was thrown away, and why.">
 <link rel="canonical" href="${TIMELINE}">
 <link rel="icon" href="mark.svg">
 <style>
