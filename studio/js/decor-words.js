@@ -68,6 +68,8 @@ export function decorAsk(text) {
   t = t.replace(new RegExp(`\\b(?:i want|i need|i'd like|i would like|i'd love|can i (?:have|get)|could i (?:have|get)|give me|make me) (?=(?:an?|some) (?:[\\w-]+ ){0,4}(?:${GARMENT})\\b.*\\b(?:with|in|covered)\\b.*(?:\\b(?:embroider|sequin|bead|pearl)|\\b(?:${COLOUR}) (?:(?:little|small|big|tiny) )?(?:${MOTIF})\\b))`), "design me ");
   // "put a pattern on it", "add a floral pattern": a print, said another way
   t = t.replace(/\b(add|put|have|want|like|with) (an?|some) ((?:[\w-]+ ){0,2})patterns?\b(?! (?:piece|paper|cutter|maker))/g, "$1 $2 $3print").replace(/\bpatterned with\b/g, "printed with");
+  // "make the hair bow": sewn from what is left of the fabric and worn in the hair (understand.js SMALL_MAKES), not on the clothes
+  if (/\bhair ?bows?\b/.test(t)) return null;
   const named = WORK_WORDS.filter(([, re]) => new RegExp(`\\b(?:${re})\\b`).test(t)).map(([id]) => id);
   if (READY.test(t) || artworkAsk(t)) return null;
   if (named.includes("print") && PAPER.test(t.trim())) named.splice(named.indexOf("print"), 1);
