@@ -132,7 +132,7 @@ const md = `# How SZUGAR was made
 
 **${intro.title}** ${intro.text.join(" ")}
 
-[Open the website](${SITE}) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
+[Open the website](${SITE}) · [See this as one page to scroll](https://czutorszonja.github.io/szugar-agentic-website/) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
 
 ${factRow.map(([x, w]) => `**${n(x)}** ${w}`).join(" · ")}
 
