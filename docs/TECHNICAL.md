@@ -158,7 +158,8 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   sleeves", "another one": `studio/js/designer.js` turns the words into a cut the Studio can draft, and the
   page's own design tool checks and draws it. "Find me the best matching pieces" keeps what you wear and
   adds the rest from the marketplace: outfits paired by hand for every design and every fabric in the shop
-  (`studio/js/goes-with.js`), and "another one" shows the next match.
+  (`studio/js/goes-with.js`), and "another one" shows the next match. "Something for a party" or "a gothic look"
+  dresses the mannequin in a whole look put together the same way (`studio/js/occasions.js`).
 - **Things from the leftovers.** The cutting layout is opened out as it lies on the fabric, and one to three
   small makes are placed in its real gaps, side by side (`studio/js/offcut-makes.js`, `lay-picture.js`), for
   the outfit you wear and for each marketplace design. Say yes and it is made from your own fabric, shown cut, sewn and done, worn on the
