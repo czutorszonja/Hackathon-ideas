@@ -214,7 +214,7 @@ export function interfacingOf(parts) {
 export function fabricsOf(page, parts) {
   const rows = new Map(), code = new Map(parts.map((p) => [p.draft.label, p.code]));
   for (const f of page.derived.fabric.faces || []) {
-    const c = f.fabric, colour = c ? c.colourName : f.name, key = [f.side, c ? c.fabric : f.name, colour, f.print, f.widthCm].join("|"), row = rows.get(key) || { side: f.side === "side2" ? 2 : 1, fabric: c ? c.fabricName : "Fabric of your choice", colour: `${shownColour(colour)}${f.print && f.print !== "plain" ? `, ${f.print} print` : ""}`, hex: (c && c.hex) || (f.colors && f.colors[0]) || WHITE, widthCm: f.widthCm, metres: 0, shop: !!c, onRequest: !!(c && !c.inStock), codes: new Set() };
+    const c = f.fabric, colour = c ? c.colourName : f.name, key = [f.side, c ? c.fabric : f.name, colour, f.print, f.widthCm].join("|"), row = rows.get(key) || { side: f.side === "side2" ? 2 : 1, fabric: c ? c.fabricName : "Fabric of your choice", colour: `${c ? colour : shownColour(colour)}${f.print && f.print !== "plain" ? `, ${f.print} print` : ""}`, hex: (c && c.hex) || (f.colors && f.colors[0]) || WHITE, widthCm: f.widthCm, metres: 0, shop: !!c, onRequest: !!(c && !c.inStock), codes: new Set() };
     row.metres = round((row.metres + f.metres) * 10) / 10; for (const p of f.pieces) row.codes.add(code.get(p) || ""); rows.set(key, row);
   }
   return [...rows.values()].map((r) => ({ ...r, codes: [...r.codes].filter(Boolean).sort() }));

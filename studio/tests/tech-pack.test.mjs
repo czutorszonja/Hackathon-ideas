@@ -109,6 +109,15 @@ test("the bill of materials: the fabrics, metres and widths of the fabric layout
   for (const side of [1, 2]) assert.deepEqual([...new Set(rows.filter((r) => r.side === side).flatMap((r) => r.codes))].sort(), ["A", "B", "C"], `every part is made in a side ${side} fabric`);
 });
 
+test("a shop fabric keeps the shop's own colour name: black silk is Black, the wool crepe is Ink", () => {
+  const page = new StudioPage({ savedStores: [] }); page.startBare();
+  const r = tryPiece(page, "vow", "silk-crepe-de-chine/black"); assert.ok(r.ok, r.reason);
+  const named = fabricsOf(page, partsList(page)).filter((x) => x.shop).map((x) => `${x.colour} ${x.fabric}`);
+  assert.ok(named.includes("Black Silk crepe de chine"), named.join(", "));
+  assert.ok(!named.includes("Ink Silk crepe de chine"), named.join(", "));
+  assert.ok(named.includes("Ink Wool crepe"), named.join(", "));
+});
+
 test("the zips: the opening is as long as its edge, and each join has one zip of its own length", () => {
   const page = wear("opera", "axis"), parts = partsList(page), list = fasteningsOf(parts), top = page.makeDrafts().find((d) => d.kind === "bodice"), front = top.pieces.find((p) => p.id === "front"), collar = top.pieces.find((p) => p.id === "collar");
   const open = list.find((f) => /centre front opening/.test(f.where)); near(parseFloat(open.size), edge(front, "centre") + edge(collar, "opening"), "front zip", 0.6);
