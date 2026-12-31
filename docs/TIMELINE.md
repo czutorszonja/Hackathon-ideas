@@ -31,6 +31,20 @@ their own words from the build chats.
 
 ---
 
+## Before the website: where the idea came from
+
+**2020 – 2023**
+
+SZUGAR is older than this website. The founder had the idea in 2020 and worked on it at university until 2023. In June 2021 the
+portfolio called them "puzzle garments": one top, many sleeves. In May 2022 there were shorts with legs that come off. In May 2023 the
+final project had real garments, sewn and laced together, and a page called "How to build your SZUGAR wardrobe?": choose zips,
+buttons or lacing, then the top, the sleeves and the skirt. The website is new. It was started on 28 November 2026, for the Open Agentic Web Challenge.
+
+<p>
+<img src="timeline/00-idea-sleeves.jpg" width="49%" alt="Six drawings of a poppy print top, each with different sleeves">
+<img src="timeline/00-idea-build.jpg" width="49%" alt="How to build your SZUGAR wardrobe: six steps around a drawing of a top, sleeves and a skirt">
+</p>
+
 ## 1. It started as a skirt tool
 
 **28 November**
@@ -57,7 +71,7 @@ website sold fabric, so two websites could already talk to each other.
 **29 November**
 
 **What was going on.** The skirt tool worked, but it could have been anybody's. The founder brought in SZUGAR, their own brand
-idea from 2022 and 2023: clothes made of pieces that zip on and off, that can be turned inside out, and that change with your body.
+idea, which they had in 2020 and developed at university until 2023: clothes made of pieces that zip on and off, that can be turned inside out, and that change with your body.
 
 **The feedback.** Use the SZUGAR concept and its logo. Don't use fixed sizes: the clothes should adjust when the body changes.
 

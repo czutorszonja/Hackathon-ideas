@@ -2,13 +2,23 @@
 
 <!-- Written by scripts/timeline/build.mjs from scripts/timeline/story.mjs. Change the story there. -->
 
-**It started as a skirt pattern.** SZUGAR is a website where you design clothes by talking to agents, and every piece zips on and off. This is how it was made, step by step: what was wrong, what the founder asked for, what changed, and what was thrown away.
+**The website started as a skirt pattern.** SZUGAR is a website where you design clothes by talking to agents, and every piece zips on and off. This is how it was made, step by step: what was wrong, what the founder asked for, what changed, and what was thrown away.
 
 [Open the website](https://szugar-studio.pages.dev/) · [See this as one page to scroll](https://czutorszonja.github.io/szugar-agentic-website/) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
 
-**34** days · **413** saved steps (commits) · **170** pictures kept · **1,315** automatic tests
+**34** days · **419** saved steps (commits) · **175** pictures kept · **1,315** automatic tests
 
 <table><tr><td valign="top" width="50%"><a href="01-bias-and-block.jpg"><img src="01-bias-and-block.jpg" alt="A page called Bias and Block with a form for body measurements"></a><br><b>First</b> · The first version. It was called Bias &amp; Block.<br><sub>28 Nov, 19:13</sub></td><td valign="top" width="50%"><a href="00-now.jpg"><img src="00-now.jpg" alt="The SZUGAR studio: a velvet gown with gold embroidery and bell sleeves on a mannequin, and the chat beside it"></a><br><b>Now</b> · The version for the competition.<br><sub>30 Dec</sub></td></tr></table>
+
+## Before the website: where the idea came from
+
+**2020 – 2023** · “It is like Lego for the Fashionista!”
+
+SZUGAR is older than this website. The founder had the idea in 2020 and worked on it at university until 2023: clothes made like a puzzle, so one top can have many sleeves and shorts can become trousers. These are pages from that work. The website is new. It was started on 28 November 2026, for the Open Agentic Web Challenge.
+
+<table><tr><td valign="top" width="33%"><a href="00-idea-puzzle.jpg"><img src="00-idea-puzzle.jpg" alt="A portfolio page called Main concept drive, puzzle garments: three outfits sketched over a jigsaw, and two samples in white fabric"></a><br>“Puzzle garments”, sketched on a jigsaw<br><sub>June 2021</sub></td><td valign="top" width="33%"><a href="00-idea-sleeves.jpg"><img src="00-idea-sleeves.jpg" alt="A portfolio page called Endless variations of ways to mix and match: six drawings of a poppy print top, each with different sleeves"></a><br>One top, many sleeves<br><sub>June 2021</sub></td><td valign="top" width="33%"><a href="00-idea-legs.jpg"><img src="00-idea-legs.jpg" alt="Technical drawings of shorts, and of the same shorts with two different pairs of attachable legs"></a><br>Shorts with legs that come off<br><sub>May 2022</sub></td></tr></table>
+
+<table><tr><td valign="top" width="33%"><a href="00-idea-sewn.jpg"><img src="00-idea-sewn.jpg" alt="Four photos of a dark red corduroy top on a dress form, with a close-up of the lacing"></a><br>Sewn for real: a reversible top, laced together at the sides<br><sub>May 2023</sub></td><td valign="top" width="33%"><a href="00-idea-build.jpg"><img src="00-idea-build.jpg" alt="A page with six steps around a drawing of a top, sleeves and a skirt: choose zips, buttons or lacing, then each piece"></a><br>“How to build your SZUGAR wardrobe?” Choose a top, sleeves and a skirt, as you do on the website now<br><sub>May 2023</sub></td></tr></table>
 
 ## 1. A skirt pattern from your own measurements
 
@@ -22,7 +32,7 @@ You typed your measurements and it drew a skirt pattern. But a flat pattern says
 
 **29 Nov – 1 Dec**
 
-The skirt tool could have been anybody’s. The founder brought in SZUGAR, their own idea: pieces that zip on and off and follow one fit standard, so a sleeve by one designer fits a top by another. Four websites went online on 1 December.
+The skirt tool could have been anybody’s. The founder brought in SZUGAR, their own idea from 2020: pieces that zip on and off and follow one fit standard, so a sleeve by one designer fits a top by another. Four websites went online on 1 December.
 
 <table><tr><td valign="top" width="33%"><a href="02-szugar-home.jpg"><img src="02-szugar-home.jpg" alt="The first SZUGAR home page: Clothes that grow with you, piece by piece"></a><br><b>Kept</b> · The idea: “piece by piece”<br><sub>29 Nov, 23:37</sub></td><td valign="top" width="33%"><a href="02-gingham.jpg"><img src="02-gingham.jpg" alt="A red gingham dress with bell sleeves on the 3D figure"></a><br><b>Dropped later</b> · Folk prints<br><sub>29 Nov, 18:27</sub></td><td valign="top" width="33%"><a href="02-pipacs.jpg"><img src="02-pipacs.jpg" alt="The website of the made-up designer Pipacs, in red and cream"></a><br><b>Dropped later</b> · Two extra websites for made-up designers<br><sub>29 Nov, 18:47</sub></td></tr></table>
 
@@ -224,4 +234,4 @@ Clothes have curves and fabric has straight edges, so something is always left. 
 | 28 Dec, 19:43 | Seamstresses near you | [f5792d8](https://github.com/czutorszonja/szugar-agentic-website/commit/f5792d8) |
 | 30 Dec, 11:30 | A real sleeve, not a cut-off one | [7c501e0](https://github.com/czutorszonja/szugar-agentic-website/commit/7c501e0) |
 
-Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the clothes or the small things yet: they are drafted and tested on the computer. Lines in quotation marks are the founder’s own words from the build chats.
+Pictures up to 3 December are screenshots from that day. For most later ones, the saved version of that day and time was opened again between 29 and 31 December and photographed. The patterns of the shorts and of the sleeve in two pieces and in one were drawn again on 31 December, with the pattern code of those days. The small things are 3D pictures. Nobody has sewn the website’s clothes or the small things yet: they are drafted and tested on the computer. Lines in quotation marks are the founder’s own words from the build chats, and in the first part from their 2023 portfolio.
