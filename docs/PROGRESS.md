@@ -189,6 +189,26 @@ doesn't fill up with bad ones"; a simple "waiting for review" step, clearly labe
 - It is a demo and says so on the heading, in a sentence and on the button: nobody reviews, the visitor presses
   "Approve it (demo)". Nothing is approved by itself after a while, which would look like a review.
 
+### D32. What goes with it is paired by hand
+
+Founder, 31 December: without a key, "Find me the best matching pieces" "gives something that doesn't go with it at
+all" (a white origami top and padded black wool sleeves on the black silk skirt with gold art deco embroidery), and
+"i want something better to come up without the key too".
+
+- **The cause.** The script guessed from tags (straight cut, graphic, same designer), and every piece came in its
+  maker's own fabric. Drawn for every design, most guesses did not look like an outfit.
+- **Now `js/goes-with.js` holds the pairs**: two or more looks for each marketplace design, and for a piece designed
+  in the chat, by its fabric and its decoration. `goes-with.test.mjs` fails when a new design or fabric has no pair.
+- **The rules behind the pairs.** An evening skirt (velvet, silk, embroidery) gets a top and sleeves in its own fabric,
+  so it reads as one gown. Sleeves are in the fabric of the top. A loud piece gets quiet partners. No plain white top
+  only because it is plain, no zips and padding with evening fabrics, no top the visitor's figure doesn't suit first.
+- **For the skirt in the form:** the Vow bodice and the Sonnet sleeves in black silk; then the Noir square neck.
+- **"Another one", "something else" or "I don't like it"** after a match shows the next look. Pieces the chat added
+  itself can be changed by the next match; pieces the visitor chose stay.
+- About 150 of the outfits were drawn on the mannequin and judged by eye.
+- The outfit needs about 4.6 m of black silk, so the form, the checklist and the film's steps say 5 m. The film on
+  YouTube still shows the earlier top and sleeves.
+
 ### D31. The yes before a booking, and before a cut goes in the bag
 
 Founder, 29 December: the "Book this seamstress?" panel is "a bit too plain ... the info is blending into the panel".
@@ -207,10 +227,11 @@ embroidery, played faster.
 
 - **The outfit:** US 4, a floor-length column skirt with a slit in black silk with gold art deco embroidery, the
   Paper crane top and the Carapace sleeves (both Bias Index). The film, the form and the checklist use it.
+  Since D32 the chat matches it with a bodice and sleeves in the same silk.
 - **The film** has twelve steps, 1:58 as planned. "Change it" is new: three messages, played three times faster with
   a mark on the picture (`fast()` in `scripts/demo/record.mjs`). The marketplace step now ends on **List a piece**.
   The agents' workshop on Home gets ten seconds.
-- **Matching without a key** (`complete()` in `fallback/script-model.mjs`): for a piece designed here, a straight cut
+- **Matching without a key** (replaced in D32; `complete()` in `fallback/script-model.mjs`): for a piece designed here, a straight cut
   or graphic work asks for sculpted pieces, sleeves may pick up its colour, and the top is by the same designer.
 - **Fixed on the way, without a key:** "I'm a UK 8. Design me a skirt" searched the marketplace instead of designing;
   a change after such a message did too; "with a slit in black silk with gold embroidery" lost the slit and the

@@ -360,8 +360,20 @@ const FROM_EMPTY = {
   "the best matching pieces keep what the visitor chose": [
     ["the Vow bodice >> find me the best matching pieces", /^To go with your Vow bodice: /, /Vow bodice=.*\+ .*\+ /],
     ["design me a flared skirt in teal >> find me the best matching pieces", /^To go with your flared skirt: /, /Flared skirt · base=viscose-challis\/teal \+ .*\+ .*\+ /],
-    // straight lines and graphic work go with sculpted pieces of one designer, the sleeves in the colour of what was designed
-    ["design me a floor-length column skirt in black silk with gold art deco embroidery >> find me the best matching pieces", /^To go with your straight skirt: Paper crane top by Bias Index and Carapace sleeves by Bias Index/, /Straight skirt · base=silk-crepe-de-chine\/black \+ Paper crane top=\S+ \+ .*Carapace sleeves=/],
+    // an evening skirt is finished as one gown in its own fabric; gold embroidery gets the bodice with the gold vine (the founder, 31 Dec 2026:
+    // a white top with black padded sleeves "doesn't go with it at all")
+    ["design me a floor-length column skirt in black silk with gold art deco embroidery >> find me the best matching pieces", /^To go with your straight skirt: Vow bodice by Orlaine and Sonnet sleeves by SZUGAR, in black silk crepe de chine\. All of it is in one fabric/, /^Straight skirt · base=silk-crepe-de-chine\/black \+ Vow bodice=silk-crepe-de-chine\/black \+ .*Sonnet sleeves=silk-crepe-de-chine\/black$/],
+    ["I'm a UK 14, pear shape >> design me a flared skirt in emerald velvet >> find me the best matching pieces", /^To go with your flared skirt: Vow bodice by Orlaine and Sonnet sleeves/, /Vow bodice=cotton-velvet\/emerald \+ .*Sonnet sleeves=cotton-velvet\/emerald$/],
+    // asked again, or not liked: the pieces found the last time make room for another match, and the skirt stays
+    ["design me a flared skirt in emerald velvet >> find me the best matching pieces >> another one", /^To go with your flared skirt: Noir square neck by SZUGAR and Sonnet sleeves/, /^Flared skirt · base=cotton-velvet\/emerald \+ Noir square neck=silk-crepe-de-chine\/black \+ Flared skirt · extension=cotton-velvet\/emerald \+ Sonnet sleeves=silk-crepe-de-chine\/black$/],
+    ["design me a flared skirt in emerald velvet >> find me the best matching pieces >> I don't like it", /^To go with your flared skirt: Noir square neck/, /emerald/],
+    ["design me a flared skirt in emerald velvet >> find me the best matching pieces >> another one >> find me other matching pieces", /^To go with your flared skirt: Vow bodice/, /Vow bodice=/],
+    ["design me a gathered skirt in pink >> find me the best matching pieces >> another one", /^To go with your flared skirt: Daisy chain crop by Forma 68, in white cotton poplin\./, /^(?!.*sleeves)/],
+    // the plain shorts that hold up a new top, and the plain top under new sleeves, were never asked for
+    ["design me a top in midnight velvet >> find me the best matching pieces", /^To go with your sweetheart top: Eclipse skirt by Orlaine and Sonnet sleeves/, /^(?!.*Shorts)/],
+    ["design me puff sleeves in pink >> find me the best matching pieces", /^To go with your puff sleeves: Inkwell pencil skirt by Juno Lin and Noir square neck/, /^(?!.*(?:Shorts|Crew))/],
+    // a dress is whole: it says so, and offers nothing that would not go
+    ["design me a dress for a party >> find me the best matching pieces", /^This is a whole look already: .*“show me other tops”\.$/],
     ["black wide leg trousers >> find pieces that match", /^To go with your shorts and wide legs: /, /^Shorts=\S+ \+ .*Wide legs=/],
     ["find me the best matching pieces", /^Tell me your size and shape/, /^$/],
     ["I'm a UK 16 with bigger hips >> what would suit me for a summer wedding?", /^For your figure \(UK 16, full hips\): /, /\+ .*\+ /],

@@ -17,7 +17,8 @@ import { FABRIC } from "../js/copy.js";
 import { OFFCUT_MAKES } from "../js/makes.js";
 import { SITE } from "../js/config.js";
 import { sizeElsewhere, suitsFigure, tipsFor } from "../js/body-types.js";
-import { gap, harmonious, lab, paletteById, roleOf as paletteRole } from "../js/stylist.js";
+import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
+import { goesWith } from "../js/goes-with.js";
 import { SEAMSTRESSES, fittings, wantsIn, wordFor } from "../js/seamstresses.js";
 import { personIn, seamstressAsk } from "../js/seamstress-words.js";
 import { coloursIn, fabricIn, farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
@@ -301,13 +302,6 @@ function leftOut(text) {
   if (/\b(?:no|not|without)(?: an?| any)? skirts?\b|(?:with|and|in|,) (?:(?!no |not |without )[\w-]+ )?(?:trousers|pants|shorts)\b/.test(t)) out.push("skirt");
   else if (/\b(?:no|not|without)(?: any)? (?:trousers|pants|shorts)\b|(?:with|and|in) (?:an? )?(?:[\w-]+ )?skirt\b/.test(t)) out.push("legs");
   return out;
-}
-/** The style that suits a piece designed here: straight lines and graphic work go with sculpted, modern pieces; denim and nylon with streetwear. */
-function goesWith(mine) {
-  const cuts = mine.map((m) => (m.design && m.design.cut) || {}), key = keyOf(mine[0]) || "";
-  if (/denim|ripstop|drill/.test(key)) return "streetwear modern";
-  const straight = cuts.some((c) => /^(?:straight|pencil|column)$/.test((c.skirt || c.leg || {}).silhouette || "")), graphic = mine.some((m) => (m.decor || []).some((d) => /^(?:fan|lattice|star|moon|dot)$/.test(d.motif || "")));
-  return straight || graphic ? "sculptural modern architectural" : "";
 }
 /** Work, an office or an interview: nothing above the knee, on a skirt or on shorts. */
 const forWork = (theme) => /\b(?:office|work|job|interview|business|meeting|conference)\b/.test(theme);
@@ -1028,36 +1022,44 @@ function* front(steps, talk, text, buttons = false) {
       const lead = `Every piece here uses the same zips and snaps.${some.length ? ` With ${cloth(key).label.toLowerCase()}, try ${list(some).replace(/ and ([^ ]+(?: [^ ]+)?)$/, " or $1")}.` : ""}`;
       return yield* search({ query: { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind] || "", page: 1, lead });
     },
-    /** "Find me the best matching pieces", "complete the look": the pieces the visitor chose stay, the rest is found for them. */
-    * complete() {
+    /**
+     * "Find me the best matching pieces", "complete the look": the pieces the visitor chose stay, the rest is found for them (js/goes-with.js).
+     * Asked again, or "another one": what was found the last time makes room for the next look.
+     */
+    * complete(s = {}) {
       yield* read();
-      const slot = (kind) => (kind === "bodice" || kind === "sleeve" ? kind : "lower"), chosen = modules().filter((m) => /^(?:mk|pc)-/.test(m.uid || "")), mine = chosen.length ? chosen : modules(), taken = new Set(mine.map((m) => slot(m.kind)));
+      const slot = (kind) => (kind === "bodice" ? "top" : kind === "sleeve" ? "sleeves" : "lower"), designOf = (m) => pieces.find((p) => String(m.uid || "").startsWith(`mk-${p.id}-`)) || null;
+      const found = (m) => { const p = designOf(m); return Boolean(p) && talk.matched.includes(p.name); };
+      // the plain shorts under a top designed here, and the plain top under sleeves, only hold it up: nobody asked for them
+      const filler = (m) => /^pc-/.test(m.uid || "") && talk.created.length > 0 && !talk.created.includes({ bodice: "bodice", sleeve: "sleeve", "skirt-base": "skirt", "skirt-length": "skirt" }[m.kind] || "legs");
+      const chosen = modules().filter((m) => /^(?:mk|pc)-/.test(m.uid || "")), picked = chosen.filter((m) => !found(m) && !filler(m)), mine = picked.length ? picked : chosen.length ? chosen : modules();
       if (!mine.length) return yield* DO.shape({ do: "shape", want: "any", kind: null });
-      if (["lower", "bodice", "sleeve"].every((x) => taken.has(x))) return `This is a whole look already: a top, sleeves and a lower part. ${yield* DO.pair({ do: "pair", kind: null, ref: null })}`;
-      const own = pieces.find((p) => mine.some((m) => String(m.uid).startsWith(`mk-${p.id}-`))), theme = own ? talkThemes(own.tags || "").slice(0, 2).join(" ") : goesWith(mine);
-      // (what is found for them comes in a colour, unless what they wear is grey)
-      const searched = new Map(), find = (q) => searched.get(q) || searched.set(q, matchBrief(q, pieces)).get(q); // the same search serves every turn
-      const at = (n) => compose(theme, null, n, never, null, null, traitsNow(), find) || compose("", null, n, never, null, null, traitsNow(), find), dull = (p) => !!p && /grey|graphite/.test(p.fabric || ""), grey = mine.some((m) => /grey|graphite/.test(keyOf(m) || ""));
-      // (and in cloth of the same kind: silk with velvet, denim with drill)
-      const dressy = (k) => /velvet|silk|crepe|sateen|challis/.test(k || ""), evening = dressy(keyOf(mine[0])), kin = (p) => dressy(p.fabric) === evening;
-      const looks = [0, 1, 2, 3, 4, 5].map((n) => at(talk.turns + n)), clear = (part) => { const can = looks.filter((l) => l[part] && (grey || !dull(l[part]))); return (can.find((l) => kin(l[part])) || can[0] || looks[0])[part]; }, look = { lower: clear("lower"), top: clear("top"), sleeves: clear("sleeves") };
-      // for a piece designed here: sleeves that pick up its colour, and a top by the same designer, where the style has them
-      const near = (a, b) => Boolean(a && b) && gap(lab(cloth(a).hex), lab(cloth(b).hex)) < 0.14, echoes = (p) => !own && near(p.fabric, keyOf(mine[0])), styled = (type) => (own || !theme ? [] : find(`${theme} ${type}`).ranked.filter((r) => r.score > 0).slice(0, 8).map((r) => r.item).filter((p) => kin(p) && (grey || !dull(p))));
-      look.sleeves = styled("sleeves").find(echoes) || look.sleeves;
-      look.top = styled("top").find((p) => look.sleeves && p.maker === look.sleeves.maker) || look.top;
-      const bare = mine.some((m) => m.kind === "bodice" && !((worn().find((p) => p.uid === m.uid) || {}).joins || []).some((j) => j.id === "sleeve"));
+      const on = { lower: null, top: null, sleeves: null };
+      for (const m of mine) on[slot(m.kind)] = { id: (designOf(m) || {}).id || null, key: keyOf(m), legs: /^(?:shorts-base|trouser-leg)$/.test(m.kind), decor: [...((on[slot(m.kind)] || {}).decor || []), ...(m.decor || [])] };
+      const bare = Boolean(on.top) && !on.sleeves && !zipsSleeves(mine.find((m) => m.kind === "bodice"));
+      if (on.lower && on.top && (on.sleeves || bare)) {
+        const goes = [...new Map(outer.filter((f) => f.stock && f.label !== cloth(on.lower.key).label && harmony(f.key, on.lower.key)).map((f) => [f.label, f])).values()].map((f) => f.label.toLowerCase());
+        return `This is a whole look already: ${bare ? "a top without a sleeve zip, and" : "a top, sleeves and"} a lower part. ${goes.length ? `For another colour beside the ${cloth(on.lower.key).label.toLowerCase()}, try ${goes.slice(0, 3).join(", ").replace(/, ([^,]+)$/, " or $1")}. ` : ""}To change a part, say “show me other ${bare ? "tops" : "sleeves"}”.`;
+      }
+      const looks = goesWith(on, { figure: traitsNow(), never });
+      // the look that is on already, if it came from here: the one after it
+      const wears = (x) => !x || modules().some((m) => String(m.uid || "").startsWith(`mk-${x.item.id}-`)), at = talk.matched.length ? looks.findIndex((l) => [l.lower, l.top, l.sleeves].every(wears)) : -1;
+      const look = looks[(at + 1) % looks.length];
       const fitted = [], names = list([...new Set(mine.map((m) => lowerOwn(shortName(m))))]);
-      for (const [place, item] of [["lower", look.lower], ["bodice", look.top], ["sleeve", bare ? null : look.sleeves]]) {
-        if (!item || taken.has(place)) continue;
-        // (sleeves made in the colour of what the visitor chose keep it, whatever the top is in)
-        const r = yield* fit(item.id, place === "sleeve" && echoes(item) ? item.fabric : null);
-        if (r.ok) fitted.push(item);
+      for (const place of ["lower", "top", "sleeves"]) {
+        const x = look[place];
+        if (on[place] || !x) continue;
+        const r = yield* fit(x.item.id, ruledOut(x.key, ban) ? inPlaceOf(x.key, ban, x.item.parts[0].kind) : x.key);
+        if (r.ok) fitted.push(x.item);
       }
       if (!fitted.length) return yield* DO.pair({ do: "pair", kind: null, ref: null });
       yield* read();
+      const extra = !look.sleeves && !on.sleeves && worn().find((p) => p.kind === "sleeve");
+      if (extra) { yield* change({ do: "remove", piece: extra.uid }); yield* read(); }
       const cloths = [...new Set(modules().filter((m) => fitted.some((p) => String(m.uid || "").startsWith(`mk-${p.id}-`))).map(keyOf).filter(Boolean))].map((k) => lower(cloth(k).name));
       last = "bodice";
-      return `To go with your ${names}: ${list(fitted.map((p) => `${p.name} by ${p.maker}`))}, in ${list(cloths)}. Every piece uses the same zips, so any of them can change: try “show me other ${fitted.some((p) => p.parts[0].kind === "sleeve") ? "sleeves" : "tops"}” or a colour.`;
+      const one = !on.lower || !on.lower.legs ? new Set(modules().map(keyOf)).size === 1 : false;
+      return `To go with your ${names}: ${list(fitted.map((p) => `${p.name} by ${p.maker}`))}, in ${list(cloths)}. ${one ? "All of it is in one fabric, so it reads as one dress. " : ""}Every piece uses the same zips, so any of them can change: try “another one” for a different match, “show me other ${fitted.some((p) => p.parts[0].kind === "sleeve") ? "sleeves" : "tops"}”, or a colour.`;
     },
     * shape(s) {
       if (s.want === "any" && !s.kind) return yield* suited(s);
