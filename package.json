@@ -1,6 +1,7 @@
 {
   "name": "szugar",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "test": "node --test \"studio/tests/*.test.mjs\" \"fabric-shop/tests/*.test.mjs\" \"scripts/tests/*.test.mjs\"",

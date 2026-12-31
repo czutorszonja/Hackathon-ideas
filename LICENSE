@@ -1,0 +1,65 @@
+SZUGAR
+Copyright (c) 2026 Szonja Czutor. All rights reserved.
+
+This repository contains SZUGAR Studio and The Remnant Room, two agentic
+websites, including their code, agent networks, garment designs, sewing
+patterns, the SZUGAR Fit Standard, the zip-on modular garment system as
+expressed here, design documents, written content, images, artwork, name,
+logo and other original material (the "Work"). The Work is proprietary. It
+is not open source and is not under MIT, Apache or any other permissive
+licence. The repository being public, and the Work being described anywhere
+as "open", "public" or "shared", gives nobody the right to reuse the Work.
+No licence to it is granted except as stated below.
+
+YOU MAY
+
+- view the Work on GitHub, and fork it there, only as far as GitHub's Terms
+  of Service require for public repositories;
+- visit and use the live websites that the copyright holder publishes, as
+  they are offered to visitors, including through the agents and actions
+  that those websites publish for other websites to call; and
+- if you are the Sponsor, the Administrator or a Judge of the Open Agentic
+  Web Challenge, download, run, test, evaluate and use the Work free of
+  charge and without restriction until the hackathon's Judging Period ends,
+  and use it for judging and promote it as the hackathon's Official Rules
+  provide.
+
+YOU MAY NOT, WITHOUT PRIOR WRITTEN PERMISSION FROM THE COPYRIGHT HOLDER
+
+- copy, modify, publish, distribute, sublicense or sell the Work or any
+  part of it;
+- create derivative works based on the Work;
+- host the Work, or release a product, website, app or clothing collection
+  that reproduces or closely imitates SZUGAR, including its combination of
+  features, its design, its garment designs and patterns, its Fit Standard
+  or its text, even if renamed or changed in minor ways; or
+- use the Work for any commercial purpose.
+
+THIRD-PARTY MATERIAL
+
+This notice does not apply to material owned by others, which stays under
+its owners' own terms, and it adds no restriction to those terms. That
+includes:
+
+- the browser runtime in studio/runtime and fabric-shop/runtime (nsdeploy,
+  Apache-2.0, see LICENSE.txt in each folder), with the changes made to it;
+- the libraries in studio/vendor (Three.js, Pyodide, the Python standard
+  library and the Pattern Making Skill engine), under the licences beside
+  them;
+- the design knowledge and vocabulary in studio/skills, which are adapted
+  from the sources and under the licences named in studio/skills/
+  ATTRIBUTION.md and studio/skills/LICENSES;
+- the fonts in studio/fonts, fabric-shop/fonts and docs/timeline/fonts (SIL
+  Open Font License 1.1);
+- the place data in studio/js/places-data.js (GeoNames, CC BY 4.0, and UK
+  postcode districts, CC0);
+- the Poly Haven fabric scans and room panoramas (CC0); and
+- any other third-party material, including what is credited in
+  docs/TECHNICAL.md under "Credits and licences".
+
+To ask for permission, contact the copyright holder through the GitHub
+profile https://github.com/czutorszonja.
+
+Nothing in this notice limits any right that cannot be limited by law.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

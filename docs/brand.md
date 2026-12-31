@@ -22,8 +22,8 @@ ink, one family (DM Sans), the one-workspace creator, the Ask sheet and the simp
 pages. The visitor's eye goes to the garment first and the next action second.
 
 The concept did not change: Puzzleware modular pieces that zip on and off, reversible pieces,
-room to grow, the SZUGAR Fit Standard (bands A–F or made to measure; public, so any maker can
-cut to it), deadstock fabric, and agents that work for the visitor. The demo shows one maker (the
+room to grow, the SZUGAR Fit Standard (bands A–F or made to measure; shared by every maker in
+the collective), deadstock fabric, and agents that work for the visitor. The demo shows one maker (the
 Studio) and one supplier (The Remnant Room); every capsule piece can be made in any fabric and
 colour the supplier stocks, on request.
 
@@ -57,7 +57,7 @@ Invite and inform. Honest, plain and calm: no pop-ups, no countdowns, no "only 2
 exclamation marks, sentence case, plain British English. Agents serve the visitor and never push
 a sale, an extra piece or urgency. Recurring ideas: Puzzleware, grows with your body (each side
 takes in or lets out 5 cm), reversible (every piece has a second colour inside), made to measure
-or fit bands A–F, one open Fit Standard any maker can cut to, fewer clothes and more ways to
+or fit bands A–F, one Fit Standard every maker in the collective cuts to, fewer clothes and more ways to
 wear them.
 
 Say what the visitor sees and what it does: "Same shorts, new legs: I unzipped the slim ankle
