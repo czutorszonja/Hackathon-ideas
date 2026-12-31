@@ -4,9 +4,9 @@
 
 **The website started as a skirt pattern.** SZUGAR is a website where you design clothes by talking to agents, and every piece zips on and off. This is how it was made, step by step: what was wrong, what the founder asked for, what changed, and what was thrown away.
 
-[Open the website](https://szugar-studio.pages.dev/) · [See this as one page to scroll](https://czutorszonja.github.io/szugar-agentic-website/) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
+[Open the website](https://szugar-studio.pages.dev/) · [See this as one page to scroll](https://szugar-timeline.pages.dev/) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
 
-**34** days · **419** saved steps (commits) · **175** pictures kept · **1,315** automatic tests
+**34** days · **427** saved steps (commits) · **175** pictures kept · **1,315** automatic tests
 
 <table><tr><td valign="top" width="50%"><a href="01-bias-and-block.jpg"><img src="01-bias-and-block.jpg" alt="A page called Bias and Block with a form for body measurements"></a><br><b>First</b> · The first version. It was called Bias &amp; Block.<br><sub>28 Nov, 19:13</sub></td><td valign="top" width="50%"><a href="00-now.jpg"><img src="00-now.jpg" alt="The SZUGAR studio: a velvet gown with gold embroidery and bell sleeves on a mannequin, and the chat beside it"></a><br><b>Now</b> · The version for the competition.<br><sub>30 Dec</sub></td></tr></table>
 

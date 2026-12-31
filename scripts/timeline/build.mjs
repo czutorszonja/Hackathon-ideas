@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { REPO, SITE, intro, before, stages, threads, dropped, bugs, stayed, honest } from "./story.mjs";
+import { REPO, SITE, TIMELINE, intro, before, stages, threads, dropped, bugs, stayed, honest } from "./story.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIR = path.join(ROOT, "docs/timeline");
@@ -76,6 +76,7 @@ const page = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How SZUGAR was made</title>
 <meta name="description" content="How the SZUGAR website was made, from 28 November to 30 December 2026: what was tried, what was thrown away, and why.">
+<link rel="canonical" href="${TIMELINE}">
 <link rel="icon" href="mark.svg">
 <style>
 ${css}</style>
@@ -144,7 +145,7 @@ const md = `# How SZUGAR was made
 
 **${intro.title}** ${intro.text.join(" ")}
 
-[Open the website](${SITE}) · [See this as one page to scroll](https://czutorszonja.github.io/szugar-agentic-website/) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
+[Open the website](${SITE}) · [See this as one page to scroll](${TIMELINE}) · [The longer story](../TIMELINE.md) · [About the project](../../README.md)
 
 ${factRow.map(([x, w]) => `**${n(x)}** ${w}`).join(" · ")}
 
