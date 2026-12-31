@@ -208,7 +208,8 @@ export function matchBlock({ top, sleeves, ownCm, zipCm, drafts }) {
     const p = d.pieces.find((q) => q.id === id);
     const xs = p.outline.map((q) => q[0]); const ys = p.outline.map((q) => q[1]);
     const [x0, y0] = [Math.min(...xs), Math.min(...ys)]; const [w, h] = [Math.max(...xs) - x0, Math.max(...ys) - y0];
-    const line = (pts) => `M${thin(pts, 0.1).map(([a, b]) => `${r1(a - x0 + x)} ${r1(b - y0 + 2)}`).join('L')}`;
+    const r2 = (n) => String(Math.round(n * 100) / 100); // a large drawing: its curves show every corner
+    const line = (pts) => `M${thin(pts, 0.02).map(([a, b]) => `${r2(a - x0 + x)} ${r2(b - y0 + 2)}`).join('L')}`;
     const half = Math.floor(p.outline.length / 2);
     cuts.push(`${line(p.outline.slice(0, half + 1))}${line([...p.outline.slice(half), p.outline[0]]).replace('M', 'L')}Z`);
     // an edge is the first and last point of its run round the outline
