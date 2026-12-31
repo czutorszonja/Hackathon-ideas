@@ -194,7 +194,7 @@ doesn't fill up with bad ones"; a simple "waiting for review" step, clearly labe
 From D32, for "something for a party", "a gothic look" and "Surprise me", which guessed the same way: a party got
 black shorts with garnet velvet legs, an art deco look got grey nylon.
 
-- **`js/occasions.js`** holds 55 looks and the occasions and styles that wear them. All 55 were drawn on the
+- **`js/occasions.js`** holds 56 looks and the occasions and styles that wear them. All 56 were drawn on the
   mannequin and judged by eye. `occasions.test.mjs` checks that each can be worn and is in the shop's fabrics.
 - **A theme that is not there** starts from the design whose tags fit it best and is finished by `js/goes-with.js`.
 - **What the visitor rules out still holds** for "another one": trousers, sleeves, a length, a colour.

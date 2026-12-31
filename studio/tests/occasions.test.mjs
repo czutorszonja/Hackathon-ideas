@@ -38,6 +38,9 @@ test("what a visitor rules out is left out: trousers, skirts, sleeves, a length"
   assert.ok(looksFor("party", { never: ["skirt"] }).length > 1 && looksFor("gala", { length: "short" }).length > 1);
   assert.equal(ids(looksFor("gala", { length: "long" })[0]), "opera+locket+sarabande");
   for (const l of looksFor("elegant", { whole: "dress" })) assert.ok(skirt(l), ids(l));
+  for (const l of looksFor("party", { whole: "jumpsuit" })) assert.ok(!skirt(l), ids(l));
+  assert.equal(ids(looksFor("gothic", { ruledOut: (k) => /black/.test(k) })[0]), "opera+locket+sarabande", "nothing black");
+  assert.equal(ids(looksFor("office", { figure: ["full-hips"] })[0]), "tide+noir+quill", "full hips: a wide leg, not a pencil");
   assert.deepEqual(looksFor("spaceship"), looksFor("scifi"), "a word stands for its synonyms");
   assert.deepEqual(looksFor("party origamix"), [], "a word the table doesn't know is left to the tags");
 });

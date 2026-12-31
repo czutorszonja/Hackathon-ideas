@@ -52,6 +52,7 @@ export const LOOKS = {
   camel: [["tram", OWN], ["noir", IVORY], ["souffle", IVORY]],
   pencil: [["pillar", INK], ["noir", IVORY], ["souffle", IVORY], ["plinth", INK]],
   cigarette: [["meridian", INK], ["noir", IVORY], ["quill", IVORY], ["atlas", INK]],
+  wideLegs: [["tide", INK], ["noir", IVORY], ["quill", IVORY], ["atlas", INK]],
   crane: [["tram", OWN], ["fold", OWN], ["vault", "wool-crepe/pearl"]],
   foldedWhite: [["pillar", INK], ["icebreak", OWN], ["quill", "wool-crepe/pearl"], ["plinth", INK]],
   allBlack: [["pillar", INK], ["noir", BLACK], ["quill", BLACK], ["plinth", INK]],
@@ -93,11 +94,11 @@ const THEMES = [
   ["vintage", "picnic sailor daisies roseTea"], ["ballet cute", "ribbons roseTea sageGarden"], ["princess fairytale", "roseGown champagneGown midnightGown sageGarden"], ["soft romantic", "roseGown garnetBlack ribbons sageGarden"],
   ["sexy", "blackGoldGown emeraldMini blackMini garnetBlack"], ["colourful", "folk palazzo hibiscus plumFlares"], ["stage theatrical", "hussar plumFlares courtGold"],
   ["pirate steampunk", "hussar courtGold gothicBells"], ["knight superhero", "ice racer moto"], ["elf", "sageGarden emeraldGown folk"], ["mermaid", "tealTea palazzo midnightGown"], ["goddess", "champagneGown brideBells brideTrousers"],
-  ["circus", "checks hussar tartan"], ["eighties", "tealTea emeraldMini racer"], ["modest", "foldedWhite garnetGown midnightHigh breton"], ["dance", "tealTea picnic midnightGown plumFlares"],
+  ["circus", "checks hussar tartan"], ["eighties", "tealTea emeraldMini racer"], ["modest ramadan", "foldedWhite garnetGown midnightHigh breton"], ["dance", "tealTea picnic midnightGown plumFlares"],
   // occasions
   ["wedding", "brideBells bride brideTrousers"], ["weddingguest bridesmaid christening baptism communion church eid", "roseGown tealTea midnightChampagne roseTea palazzo"],
-  ["office tailored workwear", "waistcoat camel pencil cigarette crane"], ["graduation", "camel pencil roseTea waistcoat"], ["funeral", "allBlack longBlack"], ["christmas xmas", "emeraldGown garnetGown emeraldMini midnightGown plumFlares"],
-  ["party", "emeraldMini plumFlares blackGoldGown garnetBlack blackMini blackTrousers"], ["gala", "garnetGown midnightGown emeraldGown blackGoldGown roseGown blackTrousers plumFlares emeraldMini blackMini"], ["date", "garnetBlack blackMini longBlack roseTea blackTrousers palazzo"],
+  ["office tailored workwear", "waistcoat camel pencil wideLegs cigarette crane"], ["graduation", "camel pencil wideLegs roseTea waistcoat"], ["funeral", "allBlack longBlack"], ["christmas xmas", "emeraldGown garnetGown emeraldMini midnightGown plumFlares"],
+  ["party", "emeraldMini plumFlares blackGoldGown garnetBlack blackMini blackTrousers"], ["gala", "garnetGown midnightGown emeraldGown blackGoldGown roseGown blackTrousers emeraldMini plumFlares blackMini"], ["date", "garnetBlack blackMini longBlack roseTea blackTrousers palazzo"],
   ["elegant", "garnetGown blackGoldGown midnightGown emeraldGown longBlack champagneGown blackTrousers palazzo blackMini emeraldMini"], ["beach", "hibiscus palazzo orchard breton"], ["garden", "sageGarden picnic sky orchard"], ["travel", "breton culottes camel"],
   ["casual", "denim breton culottes patchwork"], ["summer", "picnic sky hibiscus orchard palazzo"], ["winter", "camel garnetGown waistcoat"], ["autumn", "camel tartan funnel"], ["spring", "sageGarden ribbons culottes sky"],
 ].map(([words, looks]) => ({ words: words.split(/[ +]/), all: words.includes("+"), looks: looks.split(" ") }));
@@ -116,21 +117,22 @@ export function lookOf(name) {
 
 /**
  * The outfits for a theme ("party", "summer weddingguest"), the best first, or [] when the table does not know it.
- * whole: "dress" for skirts only, those in one fabric first; never: the kinds ruled out ("skirt", "legs", "sleeve");
+ * whole: "dress" for skirts only, "jumpsuit" for trousers only, those in one fabric first; never: the kinds ruled out ("skirt", "legs", "sleeve");
  * length: "long" or "short"; figure: the shape the visitor described; oneFabric: all of it will be in one fabric, and asked(key)
- * tells whether a fabric is the one asked for: a look made for that colour goes first.
+ * tells whether a fabric is the one asked for: a look made for that colour goes first. ruledOut(key): one the visitor doesn't want.
  */
-export function looksFor(theme, { whole = null, never = [], length = null, figure = [], oneFabric = false, asked = null } = {}) {
+export function looksFor(theme, { whole = null, never = [], length = null, figure = [], oneFabric = false, asked = null, ruledOut = null } = {}) {
   const said = String(theme || "").split(" ").filter(Boolean);
   const covers = (row, w) => (row.words.includes(w) ? 1.1 : row.words.some((x) => alike(x) === alike(w)) ? 1 : 0);
   if (!said.length || said.some((w) => !THEMES.some((row) => covers(row, w)))) return [];
   const score = (row) => (row.all && !row.words.every((x) => said.some((w) => alike(w) === alike(x))) ? 0 : said.reduce((n, w) => n + covers(row, w), 0));
   const row = THEMES.reduce((best, r) => (score(r) > score(best) ? r : best));
   const tonal = (l) => [l.top, l.sleeves].every((x) => !x || x.key === l.lower.key);
+  const one = oneFabric || whole === "dress" || whole === "jumpsuit", unwanted = (l) => Boolean(ruledOut) && [l.lower, l.top, l.sleeves].some((x) => x && ruledOut(x.key));
   const against = (l) => [l.lower, l.top, l.sleeves].reduce((n, x) => n + (x ? Math.min(0, suitsFigure(x.item.parts, figure)) : 0), 0);
-  const looks = row.looks.map(lookOf).filter((l) => !((whole === "dress" || never.includes("legs")) && !isSkirt(l.lower.item)) && !(never.includes("skirt") && isSkirt(l.lower.item)) && !(length && reaches(l.lower.item) !== length));
+  const looks = row.looks.map(lookOf).filter((l) => !((whole === "dress" || never.includes("legs")) && !isSkirt(l.lower.item)) && !((whole === "jumpsuit" || never.includes("skirt")) && isSkirt(l.lower.item)) && !(length && reaches(l.lower.item) !== length));
   return looks.map((l) => ({ ...l, sleeves: never.includes("sleeve") ? null : l.sleeves }))
-    .map((l) => [l, figure.length ? against(l) : 0, (whole === "dress" || oneFabric) && !tonal(l) ? 2 : asked && !asked(l.lower.key) ? 1 : 0]).sort((a, b) => a[2] - b[2] || b[1] - a[1]).map(([l]) => l);
+    .map((l) => [l, figure.length ? against(l) : 0, unwanted(l) ? 3 : one && !tonal(l) ? 2 : asked && !asked(l.lower.key) ? 1 : 0]).sort((a, b) => a[2] - b[2] || b[1] - a[1]).map(([l]) => l);
 }
 
 /** For the test: every look and every theme of the table. */

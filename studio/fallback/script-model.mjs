@@ -315,13 +315,13 @@ const lengthOf = (text) => { const t = tidy(text).replace(/\b(?:long|short) slee
  * An occasion or a style has its own looks (js/occasions.js). For any other theme the design whose tags fit it best starts
  * the look, and js/goes-with.js finishes it. on: the ids on the figure, for the look after the one that is worn.
  */
-export function compose(theme, as, { turn = 0, never = [], length = null, on = null, figure = [], oneFabric = false, asked = null } = {}) {
+export function compose(theme, as, { turn = 0, never = [], length = null, on = null, figure = [], oneFabric = false, asked = null, out = null } = {}) {
   if (forWork(theme)) theme = theme.replace(/\b(?:statement|bold|dramatic|party|sporty?)\b/g, " ").replace(/ +/g, " ").trim(); // "smart but not boring" is still for work
   const suit = ["suit", "jumpsuit", "playsuit"].includes(as); // legs, never a skirt
   const all = (l) => [l.base, l.lower, l.top, l.sleeves].filter(Boolean), worn = (l) => all(l).filter((x) => on.has(x.item.id)).length;
   // the one after the look that is on, or that most of what is on comes from
   const pick = (looks) => { const at = on ? looks.reduce((best, l, i) => (worn(l) > (best < 0 ? 0 : worn(looks[best])) ? i : best), -1) : turn - 1; return looks[(at + 1) % looks.length]; };
-  const looks = suit ? [] : looksFor(theme, { whole: as, never, length, figure, oneFabric, asked });
+  const looks = as === "suit" || as === "playsuit" ? [] : looksFor(theme, { whole: as, never, length, figure, oneFabric, asked, ruledOut: out });
   if (looks.length) return pick(looks);
   const find = (type) => {
     const found = matchBrief(`${theme} ${type}`, pieces), { near } = found, fits = type === "skirt" && length ? found.ranked.filter((r) => isLong(r.item) === (length === "long")) : [];
@@ -335,9 +335,10 @@ export function compose(theme, as, { turn = 0, never = [], length = null, on = n
   const lowers = [...(suit || (as !== "dress" && never.includes("skirt")) ? [] : find("skirt")), ...(as === "dress" || (!suit && never.includes("legs")) ? [] : as === "suit" ? [{ item: pieces.find((p) => p.id === "tram"), score: 1 }] : find(as === "playsuit" ? "shorts" : "trousers"))].sort((a, b) => b.score - a.score);
   if (suit) {
     // one fabric from the shoulder down, so the parts only have to fit the theme
-    const top = find("top")[0], low = lowers[0], arms = as === "suit" || never.includes("sleeve") ? null : find("sleeves")[0];
+    const paired = as === "playsuit" ? looksFor(theme, { never, figure })[0] : null, found = (x) => (x ? { item: x.item, near: false } : null);
+    const top = paired ? found(paired.top) : find("top")[0], low = lowers[0], arms = as === "suit" || never.includes("sleeve") ? null : paired ? found(paired.sleeves) : find("sleeves")[0];
     if (theme && !top && !low && !arms) return null;
-    return { lower: own(low) || own({ item: pieces.find((p) => p.id === "tram") }), top: own(top) || own({ item: pieces.find((p) => p.id === "noir") }), sleeves: theme || turn % 2 === 0 ? own(arms) : null, base: null, near: [top, low, arms].filter(Boolean).every((x) => x.near) };
+    return { lower: own(low) || own({ item: pieces.find((p) => p.id === (as === "playsuit" ? "atlas" : "tram")) }), top: own(top) || own({ item: pieces.find((p) => p.id === "noir") }), sleeves: theme || turn % 2 === 0 ? own(arms) : null, base: null, near: [top, low, arms].filter(Boolean).every((x) => x.near) };
   }
   const tops = as === "dress" || length ? [] : find("top"), arms = as === "dress" || length || never.includes("sleeve") ? [] : find("sleeves");
   const starts = [...lowers.map((r) => ({ ...r, place: "lower" })), ...tops.map((r) => ({ ...r, place: "top" })), ...arms.map((r) => ({ ...r, place: "sleeves" }))].sort((a, b) => b.score - a.score).slice(0, 4);
@@ -1133,7 +1134,7 @@ function* front(steps, talk, text, buttons = false) {
       const on = new Set(modules().map((m) => (/^mk-(.+)-\d+$/.exec(m.uid || "") || [])[1]));
       // black for a velvet evening look is black silk, not the wool of a suit
       const dye = (key) => allowed(pickCloth(s.cloths.colours[0], s.cloths.fabric, key, /velvet/.test(key) ? "silk-crepe-de-chine/black" : null), s.cloths).key;
-      const look = compose(s.theme || idea || "", s.as, { turn: idea ? Math.floor(talk.turns / 6) : 0, never: s.bare ? [...never, "sleeve"] : never, length: long_, on: s.again && s.theme ? on : null, figure: traitsNow(), oneFabric: Boolean(s.cloths), asked: s.cloths ? (key) => dye(key) === key : null });
+      const look = compose(s.theme || idea || "", s.as, { turn: idea ? Math.floor(talk.turns / 6) : 0, never: s.bare ? [...never, "sleeve"] : never, length: long_, on: s.again && s.theme ? on : null, figure: traitsNow(), oneFabric: Boolean(s.cloths), asked: s.cloths ? (key) => dye(key) === key : null, out: s.cloths ? null : (key) => ruledOut(key, ban) });
       if (!look) return yield* search({ query: s.theme, page: 1 });
       if (s.again && s.theme && [look.lower, look.top, look.sleeves].every((x) => !x || on.has(x.item.id))) return "That is the only look I can put together for that. Change a part instead, such as “show me other sleeves”, or name another theme or occasion.";
       const low = s.cloths ? dye(look.lower.key) : inPlaceOf(look.lower.key, ban);
