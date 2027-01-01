@@ -627,3 +627,19 @@ test('draftModule with a cut: derived options, resolved design, honest status, s
   assert.equal(o.drafts[0].shape3d.design.neck.bareSide, 'both');
   assert.equal(o.drafts[1].shape3d.design.side, 'left');
 });
+
+test('a small model that gets many fields wrong hears about all of them in one refusal', () => {
+  // as sent by a 2B model that met one refusal per field and used up its steps
+  const cut = { body: { length: 'shorts', fit: 'straight' }, neck: 'square', shoulder: 'flat', sleeve: 'none', skirt: 'none', leg: 'trouser-leg', hem: 'straight', asym: 'none', wrap: 'none', slits: 'none', pleats: 'none', cutouts: 'none', hemLip: 'none' };
+  const piece = { kind: 'trouser-leg', cut, faces: { side1: { print: 'plain', colour: 'white' } }, drape: 'straight across' };
+  const r = D.validateDesign('create', 'new', JSON.stringify({ name: 'white jeans', brief: 'white jeans', pieces: [piece] }), {});
+  assert.equal(r.ok, false);
+  for (const say of [/missing: design\.note/, /design\.brief must be an object/, /cut\.leg must be an object/, /side1\.colour must be one of.*"fabric":"cotton-poplin"/, /drape must be one of/]) assert.match(r.reason, say);
+  assert.match(r.reason, /^5 things to correct/);
+  assert.doesNotMatch(r.reason, /neck|cutouts/, 'what trousers have no use for is not worth a step');
+  const fixed = D.validateDesign('create', 'new', JSON.stringify({ name: 'white jeans', brief: BRIEF, note: 'n', pieces: [{ ...piece, cut: { ...cut, leg: { silhouette: 'straight' } }, faces: FACES, drape: 'crisp' }] }), {});
+  assert.ok(fixed.ok, fixed.reason);
+  assert.ok(fixed.warnings.some((w) => /a trouser leg has no .*neck.* settings; left out/.test(w)));
+  // one problem reads as it always did, and a missing piece list is named with the rest
+  assert.match(D.validateDesign('create', 'new', JSON.stringify({ name: 'T', brief: BRIEF }), {}).reason, /design\.note\..*design\.pieces/);
+});

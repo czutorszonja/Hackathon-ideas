@@ -26,7 +26,7 @@ import {
   FABRIC_WIDTHS, MOTIONS, BODY_CHANGE_CM,
 } from "./config.js";
 import {
-  bareShoulders, readyForSleeves, validateDesign, validatePreset, vocabText, validateCut, deriveOptions, cutFromOptions, describeCut, signature as lookSignature, cutLevel,
+  bareShoulders, readyForSleeves, DESIGN_EXAMPLE, validateDesign, validatePreset, vocabText, validateCut, deriveOptions, cutFromOptions, describeCut, signature as lookSignature, cutLevel,
   NEUTRAL_FACES, VOCAB_TEXT, JOIN_RULES_TEXT, DRAPES,
   addToLook,
 } from "./design-spec.js";
@@ -873,7 +873,7 @@ export function presetState(preset, baseFaces = presetFaces(preset)) {
  * Keep start_design's result at or under max characters (critique 19; review: the notes that matter must
  * survive photos). Undroppable: the method with its digests, the vocabulary, the rules, the brief and taste
  * notes, the mode's own note (edit-scope, alternatives) and, with 2 or more photos, combine. In order: the
- * other keyword notes go (lowest priority first), the photo data is shortened to 1,500 characters, the
+ * decoration words and the example design go, the other keyword notes go (lowest priority first), the photo data is shortened to 1,500 characters, the
  * selected look's descriptions go, an edit's vocabulary is cut to its look's kinds, the photo data is
  * shortened to 1,200 and then 600 characters, and only
  * then the taste note, then the brief note. The mode note and combine are never dropped.
@@ -899,6 +899,7 @@ function fitStartDesign(result, max, { refsCount = 0 } = {}) {
   };
   // the decoration words wait when nobody asked for any (a refused decor says them too)
   if (len() > max && !notes.some((n) => n.id === "decoration")) delete result.guide.decor;
+  if (len() > max) delete result.guide.example;
   while (len() > max && dropNote(keep)) { /* keyword notes first */ }
   if (len() > max) shrinkPhotos(1500);
   if (len() > max && result.selected) for (const p of result.selected.pieces) delete p.describe;
@@ -2511,6 +2512,7 @@ export class StudioPage {
       vocab: VOCAB_TEXT,
       decor: C.DECOR.guide(DECOR_TEXT),
       rules: JOIN_RULES_TEXT,
+      ...(mode === "create" ? { example: C.PAGE.designExample(DESIGN_EXAMPLE) } : {}),
     };
     let photoData;
     if (refsCount) {
