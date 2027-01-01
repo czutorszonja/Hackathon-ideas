@@ -49,6 +49,7 @@ import { bodyIn, cleanBody, figureFor, mergeBody, sayBody, tipsFor, SHAPE_IDS, T
 import { fasteningsIn, joinCount, joinSideFacts, pairFacts } from "./join-facts.js";
 import { findMake, makesFrom } from "./offcut-makes.js";
 import { dealStart } from "./designer.js";
+import { SHORT_AFTER, SHORT_FORM, isShortDesign, wholeDesign } from "./short-design.js";
 import { DECOR_TEXT, checkDecor, decorFor, decorWords, placesFor, shareDecor } from "./decoration.js";
 import { clothOfFace as hangOfFace, suitability as clothSuits, constructionWord, fabricRecord, weightBand } from "./cloth.js";
 import {
@@ -960,6 +961,8 @@ export class StudioPage {
     this.lookId = null;
     this.optionsSet = null;
     this.designIntent = "create";
+    // tries at the new design being made now that were refused, and the words it is for (makeDesign)
+    this.designTry = { refused: 0, request: "" };
     this.selection = null;
     this.references = opts.references || new ReferenceStore();
     // assembly (PLAN §5.1): the shelf of pieces off the figure, where saved looks are kept, and the
@@ -2503,6 +2506,7 @@ export class StudioPage {
     if (input.focus != null && typeof input.focus !== "string") return refuse("focus", C.PAGE_REFUSE.focusText);
     const request = plain(input.request || "", 600);
     const focus = plain(input.focus || "", 200);
+    this.designTry = { refused: 0, request };
     const refsCount = this.references.count;
     let pack = null;
     try { pack = await loadTopics(); } catch (e) { console.error(e); }
@@ -2550,9 +2554,24 @@ export class StudioPage {
    * website_make_design: put a design on the figure. input {mode, scope, design (a JSON string)}.
    * create replaces the outfit except `keep`; edit applies patches (or develops option n) within the
    * scope; options stores 2 or 3 looks without changing the stage. Refusals are {ok:false, field, reason}
-   * and change nothing.
+   * and change nothing. After SHORT_AFTER refused tries at one new design, the refusal also offers the short
+   * form (short-design.js), and only then is a design in that form taken.
    */
   makeDesign(input = {}) {
+    if (!isPlainObject(input) || input.mode !== "create") return this.drawDesign(input);
+    const { refused, request } = this.designTry;
+    const short = refused >= SHORT_AFTER && isShortDesign(input.design) ? wholeDesign(input.design, { request, note: C.PAGE.shortNote }) : null;
+    const r = this.drawDesign(short ? { ...input, design: short.design } : input);
+    if (r.ok) {
+      this.designTry = { refused: 0, request: "" };
+      return short ? { ...r, warnings: [...(r.warnings || []), ...short.warnings, C.PAGE.shortDrawn] } : r;
+    }
+    this.designTry = { refused: refused + 1, request };
+    return refused + 1 >= SHORT_AFTER ? { ...r, reason: `${r.reason} ${C.PAGE.shortOffer(SHORT_FORM)}` } : r;
+  }
+
+  /** One try at a design in the whole form: what makeDesign does, without counting tries. */
+  drawDesign(input = {}) {
     if (!isPlainObject(input)) return refuse("design", C.PAGE_REFUSE.designInput);
     for (const k of Object.keys(input)) if (!["mode", "scope", "design"].includes(k)) return refuse(k, C.PAGE_REFUSE.designField(k));
     const { mode } = input;
