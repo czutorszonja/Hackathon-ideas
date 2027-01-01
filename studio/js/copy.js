@@ -311,6 +311,7 @@ export const PAGE = Object.freeze({
   madeByYou: "you, from the studio pattern",
   mergedBrief: "The other brief fields are kept unless the edit gives them.",
   noLookToEdit: "There is no look to edit: use mode create.",
+  designExample: (json) => `The form of website_make_design's design (a JSON string). Copy the form; choose every value yourself, and leave out what the design does not need: ${json}`,
   startShape: "Dealt at random, so no two designs end alike. Build on it wherever the visitor's words and photos leave the shape open; their words and photos always win.",
   presetFails: (id, reason) => `The ready-made look ${id} does not pass the design rules: ${reason}`,
   sampleSetPieces: (sel, others) => `The selected piece is ${sel}; the patches to piece${others.length > 1 ? "s" : ""} ${others.join(", ")} were applied too.`,

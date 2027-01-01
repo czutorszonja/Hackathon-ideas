@@ -396,6 +396,14 @@ delete EDIT_BRIEF_SCHEMA.required;
 export const EDIT_DESIGN_SCHEMA = { ...DESIGN_SCHEMA, properties: { ...DESIGN_SCHEMA.properties, brief: EDIT_BRIEF_SCHEMA }, required: ['note'] };
 
 export const DESIGN_MAX_CHARS = 8000;
+/** One whole, short design the page accepts as it is: the guide shows it, so a small model has the form to copy. */
+export const DESIGN_EXAMPLE = JSON.stringify({
+  name: 'Name', brief: { concept: 'mood and tension', silhouette: 'the outline' }, note: 'The key choice, and one practical line.',
+  pieces: [
+    { kind: 'bodice', cut: { body: { length: 'waist', fit: 'fitted' }, neck: { style: 'boat' } }, faces: { side1: { colour: 'pearl', print: 'plain' }, side2: { colour: 'black' } }, drape: 'medium' },
+    { kind: 'trouser-leg', cut: { leg: { length: 'ankle', silhouette: 'straight' } }, faces: { side1: { fabric: 'cotton-poplin', colour: 'white' } }, drape: 'crisp' },
+  ],
+});
 export const MODES = Object.freeze(['create', 'edit', 'options']);
 export const SCOPES = Object.freeze(['new', 'silhouette', 'proportion', 'detail', 'colour']);
 
@@ -1164,6 +1172,7 @@ function explainSchemaError(schema, obj, message) {
   const s = schemaAt(schema, path);
   const v = valueAt(obj, path);
   if (!s) return { field: path, reason: `${path} is not valid.` };
+  if (/\.faces\.side[12]\.colour$/.test(path)) return { field: path, reason: `${path} must be one of: ${s.enum.join(', ')}${typeof v === 'string' ? ` (got "${v.slice(0, 40)}")` : ''}; for any other colour name a shop fabric with it, such as {"fabric":"cotton-poplin","colour":"white"}.` };
   if (s.enum) return { field: path, reason: `${path} must be one of: ${s.enum.join(', ')}${typeof v === 'string' ? ` (got "${v.slice(0, 40)}")` : ''}.` };
   switch (s.type) {
     case 'number': case 'integer':
@@ -1174,6 +1183,62 @@ function explainSchemaError(schema, obj, message) {
     case 'object': return { field: path, reason: `${path} must be an object with these fields: ${Object.keys(s.properties).join(', ')}.` };
     default: return { field: path, reason: `${path} is not valid.` };
   }
+}
+
+// Every value the schema refuses, as {field, reason} (so one refusal names them all: a small model mends one
+// field a step, and runs out of steps before it has met them one by one). A refused object or list is named
+// once, without what is inside it. Missing required fields are missingRequired's.
+function schemaProblems(schema, value, path, root, whole) {
+  if (schema.type === 'object' && isObj(value)) {
+    return Object.entries(value).flatMap(([k, v]) => (schema.properties[k] ? schemaProblems(schema.properties[k], v, `${path}.${k}`, root, whole) : []));
+  }
+  const inside = schema.type === 'array' && Array.isArray(value);
+  // a list is checked here for its length only, its items one by one below
+  const fits = inside && value.length >= (schema.minItems ?? 0) && value.length <= (schema.maxItems ?? 1000);
+  if (!fits) {
+    try { validateData(schema, value, path); } catch (err) { return [explainSchemaError(root, whole, err && err.message)]; }
+    return [];
+  }
+  return value.flatMap((v, i) => [
+    ...(isObj(v) ? missingRequired(schema.items, v, `${path}[${i}]`).map((f) => ({ field: f, reason: `${f} is required.` })) : []),
+    ...schemaProblems(schema.items, v, `${path}[${i}]`, root, whole),
+  ]);
+}
+
+const NO_PIECES = 'A new design needs design.pieces with at least one piece.';
+const PROBLEMS_MAX = 24;
+/** One refusal for all the problems: the first one's field, and every reason, numbered when there are more. */
+function refuseAll(problems) {
+  if (problems.length === 1) return refuse(problems[0].field, problems[0].reason);
+  const shown = problems.slice(0, PROBLEMS_MAX), more = problems.length - shown.length;
+  return refuse(problems[0].field, `${problems.length} things to correct, all in one new call: ${shown.map((p, i) => `(${i + 1}) ${p.reason}`).join(' ')}${more ? ` And ${more} more.` : ''}`);
+}
+
+// A piece's cut settings that only other pieces take (rule 10). What is no real setting ("neck": "none" on
+// trousers, or an empty one) asks for nothing, so it is left out with a warning. A real one (wide legs inside
+// a bodice) may be the visitor's wish, so it is refused, and gets a piece of its own.
+function othersCut(pieces, path, warnings, problems) {
+  if (!Array.isArray(pieces)) return pieces;
+  return pieces.map((p, i) => {
+    if (!isObj(p) || !isObj(p.cut) || !DESIGN_KINDS.includes(p.kind)) return p;
+    const cut = { ...p.cut }, left = [];
+    for (const [key, v] of Object.entries(p.cut)) {
+      if (CUT_FIELDS[p.kind].includes(key)) continue;
+      const real = validCutValue(key, v) && v !== false && (typeof v !== 'object' || Object.keys(v).length > 0);
+      if (real) problems.push({ field: `${path}[${i}].cut.${key}`, reason: notItsCut(p.kind, key) });
+      else { delete cut[key]; left.push(key); }
+    }
+    if (!left.length) return p;
+    warnings.push(`${path}[${i}].cut: ${A_KIND[p.kind]} has no ${left.join(', ')} settings; left out.`);
+    return { ...p, cut };
+  });
+}
+function notItsCut(kind, key) {
+  const allowed = kind === 'shorts-base' ? `${A_KIND[kind]} has no cut settings but its lap hem (hemLip: true); the Fit Standard fixes the rest` : CUT_FIELDS[kind].length ? `${A_KIND[kind]} takes: ${CUT_FIELDS[kind].join(', ')}` : `${A_KIND[kind]} has no cut settings (the Fit Standard fixes it); leave cut empty`;
+  return `${A_KIND[kind][0].toUpperCase()}${A_KIND[kind].slice(1)} has no "${key}" settings; ${allowed}.`;
+}
+function validCutValue(key, v) {
+  try { validateData(CUT_SCHEMA.properties[key], v); return true; } catch { return false; }
 }
 
 
@@ -1273,8 +1338,7 @@ export function validateLook(pieces, ctx = {}) {
     // rule 10: sub-objects that apply to the kind
     for (const key of Object.keys(cut)) {
       if (!CUT_FIELDS[kind].includes(key)) {
-        const allowed = kind === 'shorts-base' ? `${A_KIND[kind]} has no cut settings but its lap hem (hemLip: true); the Fit Standard fixes the rest` : CUT_FIELDS[kind].length ? `${A_KIND[kind]} takes: ${CUT_FIELDS[kind].join(', ')}` : `${A_KIND[kind]} has no cut settings (the Fit Standard fixes it); leave cut empty`;
-        return refuse(`${at}.cut.${key}`, `${A_KIND[kind][0].toUpperCase()}${A_KIND[kind].slice(1)} has no "${key}" settings; ${allowed}.`);
+        return refuse(`${at}.cut.${key}`, notItsCut(kind, key));
       }
     }
     // rule 9: colours from the studio palette
@@ -1814,8 +1878,19 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
   }
   const schema = mode === 'edit' ? EDIT_DESIGN_SCHEMA : DESIGN_SCHEMA;
   const stripped = stripUnknown(schema, raw, 'design', warnings).value;
+  const others = [];
+  if (stripped.pieces) stripped.pieces = othersCut(stripped.pieces, 'design.pieces', warnings, others);
+  if (Array.isArray(stripped.looks)) stripped.looks = stripped.looks.map((L, i) => (isObj(L) && L.pieces ? { ...L, pieces: othersCut(L.pieces, `design.looks[${i}].pieces`, warnings, others) } : L));
   const missing = missingRequired(schema, stripped, 'design');
-  if (missing.length) return refuse(missing[0], `${missing.length > 1 ? 'These required fields are missing' : 'This required field is missing'}: ${missing.join(', ')}.`);
+  const noPieces = mode === 'create' && (stripped.pieces === undefined || (Array.isArray(stripped.pieces) && !stripped.pieces.length));
+  const problems = [
+    ...(missing.length ? [{ field: missing[0], reason: `${missing.length > 1 ? 'These required fields are missing' : 'This required field is missing'}: ${missing.join(', ')}.` }] : []),
+    ...(noPieces ? [{ field: 'design.pieces', reason: NO_PIECES }] : []),
+    ...schemaProblems(schema, stripped, 'design', schema, stripped),
+    ...others,
+  ];
+  if (problems.length) return refuseAll(problems);
+  // the runtime's own check has the last word
   try { validateData(schema, stripped, 'design'); } catch (err) {
     const e = explainSchemaError(schema, stripped, err && err.message);
     return refuse(e.field, e.reason);
@@ -1842,7 +1917,7 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     if (d.patches) warnings.push('design.patches is not used when creating; write the pieces in full.');
     if (d.looks) warnings.push('design.looks is used only in options mode.');
     if (d.option !== undefined) warnings.push('design.option is used only when editing.');
-    if (!Array.isArray(d.pieces) || !d.pieces.length) return refuse('design.pieces', 'A new design needs design.pieces with at least one piece.');
+    if (!Array.isArray(d.pieces) || !d.pieces.length) return refuse('design.pieces', NO_PIECES);
     let keep = [];
     if (Array.isArray(d.keep)) {
       const mods = Array.isArray(c.currentModules) ? c.currentModules : null;

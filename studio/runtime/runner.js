@@ -842,6 +842,12 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     // A model that called tools on every step never answered. Fail, so the caller does
     // not take an empty answer for one.
     if (!answered) {
+      // The visitor reads the front agent's error in the chat, so it says what to do. The
+      // trace keeps the plain reason.
+      if (isTopFrontMan) {
+        trace.note("step_limit", { parent: agentSpan, origin, agent: agentName, maxSteps });
+        throw new Error("I couldn’t finish that: I ran out of tries before I had an answer. Anything I had already changed is still on the page. Please ask again in fewer words, or choose a stronger AI model in the AI model settings.");
+      }
       throw new Error(`Agent ${agentName} used all ${maxSteps} of its steps on tool calls and gave no answer.`);
     }
 
